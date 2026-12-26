@@ -1,6 +1,6 @@
 # 历史细节核对
 
-核对时间：2026-12-27。资料只用来核对，没有放进仓库。
+核对时间：2026-12-27。资料只用来核对，没有放进仓库。没有链到具体页面的，写的是媒体名。
 
 ## 2016 巴西
 
@@ -28,6 +28,62 @@
 | 汉密尔顿 | 白标硬胎 | 跑了 44 圈（同上） |
 | 关键超车点 | T5 发夹弯 | [The Race](https://www.the-race.com/formula-1/two-overlooked-details-from-verstappens-title-winning-lap.md) |
 | 赛道 | 2021 年新布局，5.281 公里 | 新布局 5.28 公里、16 个弯（[亚斯码头赛道官网](https://www.yasmarinacircuit.com/en/w/track-reveal-1)） |
+
+## 2026 圣保罗
+
+正赛 2026-11-08，71 圈。
+
+| 项目 | 游戏里 | 资料 |
+|---|---|---|
+| 发车 | 第 21 位 | 更换动力单元被罚。博塔斯（第 18 位）没能发车（[F1-Fansite](https://www.f1-fansite.com/f1-result/race-results-2026-sao-paulo-f1-grand-prix-report/)、[NL Times](https://nltimes.nl/2026/11/08/max-verstappen-storms-21st-second-brazilian-grand-prix)、RacingNews365） |
+| 起步轮胎 | 全场半雨胎 | 同上 |
+| 换干胎 | 对手多在第 2 圈末到第 3 圈末 | 当年是第 15 到 19 圈，按 71 比 6 压缩后约在第 1.4 圈，游戏里推迟了一点，给玩家反应时间 |
+| 安东内利在 1 号弯打转 | 第 3 圈开头 | 第 20 圈，把领先让给诺里斯 |
+| 哈贾尔让车 | 第 3 圈以后 | 第 38 圈前 |
+| 雨回来 | 第 5 圈末 | 约第 62 圈，车手第 62、63 圈换回半雨胎 |
+| 目标 | 第 2 名 | 诺里斯胜，维斯塔潘落后 14.602 秒，哈贾尔落后 24.485 秒 |
+
+维斯塔潘第 11 圈已经升到第 5。斯特罗尔第 30 圈退赛，游戏里大约在第 3 圈。卡马拉的车队，两份资料写的不一样，游戏里按哈斯排车位，只影响颜色。
+
+游戏里的压缩：各车的快慢按正赛结果排，超车由玩家自己完成，所以名次变化的先后不会和当年一样，也可以跑出比第 2 更好的成绩。
+
+## 2026 阿布扎比
+
+正赛 2026-12-06，58 圈。
+
+| 项目 | 游戏里 | 资料 |
+|---|---|---|
+| 起跑位置 | 从第 53 圈前的第 3 开始 | 正赛第 4 位发车（[Formula1.com](https://www.formula1.com/en/latest/article/verstappen-storms-over-piastri-in-abu-dhabi-thriller.4tjWMYdxUNZVi4Rh1DttkW)） |
+| 进站 | 不进站，直接是新换的软胎 | 软胎起步，第 14 或 15 圈换中性胎，**第 35 圈**换新软胎（[Sky Sports](https://www.skysports.com/share/13620685)、Formula1.com；Motorsport Magazine 的 Mark Hughes 写第 34 圈）。第 32 圈是诺里斯和安东内利进站，不是维斯塔潘 |
+| 对手轮胎 | 中性胎 | 皮亚斯特里和诺里斯最后都是中性胎 |
+| 超诺里斯 | 弯角不限 | 第 53 圈，9 号弯（Sky Sports） |
+| 超皮亚斯特里 | 弯角不限 | 倒数第二圈，9 号弯（Formula1.com、[Crash.net](https://www.crash.net/f1/race-report/1112207/1/max-verstappen-wins-thrilling-abu-dhabi-gp-daring-oscar-piastri-overtake)） |
+| 结果 | 第 1 名 | 领先皮亚斯特里 1.672 秒。安东内利第 3，拉塞尔第 4，诺里斯被罚 5 秒后第 5 |
+
+安东内利落后 2.315 秒，拉塞尔 9.533 秒，诺里斯 13.790 秒。这是维斯塔潘第 6 次在亚斯码头获胜。真实比赛傍晚发车，天色从黄昏到夜里，游戏沿用 2021 年那关的夜景。
+
+## 2026 赛车和规则
+
+| 项目 | 游戏里 | 资料 |
+|---|---|---|
+| 尺寸 | 轴距 3400、宽 1900 毫米 | FIA 2026 技术规则 C 部分第 14 版 C2.3.1、C2.3.3，是上限 |
+| 最低车重 | 768 公斤 | 同上 |
+| 轮胎 | 前 280、后 375 毫米宽，直径 705、710，18 寸轮毂 | 比 2025 年前窄 25、后窄 30 毫米，直径小 15、10 毫米（[The Race](https://www.the-race.com/formula-1/two-big-tyre-changes-for-f1-2026-revealed/)、Pirelli 新闻稿）。这几个数是从 2025 年的尺寸减出来的 |
+| 轮罩 | 没有 | 2026 年取消（[GPblog](https://www.gpblog.com/en/news/pirelli-unveils-2026-formula-1-tyres-as-wheel-covers-dropped)） |
+| 后翼 | 三片，没有下层小翼 | Formula1.com、The Race |
+| 主动空力 | 直道上前后翼放平，湿地只开一部分 | 同上 |
+| 电能 | 放电从 290 公里每小时开始减，355 为零；超车模式到 337 才开始减 | Crash.net、[The Race](https://www.the-race.com/formula-1/boost-overtake-mode-active-aero-recharge-key-2026-terms-explained)。电机 350 千瓦 |
+| 超车模式 | 检测点前离前车不到 1 秒才有 | 同上，真实规则是多给 0.5 兆焦 |
+| 前悬挂 | 推杆 | 红牛 2026 年的车是推杆（[Autosport](https://www.autosport.com/f1/news/five-f1-2026-tech-clues-from-red-bulls-surprising-rb22-renders/10790501/)），所以座舱里能看到推杆外端接在下方 |
+| 车号 | 3 | Formula1.com 车手页 |
+
+2016 和 2021 年的关卡仍然是 13 寸轮毂，没有轮罩，不受这次改动影响。
+
+## 哪些是创作
+
+- 2026 两关和短赛的全部车队无线电台词，包括“安东内利打转了”“哈贾尔会让你过去”的说法。事件有出处，句子是编的。
+- 短赛的名次、圈数、进站规则和对手快慢。“必须用两种干胎”来自真实规则，30 秒加罚是游戏定的。
+- 技工人数、动作和换胎时间。换胎停 2.15 到 2.9 秒，是按现代 F1 的常见范围取的。
 
 ## 后视镜支架
 

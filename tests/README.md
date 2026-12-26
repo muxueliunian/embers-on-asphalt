@@ -10,12 +10,15 @@
 npm test                          # 等于 node tests/logic/sim.js，四关用自动驾驶跑完
 node tests/logic/sim2.js br08     # 各辅助档位在不同水平下的胜负
 node tests/logic/human.js br08    # 模拟有反应延迟和抖动的手机玩家
+node tests/logic/sprint.js         # 多圈比赛：三条短赛、两场变天、2026 两关，规则不对会以失败退出
+node tests/logic/sprint.js br26 1 .85  # 只跑一场：关卡 辅助 水平 圈数 天气 种子
+node tests/logic/sprinthuman.js sp_int # 模拟手机玩家跑多圈，关卡 天气 圈数
 node tests/logic/aud.js           # 引擎合成声的频谱和接缝
 ```
 
 `t2.js`、`t3.js`、`t4.js` 是调物理时用的单项检查。`t1.js` 画赛道图，需要先 `npm install`。
 
-这些脚本只打印数据，不会自动判断对错。
+除了 `sprint.js`，这些脚本只打印数据，不会自动判断对错。
 
 ## subpath.py：子路径检查
 
@@ -35,7 +38,9 @@ tests/render/run.sh shot.js ad21 10,30 1280 600 2 # 自动驾驶到指定时刻�
 python tests/render/layout.py                     # 近似查看界面排版，需要 weasyprint 和 pdftoppm
 ```
 
-`app.js` 可以用环境变量模拟手柄：`PADK=xbox` 或 `PADK=ps`。
+`app.js` 没装 jsdom 时改用自带的 `minidom.js`。可以用环境变量模拟手柄：`PADK=xbox` 或 `PADK=ps`；短赛用 `LAPS`、`SKY=rain`、`TY=S` 选圈数、天气和起步胎；`SNAP=lights,req,box,go` 在起跑灯、请求进站、换胎、绿灯时截图。多圈关卡由 `bot.js` 开车，进站通过真实的触屏、按键或手柄事件。
+
+`sprint.js 关卡 档位 宽 高 时刻或状态` 给多圈比赛截图，能用的状态写在文件开头。
 
 设备：`pp` 手机竖拿，`pl` 手机横拿，`pc` 电脑。方式：`win`、`idle`、`crash`。`states.js 关卡 档位 宽 高 名称` 按状态截图（静止、直线、重刹、转向、路肩、跟车、并排、撕膜、换挡），`full.js 关卡 档位 宽 高 [每几帧画一次]` 用自动驾驶跑完整关并抽帧渲染，着色器报错、GL 错误、全黑帧或连杆算坏都会以失败退出，并打印头部位移的最大值。`prof.js` 和 `tri.js` 统计绘制次数和三角形数量，`dbg.js`、`dbg2.js` 单独看雨和水雾。`keys.js` 导出按键图，`svgt.js` 把它画成图片检查。
 
