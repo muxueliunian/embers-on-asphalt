@@ -63,6 +63,7 @@
     /* 仪表上的旗语：重启后的绿旗；前方 400 米内有车几乎停下，或自己停在赛道上，出黄旗 */
     flag() { if (this.L.id === "ad21" && this.t < 4) return "green"; if (this.t < 5) return null; if (this.P.u < 6 && this.state === "run") return "yellow"; for (const c of this.cars) { const d = c.s - this.pAbs; if (d > 0 && d < 400 && c.v < 10) return "yellow"; } return null; }
     gapTo(c) { return this.timeAt(c.s) - this.timeAt(this.pAbs); }
+    focusGap() { return this.focus ? this.gapTo(this.focus) : null; }
   }
   const pick = (r, id) => r.cars.find(c => c.id === id);
   /* 解出初始位置：让对手在距离 D 处被“标准速度”的玩家追上 */
@@ -129,7 +130,7 @@
     },
     ad21: {
       init(r) {
-        r.pos0 = 1; r.start = -120; r.startU = 48; r.hamF = r.aiProf.lap / (r.ref.lap * 1.02); const c = r.addCar("HAM", -108, 1, { v: 48 }); c.v = 48; c.f = s => r.hamF * (r.phase === 2 ? .955 : 1) * (1.012 - .055 * r.T.at(r.T.corner, s)); // 旧硬胎弯里慢，直道不慢 r.phase = 0;
+        r.pos0 = 1; r.start = -120; r.startU = 48; r.hamF = r.aiProf.lap / (r.ref.lap * 1.02); const c = r.addCar("HAM", -108, 1, { v: 48 }); c.v = 48; r.phase = 0; c.f = s => r.hamF * (r.phase === 2 ? .955 : 1) * (1.012 - .055 * r.T.at(r.T.corner, s)); // 旧硬胎弯里慢，直道不慢
         r.t5 = .254 * r.T.len; r.t6 = .479 * r.T.len; r.t9 = .665 * r.T.len;
       },
       tick(r, dt) {

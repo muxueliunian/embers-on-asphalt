@@ -22,10 +22,12 @@
     step(dt, inp, env, ev) {
       const T = this.T, sp = this.sp, L = sp.L, a = sp.a, b = L - a, loc = this.loc; this.time += dt;
       T.locate(this.x, this.z, loc.i, loc);
-      const hw = T.hw[loc.i], off = Math.abs(loc.n) - hw; let surf = off > 1.3 ? "grass" : off > -.3 ? "kerb" : "road";
+      const hw = T.hw[loc.i], off = Math.abs(loc.n) - hw, hasKerb = !T.kerbL || (loc.n < 0 ? T.kerbL[loc.i] : T.kerbR[loc.i]) > 0;
+      let surf = off > 1.3 ? "grass" : off > -.3 ? (hasKerb ? "kerb" : off <= .25 ? "road" : "grass") : "road";
       if (surf === "grass" && env.tarmac) surf = "runoff";
+      else if (surf === "grass" && T.gravel && T.gravel[loc.i] && off > 3.5 && loc.n * T.k[loc.i] < 0) surf = "gravel";
       const wasGrass = this.surf; this.surf = surf; if (surf !== wasGrass && ev) ev("surface", surf);
-      let mu = this.mu * env.mu(loc.s, loc.n) * (surf === "grass" ? .52 : surf === "runoff" ? .8 : surf === "kerb" ? .93 : 1) * (1 - .1 * this.damage); this.gripNow = mu;
+      let mu = this.mu * env.mu(loc.s, loc.n) * (surf === "gravel" ? .42 : surf === "grass" ? .52 : surf === "runoff" ? .8 : surf === "kerb" ? .93 : 1) * (1 - .1 * this.damage); this.gripNow = mu;
       const u = Math.max(this.u, .5), df = sp.kd * u * u * (1 - .3 * this.damage) * (1 - .12 * this.tow);
       const bank = T.bank[loc.i], slope = T.slope[loc.i];
       // 载荷（每单位质量）
@@ -71,7 +73,7 @@
       const aF = this.delta - Math.atan2(this.v + a * this.r, u), aR = -Math.atan2(this.v - b * this.r, u);
       const low = G.smooth(5, 11, u);
       let fyF = capF * fF * slipCurve(aF), fyR = capR * fR * slipCurve(aR); this._fyr = G.damp(this._fyr || 0, fyR, 30, dt);
-      const dragA = sp.drag * u * u * (1 - .36 * this.tow) * (1 + .15 * this.damage) + .12 + drg + (surf === "grass" ? 2.2 + .07 * u : surf === "runoff" ? .8 : 0);
+      const dragA = sp.drag * u * u * (1 - .36 * this.tow) * (1 + .15 * this.damage) + .12 + drg + (surf === "gravel" ? 3.6 + .10 * u : surf === "grass" ? 2.2 + .07 * u : surf === "runoff" ? .8 : 0);
       const fx = fxR - bf - dragA - fyF * Math.sin(this.delta) - g0 * slope;
       const fy = fyF * Math.cos(this.delta) + fyR + g0 * bank;
       let du = fx + this.v * this.r, dv = fy - u * this.r, dr = (a * fyF * Math.cos(this.delta) - b * fyR) / (sp.inertia) - pull - this.r * 2.2 + beta * exc * (env.aid === 2 ? 60 : 38);
@@ -97,7 +99,7 @@
       // 车身姿态（弹簧阻尼）
       const sprg = (p, vname, target, k, c) => { this[vname] += ((target - this[p]) * k - this[vname] * c) * dt; this[p] += this[vname] * dt; };
       sprg("pitch", "pv", -this.ax * .00042, 420, 26); sprg("roll", "rv", this.ay * .00035, 420, 26);
-      const bump = (G.noise.n2(loc.s * .35, 3.3, 4096, 64) - .5) * .010 * G.smooth(5, 60, u) + (surf === "kerb" ? Math.sin(loc.s * 2.6) * .012 : surf === "grass" ? (G.noise.n2(loc.s * .9, 9.1, 4096, 64) - .5) * .09 : 0) + (this.flat ? Math.sin(this.wheel) * .009 * this.flat : 0);
+      const bump = (G.noise.n2(loc.s * .35, 3.3, 4096, 64) - .5) * .010 * G.smooth(5, 60, u) + (surf === "kerb" ? Math.sin(loc.s * 2.6) * .012 : surf === "grass" || surf === "gravel" ? (G.noise.n2(loc.s * .9, 9.1, 4096, 64) - .5) * .09 : 0) + (this.flat ? Math.sin(this.wheel) * .009 * this.flat : 0);
       sprg("heave", "hv", bump, 900, 34);
       const q = T.pos(loc.s, loc.n, this._q || (this._q = {})); this.y = q.y; this.slopeA = Math.atan(slope); this.bankA = bank;
       // 卡住或掉头后复位

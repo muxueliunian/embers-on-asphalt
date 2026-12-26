@@ -74,9 +74,13 @@
     blur(T.y, 9, 3);
     for (let i = 0; i < N; i++) T.slope[i] = (T.y[w(i + 1)] - T.y[w(i - 1)]) / (2 * ds);
     // 倾角：路面在弯道略向内倾；亚斯码头 9 号弯按 2021 年改造后的倾斜弯处理
-    for (let i = 0; i < N; i++) { let b = G.clamp(T.k[i] * 1.6, -.035, .035); T.bank[i] = b; }
+    for (let i = 0; i < N; i++) { const s = i / N, t9 = id === "yas" ? G.smooth(.655, .665, s) * G.smooth(.722, .710, s) : 0; T.bank[i] = G.lerp(G.clamp(T.k[i] * 1.6, -.035, .035), (Math.sign(T.k[i]) || -1) * .087, t9); }
     // 弯道外侧缓冲区宽度
     const cn = f(); for (let i = 0; i < N; i++) cn[i] = G.smooth(.002, .014, Math.abs(T.k[i])); blur(cn, 7, 3); T.corner = cn;
+    T.kerbL = new Uint8Array(N); T.kerbR = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const k = T.k[i]; if (Math.abs(k) > .0045) for (let q = -5; q <= 9; q++) { const j = w(i + q); if (q < 6) (k > 0 ? T.kerbR : T.kerbL)[j] = 1; if (q > 1) (k > 0 ? T.kerbL : T.kerbR)[j] = 1; } }
+    T.gravel = new Uint8Array(N);
+    if (id === "interlagos") for (let i = 0; i < N; i++) if (cn[i] > .55) T.gravel[i] = 1;
     const sg = f(); for (let i = 0; i < N; i++) sg[i] = G.clamp(T.k[i] * 90, -1, 1); blur(sg, 10, 3);
     const [ra, rb] = def.runoff;
     for (let i = 0; i < N; i++) { // 右弯(sg>0)外侧在左边
