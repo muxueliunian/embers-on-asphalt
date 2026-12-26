@@ -70,6 +70,8 @@ python3 build.py --check    # 只检查各种行程和转角下，杆件到轮�
 - `parts.py`：各年代的硬点和零件，开头写了参考资料；`mesh.py`：建模小工具
 - `link.py`：连杆解算，和 `cockpit.js` 的 `SuspLink` 是同一套算式；`ray.c`：遮蔽和可见性
 
+手机档的手和袖子也在这一步换成电脑档的网格，所以要先有同一关的 `_hi` 文件。
+
 它要在 `pack.py` 之后跑，因为 `pack.py` 会写回旧的悬挂和后视镜。同一份几何可以重复运行。改了头枕这类大件的外形，要先重新 `pack.py`，或取回 `git checkout cbef544 -- game/geo`，再跑一次。
 
 **旧座舱，已不用**

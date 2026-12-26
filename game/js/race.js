@@ -135,7 +135,7 @@
       },
       tick(r, dt) {
         const h = pick(r, "HAM"), d = h.s - r.pAbs, T = r.T; r.focus = h; r.gapH = r.gapTo(h);
-        if (r.t > .8) r.say("a", "车队", "绿旗！只有这一圈，你是新软胎。"); if (r.pAbs > T.len * .13 && d > 0) r.say("b", "车队", "5 号弯是机会，内线晚刹车。");
+        if (r.t > .8) r.say("a", "车队", "绿旗！只有这一圈，你换了软胎。"); if (r.pAbs > T.len * .13 && d > 0) r.say("b", "车队", "5 号弯是机会，内线晚刹车。");
         h.attack = false; h.push = 0; h.towed = false; h.bias = 0;
         if (d > 0) { // 领先时：直道上小幅防守，入弯走常规线，内侧留空
           r.phase = r.phase === 1 ? 1 : 0; if (d < 26 && Math.abs(T.at(T.k, h.s)) < .003) h.bias = G.clamp((r.P.loc.n - h.n) * .22, -1.2, 1.2); if (d > 18) h.push = -G.smooth(18, 60, d) * .05;

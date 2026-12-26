@@ -26,7 +26,7 @@ vec3 drops(vec2 p,float th){vec2 c=floor(p),f=fract(p)-.5;vec2 r=h22(c);if(r.x<t
   const VS = `
 attribute vec4 nm,mt;
 #ifdef HAND
-attribute vec3 da,db;uniform float uK1,uK2,uMir,uDk;varying vec2 vUv;varying vec3 vAx;
+attribute vec3 da,db;uniform float uK1,uK2,uMir,uDk,uLag;uniform vec3 uJit;varying vec2 vUv;varying vec3 vAx;
 #endif
 uniform sampler2D tMat;uniform vec3 uC,uAx;uniform float uTh;uniform float uPad;uniform vec3 uVib,uVibR;
 #ifdef SUSP
@@ -43,7 +43,7 @@ void main(){vec3 p=position,n=normalize(nm.xyz);vAO=nm.w*nm.w;int id=int(mt.x*25
 vUv=uv;
 #endif
 #ifdef HAND
-vUv=uv;p+=(da*uK1+db*uK2)*uDk;vR=uLoc*(position-uLocC);vNr=uLoc*n;p.x*=uMir;n.x*=uMir;
+vUv=vec2(uv.x,1.-uv.y);p+=(da*uK1+db*uK2)*uDk;vR=uLoc*(position-uLocC);vNr=uLoc*n;p.x*=uMir;n.x*=uMir;
 #else
 vR=uLoc*(p-uLocC);vNr=uLoc*n;
 #endif
@@ -53,11 +53,16 @@ p+=uAx*uPad*max(abs(vR.x)-.050,0.)*.070;
 #ifdef TURN
 float th=uTh*mt.y;
 #ifdef HAND
-/* 袖子从手腕到肘部转得越来越少（mt.y 沿转轴每米变 3.864），是扭转形变，法线要按形变的逆转置修正，否则大转角时明暗是错的 */
-if(mt.y<.998)n=normalize(n+uAx*3.864*uTh*dot(cross(uAx,p-uC),n));
+/* 袖子从手腕到肘部转得越来越少（mt.y 沿转轴每米变 3.864），是扭转形变，法线要按形变的逆转置修正，否则大转角时明暗是错的。
+   uLag 是前臂比手慢的角度，小臂中段最大，袖口（mt.y 约 .76 以上）和肘部为零，袖口才不会和手套脱开 */
+float bt=min(mt.y/.76,1.),bw=6.75*bt*bt*(1.-bt),dt=uTh+uLag*(13.5-20.25*bt)*bt/.76*step(bt,.999);th+=uLag*bw;
+if(mt.y<.998)n=normalize(n+uAx*3.864*dt*dot(cross(uAx,p-uC),n));
 vec3 el=vec3(.262*uMir,.535,-.150),wr=vec3(.193*uMir,.590,-.390);vAx=normalize(uC+rot(el-uC,uAx,uTh*.15)-uC-rot(wr-uC,uAx,uTh));
 #endif
 p=uC+rot(p-uC,uAx,th);n=rot(n,uAx,th);
+#ifdef HAND
+p+=uJit*bw;
+#endif
 #endif
 #ifdef SUSP
 /* 每个零件属于一个刚体（车身、叉臂、立柱、推杆、拉杆），矩阵由连杆解算给出；软管在两个刚体之间过渡 */
@@ -232,7 +237,7 @@ float so=clamp(pow(nv+ao,exp2(-12.*ro-1.))-1.+ao,0.,1.);vec2 fb;{vec4 r=ro*vec4(
       const defs = { ENVMAP_TYPE_CUBE_UV: 1, CUBEUV_TEXEL_WIDTH: (1 / (3 * Math.max(Math.pow(2, mip), 112))).toFixed(10), CUBEUV_TEXEL_HEIGHT: (1 / eh).toFixed(10), CUBEUV_MAX_MIP: mip.toFixed(1), SHN: o.shn || 8 }; if (o.sun) { defs.SHADOW = 1; defs.SUNL = 1; } if (o.lamps) { defs.SHADOW = 1; defs.LAMPS = 1; } if (wet) defs.RAIN = 1; if (o.aniso2) defs.ANISO = 1; if (o.night) defs.GLOW = 1; defs.SKN = o.skn || 5; this.lit = o.sun || o.lamps;
       const id3 = new THREE.Matrix3(), wl = new THREE.Matrix3().set(1, 0, 0, 0, cs, sn, 0, -sn, cs), z0 = V3(0, 0, 0); if (o.sh) this.ssc = new THREE.Scene(); this.parts = {}; const geos = this.geos = {};
       const add = (k, name, d, ex) => { const j = A.g[k]; if (!j) return null; const g = geos[k] = geos[k] || geo(j), turn = d.TURN, u = Object.assign({}, U, { uLoc: v(turn ? wl : id3), uLocC: v(turn ? C : z0), uPad: v(0) }, ex || {}), D = Object.assign({}, defs, d), m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: "#include <common>\n" + G.GLSL + FS, uniforms: u, defines: D, side: THREE.DoubleSide, fog: false }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = -6; this.g.add(q); this.parts[name] = q; if (this.lit) { const s = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: "varying vec3 vP;void main(){gl_FragColor=vec4(1.);}", uniforms: u, defines: D, side: THREE.DoubleSide })); s.frustumCulled = false; this.ssc.add(s); q.userData.sh = s; } return q; };
-      this.ssc = new THREE.Scene(); const T1 = { TURN: 1 }; add("tub", "tub", { NOSE: 1, CONTACT: 1 }, { tNum: v(G.numTex(L.livery.num)), uP1: v(A.mats.findIndex(m => m.n === "paint1")), uBandC: v(new THREE.Color(...(A.mats.find(m => m.n === "paint2") || A.mats[0]).c)) }); add("cabin", "cabin", { LABEL: 1, CONTACT: 1 }, { tLbl: v(G.labelTex(o.seg > 120 ? 1024 : 512)) }); add("susp", "susp", { SUSP: 1 }); add("pillar", "pillar", {}); add("mirL", "mirL", { MIRR: 1 }); add("mirR", "mirR", { MIRR: 1 }); add("wheel", "wheel", { TURN: 1, DECAL: 1 }, { tWhl: v(T.whl) }); add("padL", "padL", { TURN: 1, PADDLE: 1 }); add("padR", "padR", { TURN: 1, PADDLE: 1 }); const H = s => ({ uMir: v(s), uK1: v(0), uK2: v(0), uDk: v(A.g.hand.dk), tGc: v(T.gloveC), tGn: v(T.gloveN) }); add("hand", "handR", { TURN: 1, HAND: 1 }, H(1)); add("hand", "handL", { TURN: 1, HAND: 1 }, H(-1));
+      this.ssc = new THREE.Scene(); const T1 = { TURN: 1 }; add("tub", "tub", { NOSE: 1, CONTACT: 1 }, { tNum: v(G.numTex(L.livery.num)), uP1: v(A.mats.findIndex(m => m.n === "paint1")), uBandC: v(new THREE.Color(...(A.mats.find(m => m.n === "paint2") || A.mats[0]).c)) }); add("cabin", "cabin", { LABEL: 1, CONTACT: 1 }, { tLbl: v(G.labelTex(o.seg > 120 ? 1024 : 512)) }); add("susp", "susp", { SUSP: 1 }); add("pillar", "pillar", {}); add("mirL", "mirL", { MIRR: 1 }); add("mirR", "mirR", { MIRR: 1 }); add("wheel", "wheel", { TURN: 1, DECAL: 1 }, { tWhl: v(T.whl) }); add("padL", "padL", { TURN: 1, PADDLE: 1 }); add("padR", "padR", { TURN: 1, PADDLE: 1 }); const H = s => ({ uMir: v(s), uLag: v(0), uJit: v(V3(0, 0, 0)), uK1: v(0), uK2: v(0), uDk: v(A.g.hand.dk), tGc: v(T.gloveC), tGn: v(T.gloveN) }); add("hand", "handR", { TURN: 1, HAND: 1 }, H(1)); add("hand", "handL", { TURN: 1, HAND: 1 }, H(-1));
       { const b = this.back = new THREE.Mesh(new THREE.PlaneGeometry(.44, .23), new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "void main(){gl_FragColor=vec4(.0012,.0012,.0013,0.);}" })); b.position.set(0, .525, -.672); b.renderOrder = -5; this.g.add(b); }
       this.halo(o.halo || 0);
       if (this.lit) { const n = o.sh || 1024; this.srt = new THREE.WebGLRenderTarget(n, n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.srt.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); U.tSh.value = this.srt.depthTexture; this.scam = new THREE.OrthographicCamera(-1.22, 1.22, 1.22, -1.22, .1, 6); this.sft = new THREE.Vector3(0, .5, -.76); }
@@ -309,7 +314,7 @@ vec2 ed=(.5-abs(l))*sz;float m=min(ed.x,ed.y);c*=.42+.58*sst(0.,.0042,m);c+=sk*.
     pose(o) {
       const U = this.U; U.uTh.value = o.th; this.spin.rotation.z = o.th; for (let i = 0; i < 2; i++) { const s = i ? 1 : -1, W = this.wheels[i], K = this.link; K.solve(i ? o.hr : o.hl, o.st * s); K.write(U.uBn.value, i ? 0 : 6, s); const m = U.uBn.value[(i ? 0 : 6) + 3], e = m.elements, w = K.W, x = w[0] * s; W.piv.position.set(e[0] * x + e[4] * w[1] + e[8] * w[2] + e[12], e[1] * x + e[5] * w[1] + e[9] * w[2] + e[13], e[2] * x + e[6] * w[1] + e[10] * w[2] + e[14]); W.piv.quaternion.setFromRotationMatrix(m); if (W.sh) { W.sh.position.copy(W.piv.position); W.sh.quaternion.copy(W.piv.quaternion); } }
       if (o.vibR) U.uVibR.value.copy(o.vibR); U.uDirt.value = o.dirt; U.uTime.value = o.t; U.uVib.value.copy(o.vib);
-      const p = this.parts; if (p.padL) { p.padL.material.uniforms.uPad.value = o.pl; p.padR.material.uniforms.uPad.value = o.pr; } p.handL.material.uniforms.uK1.value = o.pl; p.handR.material.uniforms.uK1.value = o.pr; p.handL.material.uniforms.uK2.value = o.tl; p.handR.material.uniforms.uK2.value = o.tr;
+      const p = this.parts; if (p.padL) { p.padL.material.uniforms.uPad.value = o.pl; p.padR.material.uniforms.uPad.value = o.pr; } p.handL.material.uniforms.uK1.value = o.pl; p.handR.material.uniforms.uK1.value = o.pr; p.handL.material.uniforms.uK2.value = o.tl * 1.6; p.handR.material.uniforms.uK2.value = o.tr * 1.6; const l = p.handL.material.uniforms, r = p.handR.material.uniforms; l.uLag.value = r.uLag.value = o.lag || 0; if (o.jl) { l.uJit.value.copy(o.jl); r.uJit.value.copy(o.jr); }
     }
     dispose() { if (this.shT) this.shT.dispose(); this.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.ssc.traverse(o => { if (o.material) o.material.dispose(); }); if (this.srt) { this.srt.depthTexture.dispose(); this.srt.dispose(); } this.krt.depthTexture.dispose(); this.krt.dispose(); this.ksc.traverse(o => { if (o.material) o.material.dispose(); }); this.dt.dispose(); this.tM.dispose(); this.det.dispose(); }
   }
