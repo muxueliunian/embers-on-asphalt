@@ -1,0 +1,4 @@
+const G=require('./load')(['core','audio']);const sr=32000,fs=require('fs');
+for(const [cyl,rpm] of [[8,10500],[8,18500],[6,7000],[6,11500]])for(const ld of [1,0]){const t=Date.now();const y=G.synthEngine(cyl,rpm,ld,sr);const ms=Date.now()-t;const N=8192,re=new Float64Array(N);const mag=[];for(let k=1;k<N/2;k+=1){}
+ // 目标阶次能量（Goertzel）
+ const go=f=>{const w=2*Math.PI*f/sr,c=2*Math.cos(w);let a=0,b=0;const n=Math.min(y.length,24000);for(let i=0;i<n;i++){const s=y[i]+c*a-b;b=a;a=s}return Math.sqrt(a*a+b*b-c*a*b)/n*2};const f0=rpm/60;const ords=[.5,1,1.5,2,3,4,4.5,6,8,9,12];let pk=0,rms=0;for(const v of y){pk=Math.max(pk,Math.abs(v));rms+=v*v}console.log('V'+cyl,rpm,'load',ld,ms+'ms len',(y.length/sr).toFixed(2),'seam',Math.abs(y[0]-y[y.length-1]).toFixed(3),'rms',Math.sqrt(rms/y.length).toFixed(2),'pk',pk.toFixed(2),ords.map(o=>o+':'+(20*Math.log10(go(o*f0)+1e-6)).toFixed(0)).join(' '))}

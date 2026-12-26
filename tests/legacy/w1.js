@@ -1,0 +1,5 @@
+const E=require('./env');const W=1100,H=520;const {r,gl}=E.renderer(W,H);r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+const id=process.argv[2],ss=(process.argv[3]||'20').split(',').map(Number);const L=G.LEVELS.find(l=>l.id==id);let t=Date.now();const w=new G.World(L,{});console.log('build',Date.now()-t);r.toneMappingExposure=w.E.exp;
+const cam=new THREE.PerspectiveCamera(62,W/H,.08,2600);const T=w.T;
+const car=G.buildCar(w.mats,G.DRIVERS.HAM,L.year<2009?2008:L.year<2017?2016:2020,0xd8d8d8);w.scene.add(car);
+ss.forEach((s,k)=>{const o=T.pos(s,T.at(T.line,s)*.5),q=T.pos(s+13,T.at(T.line,s+13)*.5+1);cam.position.set(o.x,o.y+1.3,o.z);cam.rotation.set(-.06,-o.psi-(+process.argv[4]||0),0,'YXZ');car.position.set(q.x,q.y,q.z);car.rotation.y=-q.psi+.35;w.roadU.uPS.value=((s%T.len)+T.len)%T.len;w.follow(o.x,o.y,o.z,o.psi);t=Date.now();r.render(w.scene,cam);const c=E.read(gl,W,H);console.log(s,'render',Date.now()-t,JSON.stringify(r.info.render));E.save(c,require('../paths').OUT+`w_${id}_${k}.jpg`)});process.exit(0)

@@ -1,0 +1,141 @@
+/* 页面流程：选关 → 赛前说明 → 倒计时 → 比赛 → 结算；横屏容器、画质档、设置与暂停；主循环与自适应分辨率。 */
+"use strict";
+{
+  const $ = id => document.getElementById(id), LV = G.LEVELS, app = $("app"), KEY = "lastkm.v1";
+  const S = Object.assign({ aid: 1, auto: 0, sens: 1, line: 1, snd: 1, cam: 1, steer: "touch", gc: 0, gq: "auto", fps: 0, best: {}, seen: {}, at: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const input = new G.Input(), gyro = new G.Gyro(), audio = new G.Audio(); let mode = "menu", lv = 0, race = null, view = null, viewKey = "", hud = null, renderer = null, cnt = 0, endT = 0, last = 0, acc = 0, losses = 0, sa = { t: 0, r: 0, b: 0, l: 0 }, dprK = 1, slow = 0, fast = 0, W = 800, H0 = 400, rot = false, busy = false;
+  const showErr = t => { $("err").textContent = t; $("err").hidden = false; };
+
+  /* ---------- 陀螺仪 ---------- */
+  const gNote = t => { $("gyN").textContent = t; $("bSN").textContent = t; }, sess = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; };
+  const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(r, ms, null))]);
+  const gyOff = t => { gyro.stop(); input.gyro = null; S.steer = "touch"; save(); gNote(t || ""); gyUI(); };
+  const gyUI = () => { for (const id of ["fSteer", "bSteer"]) choice(id, [["触屏滑动", "touch"], ["陀螺仪", "gyro"]], "steer", () => { if (S.steer === "gyro") gyOn(); else gyOff(); }); const on = S.steer === "gyro" && !!input.gyro; $("gy").hidden = !on; $("pCal").hidden = !on; if (race && mode === "menu") $("bC").textContent = ctl(LV[lv]); };
+  let gyB = false;
+  /* 必须从点击里进来。先向页面宿主要权限（同意后页面会自己刷新一次），再看有没有真实数据 */
+  const gyOn = async () => {
+    if (gyB) return; gyB = true; gNote("正在读取陀螺仪"); const ok = gyro.ask(); S.steer = "gyro"; save(); gyUI();
+    try {
+      const host = globalThis.claude && claude.use; if (host && !sess("gyAsked")) { const p = await wait(claude.use("permissions"), 5000); if (p && p.request) { const st = p.state ? await wait(p.state("motion"), 2500) : null; if (st !== "unavailable") { sess("gyAsked", "1"); sess("gyBack", $("settings").hidden ? "brief" : "set"); await wait(p.request(["motion"]), 60000); } } }
+      const granted = await ok; gyro.rot = rot; gyro.listen(); let live = await gyro.heard(1200); if (!live && !granted) { await wait(gyro.ask(), 30000); live = await gyro.heard(1000); }
+      if (S.steer !== "gyro") return; if (!live) { gyOff("这里读不到陀螺仪，已换回触屏滑动。Claude 应用里不开放陀螺仪，用手机浏览器打开同一个链接再试。"); return; }
+      gyro.center = S.gc || 0; gyro.sens = S.sens; input.gyro = gyro; gNote("像握方向盘一样左右转动手机。手指按在左下方仍可滑动转向。"); gyUI();
+    } finally { gyB = false; }
+  };
+  const gyCal = () => { S.gc = gyro.calibrate(); save(); };
+  $("gyC").onclick = () => { gyCal(); gNote("已把现在的角度设为正中。"); }; $("pCal").onclick = () => { gyCal(); $("pCal").textContent = "已校准"; setTimeout(() => { $("pCal").textContent = "校准陀螺仪"; }, 1200); };
+
+  /* ---------- 设备与画质档 ---------- */
+  const mq = q => { try { return matchMedia(q).matches; } catch (e) { return false; } };
+  const phone = mq("(pointer: coarse)") && !mq("(any-pointer: fine)") || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); input.mode = phone ? "touch" : "key"; app.classList.toggle("key", !phone);
+  let gpu = null; /* {name, exact}：浏览器给不出具体型号时 exact 为 false */
+  const readGpu = gl => { let n = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); if (x) n = gl.getParameter(x.UNMASKED_RENDERER_WEBGL) || ""; if (!n) n = gl.getParameter(gl.RENDERER) || ""; } catch (e) {} const raw = String(n); let m = raw.replace(/^ANGLE \((.*)\)$/, "$1"); const p = m.split(/,\s*/); if (p.length > 1) m = p[1]; m = m.replace(/\s*\(0x[0-9a-fA-F]+\)/g, "").replace(/\s+(Direct3D|OpenGL|Vulkan|D3D).*$/i, "").replace(/^ANGLE Metal Renderer:\s*/i, "").replace(/\/PCIe\/SSE2/i, "").trim(); const vague = !m || /^(WebKit WebGL|Mozilla|WebGL|Generic Renderer)$/i.test(m) || /or similar/i.test(raw); return { name: m, exact: !vague }; };
+  const auto = () => { const n = gpu ? gpu.name : ""; if (phone) { if (/Adreno \(TM\) (7[3-9]|8)\d|Adreno (7[3-9]|8)\d|Apple (A1[5-9]|M)|Mali-G7[1-9]|Immortalis|Xclipse/i.test(n)) return 2; if (/Mali-G5|Mali-T|Adreno.* [3-5]\d\d|Adreno.* 6[01]\d|PowerVR/i.test(n)) return 0; return 1; } if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 0; if (/RTX\s*(40[7-9]|50[7-9]|30[89])0|RX\s*(7[89]|9[07]|69)\d0/i.test(n)) return 4; if (/RTX|GTX\s*(10[678]|16)|RX\s*[5-9]\d{3}|Arc.*[AB][57]\d0|M\d (Pro|Max|Ultra)/i.test(n)) return 3; if (/Intel|UHD|Iris|Radeon\(TM\) (Graphics|Vega)|Radeon Graphics/i.test(n)) return 1; return 2; };
+  const tier = () => { const t = S.gq === "auto" || S.gq == null ? auto() : S.gq; return G.clamp(t - (S.gq === "auto" ? S.down || 0 : 0), 0, phone ? 2 : 4); };
+
+  /* ---------- 选关 ---------- */
+  const bestText = L => { const b = S.best[L.id]; return b ? "你的最好成绩：" + b.text : ""; };
+  $("bg").innerHTML = LV.map(L => `<img src="${L.poster}" alt="">`).join(""); $("thumbs").innerHTML = LV.map((L, i) => `<button type="button" data-i="${i}" aria-label="${L.year} 年${L.gp}，${L.title}"><img src="${L.poster}" alt=""><span>${L.year}</span></button>`).join("");
+  const goTo = i => { S.at = i = G.clamp(i, 0, LV.length - 1); const L = LV[i]; [...$("bg").children].forEach((e, k) => e.classList.toggle("on", k === i)); [...$("thumbs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === i)); $("info").innerHTML = `<p class="gp">${L.year} 年${L.gp}，${L.driver}，${L.lapText}</p><h2>${L.title}</h2><p class="goal">${L.goal}</p><p class="best">${bestText(L)}</p><div class="row"><button class="go" type="button" data-go="1">开始</button><button type="button" data-story="1">当年发生了什么</button></div>`; };
+  $("thumbs").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) goTo(+b.dataset.i); }); $("info").addEventListener("click", e => { if (e.target.closest("[data-go]")) openBrief(S.at); else if (e.target.closest("[data-story]")) openStory(S.at); });
+  { let x0 = null; $("menu").addEventListener("pointerdown", e => { x0 = e.target.closest("button") ? null : toApp(e)[0]; }); $("menu").addEventListener("pointerup", e => { if (x0 == null) return; const d = toApp(e)[0] - x0; x0 = null; if (Math.abs(d) > 46) goTo(S.at - Math.sign(d)); }); }
+
+  /* ---------- 面板 ---------- */
+  const paras = (el, A) => { el.replaceChildren(...A.map(t => { const p = document.createElement("p"); p.textContent = t; return p; })); };
+  const openStory = i => { const L = LV[i]; lv = i; $("sK").textContent = L.year + " 年" + L.gp + "，" + L.place; $("sT").textContent = L.title; paras($("sB"), L.story); $("sN").textContent = L.note; $("story").hidden = false; };
+  $("sBack").onclick = () => { $("story").hidden = true; }; $("sGo").onclick = () => { $("story").hidden = true; openBrief(lv); };
+  const AID = [["硬核", "没有循迹、防抱死和转向辅助，对手按当年的真实节奏跑。"], ["标准", "有循迹和防抱死，弯里帮你带一点方向，对手略放慢。"], ["新手", "沿参考线自动带方向，你负责微调、油门和刹车，对手再放慢一些。"]];
+  const choice = (id, opts, key, cb) => { const f = $(id); f.setAttribute("role", "radiogroup"); f.querySelectorAll("button").forEach(b => b.remove()); opts.forEach(([t, v]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", S[key] === v); b.onclick = () => { S[key] = v; save(); f.querySelectorAll("button").forEach(q => q.setAttribute("aria-checked", q === b)); apply(); if (cb) cb(); }; f.append(b); }); };
+  const apply = () => { $("aidNote").textContent = AID[S.aid][1] + (mode === "pause" ? " 重新开始后生效。" : ""); input.auto = !!S.auto; input.sens = gyro.sens = S.sens; if (view) view.camK = S.cam; audio.mute(!S.snd); if (view) view.w.roadU.uGuide.value = S.line; gpuInfo(); };
+  const gpuInfo = () => { if (!renderer) { try { mkRenderer(); } catch (e) {} } $("gName").textContent = !gpu || !gpu.name ? "浏览器没有提供型号" : gpu.exact ? gpu.name : gpu.name + "（浏览器只给了大概型号）"; const t = tier(); $("qNote").textContent = (S.gq === "auto" ? "自动选了“" + G.QUALITY[t].name + "”。" : "") + ["省电优先，适合老设备。", "倒影和抗锯齿都有，画面和流畅兼顾。", phone ? "手机最高，画面更细。" : "不下载高清材质，适合轻薄本和老显卡。", "电脑档，换高清材质，适合中高端独立显卡。", "电脑最高，按 RTX 4070 这一级准备，超采样渲染。"][t]; $("gSize").textContent = view ? view.pipe.w + " × " + view.pipe.h : "进关后显示"; $("gFps").textContent = view && fpsV ? fpsV + " 帧每秒" : "进关后显示"; };
+  const QO = () => [["自动", "auto"], ...G.QUALITY.slice(0, phone ? 3 : 5).map((q, i) => [q.name, i])];
+  const openSet = () => { choice("fAid", [["新手", 2], ["标准", 1], ["硬核", 0]], "aid"); choice("fAuto", [["关", 0], ["开", 1]], "auto"); choice("fSens", [["低", .75], ["中", 1], ["高", 1.35]], "sens"); choice("fLine", [["显示", 1], ["隐藏", 0]], "line"); choice("fCam", [["强", 1], ["弱", .4], ["关", 0]], "cam"); gyUI(); choice("fSnd", [["开", 1], ["关", 0]], "snd"); choice("fFps", [["关", 0], ["开", 1]], "fps"); choice("fQ", QO(), "gq", () => { S.down = 0; save(); if (mode === "pause") rebuild(); }); $("settings").hidden = false; apply(); };
+  $("btnSet").onclick = openSet; $("pSet").onclick = openSet; $("setOk").onclick = () => { if (!busy) $("settings").hidden = true; };
+  const full = async () => { try { if (document.fullscreenElement) { await document.exitFullscreen(); return; } await document.documentElement.requestFullscreen({ navigationUI: "hide" }); try { await screen.orientation.lock("landscape"); } catch (e) {} } catch (e) {} }; $("btnFull").onclick = full; if (!document.documentElement.requestFullscreen) $("btnFull").hidden = true; document.addEventListener("fullscreenchange", () => { $("btnFull").textContent = document.fullscreenElement ? "退出全屏" : "全屏"; });
+
+  /* ---------- 渲染器与尺寸 ---------- */
+  const mkRenderer = () => { const cv = $("gl"), gl = cv.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!gl) throw new Error("no webgl2"); gpu = readGpu(gl); renderer = new THREE.WebGLRenderer({ canvas: cv, context: gl }); cv.addEventListener("webglcontextlost", e => { e.preventDefault(); showErr("画面被系统回收了，请刷新页面；反复出现就把画质调低一档。"); mode = "dead"; }); };
+  /* 竖着拿手机时，把整个界面顺时针转 90 度，始终是横屏 */
+  const toApp = e => rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+  const resize = () => {
+    const iw = innerWidth, ih = innerHeight, cs = getComputedStyle($("safe")), p = k => parseFloat(cs[k]) || 0, q = { t: p("paddingTop"), r: p("paddingRight"), b: p("paddingBottom"), l: p("paddingLeft") }; rot = phone && ih > iw; W = rot ? ih : iw; H0 = rot ? iw : ih; gyro.rot = rot; sa = rot ? { t: q.r, r: q.b, b: q.l, l: q.t } : q; const s = app.style; s.width = W + "px"; s.height = H0 + "px"; s.transform = rot ? `translateX(${iw}px) rotate(90deg)` : "none"; for (const k in sa) s.setProperty("--" + k, sa[k] + "px");
+    const hd = $("hud"), hr = Math.min(devicePixelRatio || 1, 2); if (hd.width !== Math.round(W * hr) || hd.height !== Math.round(H0 * hr)) { hd.width = Math.round(W * hr); hd.height = Math.round(H0 * hr); } hd._r = hr; if (hud) hud.sa = sa;
+    if (renderer && view) { const Q = view.q, pr = Math.min(Math.min(devicePixelRatio || 1, Q.pr) * (Q.ss || 1), Q.cap / W) * dprK, w = Math.round(W * pr), h = Math.round(H0 * pr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); view.resize(W, H0, pr); }
+  };
+  let rz = 0; addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(resize); });
+
+  /* ---------- 进关 ---------- */
+  const tick = () => new Promise(r => setTimeout(r, 30)); let loading = 0;
+  const ctl = L => input.mode === "touch" ? (S.steer === "gyro" ? "像握方向盘一样转动手机来转向，" : "左下角滑动转向，") + "右下角按油门和刹车" + (L.ers ? "，长按“电能”加速" : "") + "。路上的虚线是参考线，变红就该刹车。" : "方向键或 A D 转向，↑ 或 W 油门，↓ 或 S 刹车" + (L.ers ? "，按住 Shift 用电能" : "") + "，R 重来，Esc 暂停。路上的虚线是参考线，变红就该刹车。";
+  /* 准备画面：素材 → 场景 → 编译着色器。画质档或关卡没变时直接复用 */
+  const prepare = async (L, on, alive) => {
+    if (!renderer) mkRenderer(); const t = tier(), key = L.id + "/" + t; if (view && viewKey === key) { if (view.race !== race) view.reset(race); on(.9); } else {
+      if (view) { view.dispose(); view = null; viewKey = ""; } const Q = Object.assign({}, G.QUALITY[t]); Q.aniso = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy()); const suf = Q.hi ? "_hi" : "_lo", E = G.ENVS[L.env]; G.freeTex(k => k.includes(suf) && (k.includes(L.id) || k.includes(E.sky) || k.includes(L.track) || /\/(asp|macro|conc|grav|grass)/.test(k)));
+      try { await Promise.race([Promise.all([document.fonts.load("700 84px 'Saira Condensed'"), document.fonts.load("800 84px 'Saira Condensed'")]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {} const X = await G.loadLevel(L, Q, v => on(.05 + v * .6)); if (!alive()) return false; await tick(); if (!alive()) return false; view = new G.View(renderer, race, Q, X); viewKey = key; view.camK = S.cam; on(.8); await tick(); if (!alive()) return false; }
+    dprK = 1; resize(); if (view.w.roadU) view.w.roadU.uGuide.value = S.line; for (let i = 0; i < 3; i++) { view.render(.016); on(.85 + i * .05); await tick(); if (!alive()) return false; } return true;
+  };
+  const failText = e => e && e.message === "no webgl2" ? "这个浏览器没有开启 WebGL 2，换最新版 Chrome 或 Edge 就能玩。" : e && /素材/.test(e.message) ? "素材没有下载完，检查网络后再点一次。" : "赛道加载出错：" + (e && e.message);
+  const openBrief = async i => {
+    lv = i; const L = LV[i], my = ++loading; audio.unlock(); $("err").hidden = true; $("bK").textContent = L.year + " 年" + L.gp + "，" + L.lapText; $("bT").textContent = L.title; $("bG").textContent = L.goal; $("bH").textContent = L.how; $("bC").textContent = ctl(L); gyUI(); $("brief").hidden = false; const go = $("bGo"), bar = $("bar"), on = v => { bar.style.width = Math.round(v * 100) + "%"; go.textContent = v < .66 ? "正在下载素材" : "正在布置赛道"; }; go.disabled = true; go.onclick = depart; on(.02); await tick(); if (my !== loading) return;
+    try { race = new G.Race(L, { aid: S.aid }); if (!await prepare(L, on, () => my === loading)) return; hud = new G.HUD(race, view, input); hud.sa = sa; apply(); bar.style.width = "100%"; go.disabled = false; go.textContent = "出发"; if (!phone) go.focus(); }
+    catch (e) { console.error(e); if (my !== loading) return; showErr(failText(e)); go.disabled = false; go.textContent = "再试一次"; go.onclick = () => openBrief(i); }
+  };
+  /* 暂停中换画质：重建画面，比赛进度不变 */
+  const rebuild = async () => { if (busy || !race) return; busy = true; const b = $("setOk"); b.disabled = true; b.textContent = "正在切换画质"; fpsV = 0; const my = ++loading; try { await prepare(LV[lv], () => {}, () => my === loading); hud.V = view; } catch (e) { console.error(e); showErr(failText(e)); } b.disabled = false; b.textContent = "完成"; busy = false; gpuInfo(); };
+  $("bBack").onclick = () => { loading++; $("brief").hidden = true; toMenu(); };
+  const depart = () => { audio.unlock(); $("brief").hidden = true; losses = 0; begin(); };
+  const drive = v => app.classList.toggle("drive", v);
+  const begin = () => { $("menu").hidden = true; ["result", "pause", "brief"].forEach(k => { $(k).hidden = true; }); input.clear(); audio.start(race); audio.pause(false); mode = "count"; cnt = 2.4; acc = 0; last = 0; slow = fast = 0; $("count").hidden = false; $("count").textContent = "3"; audio.beep(); drive(true); };
+  const restart = () => { race = new G.Race(LV[lv], { aid: S.aid }); view.reset(race); hud = new G.HUD(race, view, input); hud.sa = sa; apply(); begin(); };
+  const toMenu = () => { mode = "menu"; drive(false); audio.stop(); ["result", "pause", "brief"].forEach(k => { $(k).hidden = true; }); $("count").hidden = true; $("menu").hidden = false; const h = $("hud"); h.getContext("2d").clearRect(0, 0, h.width, h.height); goTo(lv); };
+  const pause = () => { if (mode !== "run" && mode !== "count") return; mode = "pause"; drive(false); input.clear(); audio.pause(true); $("count").hidden = true; $("pause").hidden = false; if (!phone) $("pGo").focus(); };
+  $("pGo").onclick = () => { $("pause").hidden = true; audio.unlock(); audio.pause(false); mode = "count"; cnt = 2.4; $("count").hidden = false; $("count").textContent = "3"; audio.beep(); last = 0; drive(true); }; $("pRe").onclick = restart; $("pMenu").onclick = toMenu;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); addEventListener("blur", () => { input.clear(); if (!phone) pause(); });
+
+  /* ---------- 结算 ---------- */
+  const finish = () => {
+    const L = LV[lv], win = race.state === "win"; mode = "result"; drive(false); audio.pause(true); $("rK").textContent = L.year + " 年" + L.gp; $("rT").textContent = win ? { br08: "你是世界冠军", gb20: "带伤冲线", br16: "站上领奖台", ad21: "你是世界冠军" }[L.id] : "差一点"; $("rR").textContent = race.reason; const rows = [["用时", G.fmtTime(race.t)]]; const mg = race.margin; if (win && mg != null && isFinite(mg)) rows.push([{ br08: mg >= 0 ? "领先格洛克" : "落后格洛克", gb20: "领先维斯塔潘", ad21: "领先汉密尔顿" }[L.id], Math.abs(mg).toFixed(2) + " 秒"]); if (L.id === "gb20") rows.push(["左前胎剩余", Math.round(race.tyre * 100) + "%"]); if (L.id === "br16") rows.push(["名次", "第 " + (race.finalPos || race.position) + " 名"]); rows.push(["碰撞", race.contact + " 次"], ["驾驶辅助", AID[S.aid][0]]);
+    $("rS").replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement("dt"), d = document.createElement("dd"); t.textContent = a; d.textContent = b; return [t, d]; })); $("rH").textContent = win ? L.story[L.story.length - 1] : L.how;
+    if (win) { losses = 0; const score = L.id === "br16" ? -race.t : (mg == null ? 0 : mg), b = S.best[L.id]; if (!b || score > b.score) { S.best[L.id] = { score, text: L.id === "br16" ? "第 3 名，" + G.fmtTime(race.t) : (mg >= 0 ? "领先 " : "落后 ") + Math.abs(mg).toFixed(2) + " 秒" }; save(); } } else losses++;
+    const nx = win && lv < LV.length - 1; $("rA").textContent = win ? (nx ? "下一关" : "再开一次") : "再试一次"; $("rA").onclick = () => { if (nx) { $("result").hidden = true; openBrief(lv + 1); } else restart(); }; $("rB").hidden = !nx; $("rB").textContent = "再开一次"; $("rB").onclick = restart; $("rEasy").hidden = win || S.aid === 2 || losses < 2; $("result").hidden = false; $("result").scrollTop = 0; if (!phone) $("rA").focus();
+  };
+  $("rM").onclick = toMenu; $("rEasy").onclick = () => { S.aid = 2; save(); restart(); };
+
+  /* ---------- 输入 ---------- */
+  const setMode = m => { if (input.mode === m) return; input.mode = m; app.classList.toggle("key", m === "key"); };
+  const hc = $("hud"), playing = () => mode === "run" || mode === "count"; hc.addEventListener("pointerdown", e => { e.preventDefault(); if (!playing()) return; const [x, y] = toApp(e); if (e.pointerType === "touch") setMode("touch"); else if (input.mode === "key") { if (input.lay && input.hit(input.lay.pause, x, y, 6)) pause(); return; } try { hc.setPointerCapture(e.pointerId); } catch (q) {} if (input.down(e.pointerId, x, y) === "pause") pause(); }); hc.addEventListener("pointermove", e => { const [x, y] = toApp(e); input.move(e.pointerId, x, y); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) hc.addEventListener(k, e => input.up(e.pointerId)); hc.addEventListener("contextmenu", e => e.preventDefault()); document.addEventListener("touchmove", e => { if (playing()) e.preventDefault(); }, { passive: false });
+  const DRIVE = /^(Arrow|Key[WASDE]$|Shift|Space)/;
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code;
+    if (playing()) { if (c === "Escape" || c === "KeyP") { e.preventDefault(); pause(); return; } if (c === "KeyR" && !e.repeat) { restart(); return; } if (DRIVE.test(c)) { setMode("key"); input.key(c, true); e.preventDefault(); } return; }
+    if (mode === "pause" && $("settings").hidden) { if ((c === "Escape" || c === "KeyP") && !e.repeat) $("pGo").click(); else if (c === "KeyR") restart(); return; }
+    if (c === "Escape") { for (const k of ["settings", "story"]) if (!$(k).hidden && !busy) { $(k).hidden = true; return; } if (!$("brief").hidden) $("bBack").click(); return; }
+    if (mode === "menu" && ["story", "brief", "settings"].every(k => $(k).hidden)) { if (c === "ArrowRight") goTo(S.at + 1); else if (c === "ArrowLeft") goTo(S.at - 1); else if (c === "Enter" && !(document.activeElement && document.activeElement.closest("button"))) openBrief(S.at); }
+  }); addEventListener("keyup", e => input.key(e.code, false));
+
+  /* ---------- 主循环 ---------- */
+  const H = 1 / 120; let fpsN = 0, fpsT = 0, fpsV = 0;
+  const count = now => { if (!fpsT || now - fpsT > 2500) { fpsT = now; fpsN = 0; return; } fpsN++; if (now - fpsT >= 500) { fpsV = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; if (hud) hud.fps = S.fps ? fpsV : 0; if (!$("settings").hidden) gpuInfo(); } };
+  setInterval(() => { if (!input.gyro || $("settings").hidden) return; for (let i = 0; i < 6; i++) gyro.step(.01); $("gyI").style.left = 50 + G.clamp(gyro.step(0), -1, 1) * 46 + "%"; }, 60);
+  let gyLost = 0;
+  const frame = now => {
+    requestAnimationFrame(frame); if (mode === "pause" && !$("settings").hidden && view && !busy) { try { view.render(.0001); count(now); } catch (e) { console.error(e); } last = 0; return; }
+    if (mode !== "run" && mode !== "count" && mode !== "end") { last = 0; return; } const dt = last ? Math.min(.1, (now - last) / 1000) : .016; last = now; count(now);
+    try {
+      if (mode === "count") { const a = Math.ceil(cnt / .8); cnt -= dt; const b = Math.ceil(cnt / .8); if (b !== a) { if (b > 0) { $("count").textContent = b; audio.beep(); } } input.update(dt, race.P.u); if (cnt <= 0) { mode = "run"; $("count").hidden = true; audio.beep(true); } }
+      else { acc += dt; let n = 0; while (acc >= H && n < 14) { input.update(H, race.P.u); if (mode === "run") race.step(H, input); else race.coast(H); acc -= H; n++; } if (n === 14) acc = 0; }
+      for (const e of race.ev) { view.event(e); hud.event(e); audio.event(e); if ((e.type === "wall" || e.type === "hit" || e.type === "burst") && phone && navigator.vibrate) { try { navigator.vibrate(e.type === "burst" ? 160 : 45); } catch (q) {} } } race.ev.length = 0;
+      if (input.gyro && input.mode === "touch" && !gyro.live) { gyLost += dt; if (gyLost > 1.2) { gyLost = 0; gyOff("陀螺仪没有数据了，已换回触屏滑动。"); hud.toast = { t: 2.4, text: "改用触屏转向", c: "#ffe08a" }; } } else gyLost = 0; hud.update(dt); if (hud.newMsg) { hud.newMsg = false; audio.radio(); } audio.update(dt); view.render(mode === "count" ? .0001 : dt); const c = $("hud"), g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); hud.draw(g, c.width, c.height, c._r);
+      if (mode === "run" && race.state !== "run") { mode = "end"; endT = race.state === "win" ? 2.6 : 1.5; input.clear(); } else if (mode === "end") { endT -= dt; if (endT <= 0) finish(); }
+      // 帧率不够就降分辨率，宽裕再升回来；自动档降到底仍然慢，下次进关换低一档
+      if (mode === "run") { const bad = phone ? .028 : .0215; if (dt > bad) slow += dt; else slow = Math.max(0, slow - dt * .5); if (dt < .0172) fast += dt; else fast = 0; if (slow > 1.4) { slow = 0; fast = 0; if (dprK > .62) { dprK = Math.max(.62, dprK * .85); resize(); } else if (S.gq === "auto" && !S.lowered && tier() > 0) { S.lowered = 1; S.down = (S.down || 0) + 1; save(); } } else if (fast > 12 && dprK < 1) { dprK = Math.min(1, dprK * 1.12); fast = 0; resize(); } }
+    } catch (e) { console.error(e); mode = "dead"; drive(false); showErr("运行出错：" + e.message); }
+  };
+  delete S.lowered; resize(); goTo(S.at || 0); requestAnimationFrame(frame);
+  /* 页面更新时保留当前关卡 */
+  const hot = globalThis.claude && globalThis.claude.hot; const boot = d => { goTo(d && d.lv != null ? d.lv : S.at || 0); if (d && d.playing) openBrief(S.at); }; if (hot && hot.snapshot) hot.snapshot(() => ({ lv: mode === "menu" ? S.at : lv, playing: mode !== "menu" })); if (hot && hot.ready) hot.ready(boot); else boot(null);
+  /* 上次选了陀螺仪：能直接读到就接着用；读不到的（比如 iOS 每次都要点一下）等第一次点击再开 */
+  if (phone && S.steer === "gyro") { const back = sess("gyBack"); sess("gyBack", ""); gyro.rot = rot; gyro.listen(); gyro.heard(1000).then(ok => { if (ok) { gyro.center = S.gc || 0; gyro.sens = S.sens; input.gyro = gyro; gNote("陀螺仪已打开，像握方向盘一样左右转动手机。"); gyUI(); if (back === "set") openSet(); else if (back === "brief" && mode === "menu" && $("brief").hidden) openBrief(S.at); } else addEventListener("click", () => { if (S.steer === "gyro" && !input.gyro) gyOn(); }, { once: true, capture: true }); }); }
+  G.app = { get race() { return race; }, get mode() { return mode; }, get view() { return view; }, get rot() { return rot; }, get tier() { return tier(); }, input, gyro, resize };
+}

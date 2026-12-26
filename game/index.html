@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>最后几公里</title>
+<meta name="claude:search" content="手机和电脑都能玩的横屏网页赛车游戏，第一人称车内视角，重现四个 F1 历史瞬间：2008 巴西最后一弯、2020 银石爆胎冲线、2016 巴西雨战追赶、2021 阿布扎比最后一圈。写实座舱、湿面罩雨滴、实时阴影、合成引擎声；手机触屏或陀螺仪操作，电脑键盘操作，电脑有高画质档。A first-person cockpit racing game of classic Formula 1 moments for phone and PC.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1012">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;800&family=Saira+Condensed:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="safe" aria-hidden="true"></div>
+<div id="app">
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+
+<main id="menu">
+  <div id="bg" aria-hidden="true"></div>
+  <header>
+    <h1>最后几公里</h1>
+    <div class="tools"><button id="btnFull" type="button">全屏</button><button id="btnSet" type="button">设置</button></div>
+  </header>
+  <div id="info" aria-live="polite"></div>
+  <nav id="thumbs" aria-label="选择关卡"></nav>
+</main>
+
+<section id="brief" class="sheet" hidden>
+  <div class="card two">
+    <div>
+      <p class="k" id="bK"></p>
+      <h2 id="bT"></h2>
+      <p class="goal" id="bG"></p>
+    </div>
+    <div>
+      <p id="bH"></p>
+      <p class="ctl" id="bC"></p>
+      <fieldset id="bSteer" class="phone"><legend>转向方式</legend></fieldset><p class="note phone" id="bSN" aria-live="polite"></p>
+      <div class="load"><i id="bar"></i></div>
+      <div class="row"><button class="go" id="bGo" type="button" disabled>正在准备</button><button id="bBack" type="button">返回</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="story" class="sheet" hidden>
+  <div class="card two">
+    <div><p class="k" id="sK"></p><h2 id="sT"></h2><p class="note" id="sN"></p><div class="row"><button class="go" id="sGo" type="button">开始这一关</button><button id="sBack" type="button">关闭</button></div></div>
+    <div id="sB"></div>
+  </div>
+</section>
+
+<section id="pause" class="sheet" hidden>
+  <div class="card small"><h2>已暂停</h2><div class="grid2"><button class="go" id="pGo" type="button">继续</button><button id="pRe" type="button">重新开始</button><button id="pSet" type="button">设置</button><button id="pCal" type="button" hidden>校准陀螺仪</button><button id="pMenu" type="button">回到选关</button></div></div>
+</section>
+
+<section id="result" class="sheet" hidden>
+  <div class="card two">
+    <div><p class="k" id="rK"></p><h2 id="rT"></h2><p class="goal" id="rR"></p><p id="rH"></p></div>
+    <div><dl id="rS"></dl>
+      <div class="row"><button class="go" id="rA" type="button"></button><button id="rB" type="button"></button><button id="rM" type="button">选关</button></div>
+      <button id="rEasy" type="button" hidden>换成“新手”辅助再试一次</button></div>
+  </div>
+</section>
+
+<section id="settings" class="sheet" hidden>
+  <div class="card wide">
+    <div class="shead"><h2>设置</h2><button class="go" id="setOk" type="button">完成</button></div>
+    <div class="sets">
+      <div>
+        <fieldset id="fAid"><legend>驾驶辅助</legend></fieldset><p class="note" id="aidNote"></p>
+        <fieldset id="fAuto"><legend>自动油门</legend></fieldset>
+        <fieldset id="fSteer" class="phone"><legend>转向方式</legend></fieldset>
+        <div id="gy" hidden><div class="lvl"><i id="gyI"></i></div><button id="gyC" type="button">以现在的握法为正中</button></div><p class="note phone" id="gyN" aria-live="polite"></p>
+        <fieldset id="fSens"><legend>转向灵敏度</legend></fieldset>
+        <fieldset id="fLine"><legend>参考线</legend></fieldset>
+        <fieldset id="fSnd"><legend>声音</legend></fieldset>
+      </div>
+      <div>
+        <fieldset id="fQ"><legend>画质</legend></fieldset><p class="note" id="qNote"></p>
+        <fieldset id="fCam"><legend>镜头晃动</legend></fieldset>
+        <fieldset id="fFps"><legend>比赛中显示帧数</legend></fieldset>
+        <dl id="gpu"><dt>显卡</dt><dd id="gName"></dd><dt>渲染尺寸</dt><dd id="gSize"></dd><dt>实时帧数</dt><dd id="gFps"></dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="count" hidden></div>
+<div id="err" hidden></div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/trackdata.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/race.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/cockpit.js"></script>
+<script src="js/world.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/car.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/view.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/gyro.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

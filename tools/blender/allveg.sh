@@ -1,0 +1,1 @@
+for a in "oak 3" "oak 4" "oak 9" "euc 5" "euc 8" "pine 1" "bush 1" "bush 4" "palm 2" "palm 6" "palm 7"; do nice -n 12 "${PYTHON:-python3}" veg.py $a 20 2>&1 | grep -i "error\|trace\|line \|SIZE"; done; echo VEGDONE

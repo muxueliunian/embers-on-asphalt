@@ -1,0 +1,28 @@
+# 依赖
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# 离线渲染和测试的中间产物
+out/
+tools/blender/noise.bin
+tools/blender/tex_weave.png
+tools/blender/print_*.png
+tools/blender/inter_*.woff
+tools/blender/inter_*.ttf
+*.exr
+*.f32
+*.blend
+*.blend1
+
+# 日志、环境变量与系统文件
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
