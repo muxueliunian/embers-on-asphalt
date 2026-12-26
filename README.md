@@ -4,7 +4,10 @@
 
 第一人称座舱视角的网页赛车游戏，重演四个 F1 历史瞬间，每关约一到两分钟。手机横屏和电脑都能玩。
 
+**在线玩：** <https://muxueliunian.github.io/embers-on-asphalt/>
+
 纯静态页面，没有构建步骤，也不需要安装依赖。
+main 上的 `game/` 有改动时，会自动发布到上面的网址（`.github/workflows/pages.yml`）。
 
 ![2021 阿布扎比](game/poster-ad21.jpg)
 
