@@ -1,7 +1,7 @@
 /* 页面流程：选关 → 赛前说明 → 倒计时 → 比赛 → 结算；横屏容器、画质档、设置与暂停；主循环与自适应分辨率。 */
 "use strict";
 {
-  const $ = id => document.getElementById(id), LV = G.LEVELS, app = $("app"), KEY = "lastkm.v1";
+  const $ = id => document.getElementById(id), LV = G.LEVELS.filter(l => !l.sprint || G.Sprint), app = $("app"), KEY = "lastkm.v1";
   const S = Object.assign({ aid: 1, auto: 0, sens: 1, line: 1, snd: 1, bgm: .7, cam: 1, halo: 0, fov: 1, sh: 0, sz: 0, steer: "touch", rum: 1, keysSeen: 0, gc: 0, gq: "auto", fps: 0, best: {}, seen: {}, at: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const input = new G.Input(), gyro = new G.Gyro(), pad = new G.Pad(), audio = new G.Audio(); let mode = "menu", lv = 0, race = null, view = null, viewKey = "", hud = null, renderer = null, cnt = 0, endT = 0, last = 0, acc = 0, losses = 0, sa = { t: 0, r: 0, b: 0, l: 0 }, dprK = 1, slow = 0, fast = 0, W = 800, H0 = 400, rot = false, busy = false;

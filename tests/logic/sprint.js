@@ -1,0 +1,16 @@
+// 多圈比赛的无画面检查：node sprint.js [关卡 辅助 水平 圈数 天气 种子]。不带参数时把短赛和两场 2026 关卡各跑一遍，规则不对就以失败退出
+const G=require('./load')(['core','trackdata','tracks','physics','pits','levels','race','sprint']);const h=1/120;
+const find=id=>[...G.LEVELS,...G.SHORTS].find(l=>l.id===id);
+/* 会超车、会按天气和磨损进站的自动驾驶 */
+G.botInput=(r,skill,B)=>{const P=r.P,T=r.T;let bias=0,near=null,nd=1e9;for(const c of r.cars){if(c.pit||c.out)continue;const d=r.rel(c),ln=T.at(r.lineArr,P.loc.s);if(d>-6&&d<34&&Math.abs(c.n-ln)<2.7&&Math.abs(d)<nd){nd=Math.abs(d);near=c}}
+ if(near){const hw=T.hw[P.loc.i]-1.3,ln=T.at(r.lineArr,P.loc.s),a=near.n+2.8,q=near.n-2.8,oa=a<hw,oq=q>-hw;bias=(oa&&oq?(Math.abs(a-P.loc.n)<Math.abs(q-P.loc.n)?a:q):oa?a:q)-ln}
+ B.b=G.damp(B.b||0,bias,3,h);const g=G.tyreGrip(r.pl.ty,r.pl.life,r.wet*(r.wetUp?1:.86)),key=Math.round(g*50);B.pf=B.pf||{};if(!B.pf[key]){const p=G.profParams(r.sp,r.L.mu*.97*skill*skill*key/50);p.sm=r.sm;B.pf[key]=G.speedProfile(T,p,r.lineK)}
+ const i=G.autopilot(P,B.pf[key],r.lineArr,1,{k:r.lineK,tc:r.aid===0,bias:B.b});i.ers=r.battery>.15&&T.at(T.corner,P.loc.s)<.2&&P.u>35&&(r.om||r.battery>.5);
+ if(r.pl.pit)i.thr=r.pl.pit.go&&r.pl.pit.t-r.pl.pit.go>.22?1:0;if(r.t<.3&&r.launch<9)i.thr=0;
+ const lap=Math.floor(r.pAbs/T.len);if(r.pit&&!r.pl.pit&&!r.req&&r.pAbs>0&&B.lap!==lap&&r.pit.z(r.pAbs)<-T.len*.12&&r.pit.z(r.pAbs)>-T.len*.3){B.lap=lap;const c={ty:r.pl.ty,life:r.pl.life,s:r.pAbs,used:r.pl.used,stops:r.stops,sharp:.3,plan:Math.round(r.laps*.5)},k=r.want(c);if(k){r.pickTyre(k)}}return i};
+G.runSprint=(id,o)=>{o=o||{};const L=G.shortLevel(find(id),o),r=G.newRace(L,Object.assign({aid:1,seed:1},o)),B={},ev={},st=o.skill||.9;let bad=null,minGap=9;while(r.state==='run'&&r.t<1500){r.step(h,G.botInput(r,st,B));for(const e of r.ev)ev[e.type]=(ev[e.type]||0)+1;r.ev.length=0;o.each&&o.each(r);
+ if(!bad){if(!isFinite(r.P.x)||!isFinite(r.pAbs))bad='玩家坐标坏了 t='+r.t;for(const c of r.cars)if(!isFinite(c.s)||!isFinite(c.n))bad=c.id+' 坐标坏了 t='+r.t}}return{r,ev,bad}};
+G.find=find;
+if(require.main===module){let fail=0;const say=(id,o)=>{const t0=Date.now(),{r,ev,bad}=G.runSprint(id,o),me=r.table&&r.table.find(q=>q.me),tb=r.table||[];const errs=[];if(bad)errs.push(bad);if(r.state==='run')errs.push('1500 秒还没跑完');if(tb.length!==r.cars.length+1)errs.push('名次表少了车');if(r.pit&&r.S.mustPit){if(!r.stops)errs.push('自动驾驶没有进站');for(const q of tb)if(!q.stops&&!q.me)errs.push(q.name+' 没有进站')}if(r.pit&&(ev.pitin||0)!==(ev.pitout||0)&&!r.pl.pit)errs.push('进出站次数不一致');
+ console.log(id,JSON.stringify(o),r.state,'P'+r.finalPos,r.t.toFixed(1)+'秒','圈速',r.lapTs.map(v=>v.toFixed(1)).join(' '),'进站',r.stops,'胎',r.startTy+'>'+r.pl.ty,(r.pl.life*100|0)+'%','碰',r.contact+'/'+r.heavy,'电',r.battery.toFixed(2),JSON.stringify(ev),r.reason);console.log('  ',tb.slice(0,o.all?99:6).map(q=>q.pos+q.name+(q.down?' -'+q.down+'圈':' +'+q.gap.toFixed(1))+'/'+q.stops+'停/'+(q.best?q.best.toFixed(1):'-')).join('  '),Date.now()-t0+'ms');for(const e of errs){fail++;console.log('   !! '+e)}};
+ const A=process.argv.slice(2);if(A.length)say(A[0],{aid:+(A[1]||1),skill:+(A[2]||.9),laps:A[3]&&+A[3]?+A[3]:undefined,sky:A[4],seed:+(A[5]||1),all:1});else{for(const id of ['sp_int','sp_sil','sp_yas'])say(id,{skill:.9,seed:2});for(const id of ['sp_int','sp_sil'])say(id,{skill:.9,sky:'rain',seed:3,laps:8});say('br26',{skill:.92,seed:4});say('ad26',{skill:.92,seed:5})}process.exit(fail?1:0)}

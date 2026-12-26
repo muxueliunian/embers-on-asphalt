@@ -4,6 +4,7 @@
 - 2016 红牛：下叉臂是 Y 形，两腿在外段并成一片，车身端才分开（f1i.com 对 RB12 的技术文章）。推杆式。
 - 2020/21 红牛：推杆接在立柱上；下叉臂多连杆，前腿装得很高并穿过隔板，后腿更低（motorsport.com 对 RB16 的技术文章，RB16B 沿用底盘）。
 - 2018 起的奔驰：碳纤维上下叉臂，推杆约 45 度（autosport.com 对 W09 的技术文章）。
+- 2026 红牛：前悬挂仍是推杆式；轴距和轮距按 2026 年规则收窄，轮胎换成 18 英寸（autosport.com 对 2026 赛车的技术文章）。硬点由 2021 年的平移得到。
 - 2008 迈凯伦：前推杆，常规 V 形叉臂，高车鼻，下叉臂装在车鼻底面。
 转向拉杆的前后位置没有查到可靠资料，按常见布置放。"""
 import numpy as np, math, mesh as M
@@ -35,6 +36,7 @@ def hard(era):
     if era >= 2017:
         h = dict(W=V(.8125, .335, FZ), UB=V(.597, .545, FZ + .014), LB=V(.655, .205, FZ - .010), UF=V(.030, .476, FZ - .235), UR=V(.060, .556, FZ + .290), PO=V(.640, .262, FZ + .026), PH=V(.128, .528, FZ + .050), TO=V(.604, .446, FZ - .094), TI=V(.060, .452, FZ - .128))
         h.update(LF=V(.040, .428, FZ - .262), LR=V(.060, .392, FZ + .300)) if era == 2021 else h.update(LF=V(.040, .388, FZ - .245), LR=V(.060, .400, FZ + .285)); h['up'] = 1
+        if era == 2026: h = dict({k: q + V(-.0275, .0175, 0) if k in ('W', 'UB', 'LB', 'PO', 'TO') else q + V(0, .004, 0) for k, q in h.items() if k != 'up'}, LF=V(.040, .432, FZ - .262), LR=V(.060, .396, FZ + .300), up=1)
     elif era == 2016: h = dict(W=V(.745, .330, FZ), UB=V(.603, .460, FZ + .012), LB=V(.625, .205, FZ - .008), UF=V(.040, .478, FZ - .240), UR=V(.060, .522, FZ + .270), LF=V(.040, .366, FZ - .262), LR=V(.060, .392, FZ + .275), PO=V(.588, .226, FZ + .012), PH=V(.120, .530, FZ + .040), TO=V(.590, .422, FZ + .104), TI=V(.060, .470, FZ + .145), up=0)
     else: h = dict(W=V(.745, .330, FZ), UB=V(.603, .460, FZ + .012), LB=V(.625, .205, FZ - .008), UF=V(.040, .528, FZ - .240), UR=V(.060, .552, FZ + .270), LF=V(.040, .424, FZ - .255), LR=V(.060, .440, FZ + .270), PO=V(.588, .228, FZ + .012), PH=V(.116, .572, FZ + .040), TO=V(.590, .408, FZ - .110), TI=V(.060, .470, FZ - .140), up=0)
     return h
@@ -42,7 +44,7 @@ B0, BL, BU, BK, BP, BT = range(6)  # 刚体：车身、下叉臂、上叉臂、�
 
 def susp(era):
     B = Bag(); N = Nose(era); h = hard(era); W, UB, LB = h['W'], h['UB'], h['LB']; wide = era >= 2017; CF, TI, AL = 'susp_carbon', 'ti2', 'alu2'
-    ww = .36 if wide else .305; xi = W[0] - ww / 2          # 胎侧内面
+    ww = .33 if era == 2026 else .36 if wide else .305; xi = W[0] - ww / 2          # 胎侧内面
     def boot(a, b, ch, th):
         """杆进入车身的地方：碳纤维整流座 + 橡胶密封，固定在车身上"""
         p = N.pierce(np.asarray(a), np.asarray(b)); d = unit(np.asarray(b) - a); n = N.normal(p); zc = unit(V(0, 0, 1) - d * d[2]); w = np.cross(d, zc); x, y = M.naca(seg(26, 12)); R = []
@@ -103,7 +105,7 @@ def susp(era):
     clevis(h['TO'], (0, 1, .05), V(hx - h['TO'][0], -.012, (FZ + math.copysign(.045, h['TO'][2] - FZ)) - h['TO'][2]), BK, .0105)
     if wide: clevis(PO, (0, .25, 1), V(hx - PO[0], .010, 0), BK, .011)
     # 导风筒：伸进轮辋的碳纤维鼓，内侧盖板带散热开口
-    rd = .1500; xf = xi + (.018 if wide else .014); face = xf - .001; ax = (-1, 0, 0); o = V(xf, cy, FZ)
+    rd = .1980 if era == 2026 else .1500; xf = xi + (.018 if wide else .014); face = xf - .001; ax = (-1, 0, 0); o = V(xf, cy, FZ)
     lathe(B, [(rd - .004, -.110), (rd, -.108), (rd, -.004), (rd - .003, 0), (rd - .012, .0012), (rd - .014, -.002)], 'duct_carbon', o, ax, 64, bone=BK, close=False, out=None)
     def sector(r0, r1, a0, a1, z, mat, t=.0022):
         n = seg(18, 8); A = np.linspace(a0, a1, n); lp = [(r1 * math.cos(q), r1 * math.sin(q)) for q in A] + [(r0 * math.cos(q), r0 * math.sin(q)) for q in A[::-1]]; L = np.array(lp); v = np.concatenate([np.c_[L, np.full(2 * n, z)], np.c_[L, np.full(2 * n, z + t)]]); m = 2 * n; f = M.grid(2, m, False, True)

@@ -9,6 +9,8 @@
     rain16: { sky: "rain16", scale: 2.0156, sun: nz([.3, .75, -.3]), sunC: [0, 0, 0], fog: [.70, .75, .79], fogD: .0046, haze: 9, ground: [.19, .20, .195], tl: [.15, .175, .16], exp: 2.05, rain: 1, con: 1.62, sat: 1.28, tint: [.985, 1, 1.02], bloom: .08 },
     night21: { sky: "night21", scale: .24, sun: nz([.35, .86, .30]), sunC: [2.7, 2.62, 2.42], fog: [.040, .036, .056], fogD: .0007, haze: 26, ground: [.16, .155, .145], tl: [.05, .05, .055], exp: 1.30, rain: 0, con: 1.34, sat: 1.22, tint: [1, 1, 1], bloom: .10, night: true }
   };
+  /* 2026 年和短赛用：晴天的英特拉格斯和银石沿用同一片天空；变天用阴天，雨量和路面湿度由比赛实时给出 */
+  Object.assign(G.ENVS, { sun26: Object.assign({}, G.ENVS.sun20, { ground: [.33, .34, .27], tl: [.12, .16, .10], fogD: .00045 }), sun26s: G.ENVS.sun20, mixed26: Object.assign({}, G.ENVS.rain08, { rain: .85, fogD: .0036, exp: 1.85, con: 1.55 }) });
   G.canvas = G.canvas || ((w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; });
   G.canvasTex = (c, o) => { const d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), t = new THREE.DataTexture(new Uint8Array(d.data.buffer.slice(0)), c.width, c.height, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = o && o.aniso || 4; if (!o || o.srgb !== false) t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t; };
   /* 屏幕空间反射：用上一帧画面做光线步进 */

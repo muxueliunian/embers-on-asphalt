@@ -7,15 +7,17 @@
   G.SPEC = {
     v8_2008: { L: 3.10, a: 1.70, h: .28, inertia: 1.62, kd: .0031, bal: .45, drag: .00112, power: 905, brake: .96, alphaPk: .11, red: 19000, idle: 5000, tops: [30, 42, 53, 63, 73, 82, 91], cyl: 8, name: "V8" },
     v6_2016: { L: 3.45, a: 1.88, h: .29, inertia: 1.75, kd: .0033, bal: .45, drag: .00115, power: 930, brake: .96, alphaPk: .115, red: 12600, idle: 4500, tops: [27, 37, 47, 57, 66, 75, 84, 95], cyl: 6, name: "V6" },
-    v6_2020: { L: 3.70, a: 2.02, h: .29, inertia: 1.9, kd: .0039, bal: .45, drag: .00118, power: 960, brake: .97, alphaPk: .10, red: 12600, idle: 4500, tops: [27, 37, 47, 57, 66, 75, 84, 95], cyl: 6, name: "V6" }
+    v6_2020: { L: 3.70, a: 2.02, h: .29, inertia: 1.9, kd: .0039, bal: .45, drag: .00118, power: 960, brake: .97, alphaPk: .10, red: 12600, idle: 4500, tops: [27, 37, 47, 57, 66, 75, 84, 95], cyl: 6, name: "V6" },
+    /* 2026：轴距 3.4 米、更轻更窄，下压力更小；内燃机和电机各约一半功率。sm 是直道模式下阻力和下压力剩下的比例 */
+    v6_2026: { L: 3.40, a: 1.86, h: .285, inertia: 1.72, kd: .0034, bal: .45, drag: .00106, power: 935, brake: .97, alphaPk: .10, red: 12600, idle: 4500, tops: [27, 37, 47, 57, 66, 75, 85, 97], cyl: 6, name: "V6", vmax: 97, smD: .70, smL: .64 }
   };
-  G.profParams = (spec, mu) => ({ mu, kd: spec.kd, drag: spec.drag, power: spec.power * .97, brake: spec.brake * .9, vmax: 93 });
+  G.profParams = (spec, mu) => ({ mu, kd: spec.kd, drag: spec.drag, power: spec.power * .97, brake: spec.brake * .9, vmax: spec.vmax || 93, smD: spec.smD });
   class Car {
     constructor(T, spec, mu) {
       this.T = T; this.sp = spec; this.mu = mu; this.x = this.z = this.psi = 0; this.u = 0; this.v = 0; this.r = 0; this.delta = 0; this.steer = 0;
       this.ax = 0; this.ay = 0; this.thr = 0; this.brk = 0; this.gear = 1; this.rpm = 8000; this.shiftT = 0; this.loc = { i: 0, s: 0, n: 0, psi: 0 };
       this.spin = 0; this.lock = 0; this.slide = 0; this.surf = "road"; this.pitch = 0; this.roll = 0; this.heave = 0; this.pv = this.rv = this.hv = 0; this.wheel = 0; this.wheelR = 0;
-      this.flat = 0; this.tow = 0; this.boost = 0; this.stuck = 0; this.y = 0; this.gripNow = mu; this.damage = 0; this.time = 0; this.reset = 0;
+      this.flat = 0; this.tow = 0; this.boost = 0; this.stuck = 0; this.y = 0; this.gripNow = mu; this.damage = 0; this.time = 0; this.reset = 0; this.aero = 0;
     }
     place(s, n, u) { const q = this.T.pos(s, n); this.x = q.x; this.z = q.z; this.psi = q.psi; this.u = u; this.v = 0; this.r = 0; this.steer = 0; this.delta = 0; this.T.locate(q.x, q.z, null, this.loc); this.y = q.y; this.gear = 1; while (this.gear < this.sp.tops.length && u > this.sp.tops[this.gear - 1] * .97) this.gear++; this.rpm = this.sp.red * u / this.sp.tops[this.gear - 1]; }
     /* env: {mu(s,n)->倍率, aid:0|1|2, line:Float32Array} */
@@ -28,7 +30,7 @@
       else if (surf === "grass" && T.gravel && T.gravel[loc.i] && off > 3.5 && loc.n * T.k[loc.i] < 0) surf = "gravel";
       const wasGrass = this.surf; this.surf = surf; if (surf !== wasGrass && ev) ev("surface", surf);
       let mu = this.mu * env.mu(loc.s, loc.n) * (surf === "gravel" ? .42 : surf === "grass" ? .52 : surf === "runoff" ? .8 : surf === "kerb" ? .93 : 1) * (1 - .1 * this.damage); this.gripNow = mu;
-      const u = Math.max(this.u, .5), df = sp.kd * u * u * (1 - .3 * this.damage) * (1 - .12 * this.tow);
+      const u = Math.max(this.u, .5), df = sp.kd * u * u * (1 - .3 * this.damage) * (1 - .12 * this.tow) * (1 - (1 - (sp.smL || 1)) * this.aero);
       const bank = T.bank[loc.i], slope = T.slope[loc.i];
       // 载荷（每单位质量）
       const lt = G.clamp(this.ax, -45, 16) * sp.h / L;
@@ -73,7 +75,7 @@
       const aF = this.delta - Math.atan2(this.v + a * this.r, u), aR = -Math.atan2(this.v - b * this.r, u);
       const low = G.smooth(5, 11, u);
       let fyF = capF * fF * slipCurve(aF), fyR = capR * fR * slipCurve(aR); this._fyr = G.damp(this._fyr || 0, fyR, 30, dt);
-      const dragA = sp.drag * u * u * (1 - .36 * this.tow) * (1 + .15 * this.damage) + .12 + drg + (surf === "gravel" ? 3.6 + .10 * u : surf === "grass" ? 2.2 + .07 * u : surf === "runoff" ? .8 : 0);
+      const dragA = sp.drag * u * u * (1 - .36 * this.tow) * (1 - (1 - (sp.smD || 1)) * this.aero) * (1 + .15 * this.damage) + .12 + drg + (surf === "gravel" ? 3.6 + .10 * u : surf === "grass" ? 2.2 + .07 * u : surf === "runoff" ? .8 : 0);
       const fx = fxR - bf - dragA - fyF * Math.sin(this.delta) - g0 * slope;
       const fy = fyF * Math.cos(this.delta) + fyR + g0 * bank;
       let du = fx + this.v * this.r, dv = fy - u * this.r, dr = (a * fyF * Math.cos(this.delta) - b * fyR) / (sp.inertia) - pull - this.r * 2.2 + beta * exc * (env.aid === 2 ? 60 : 38);

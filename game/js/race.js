@@ -2,14 +2,15 @@
 "use strict";
 (() => {
   const CAR_L = 5.3, CAR_W = 1.95;
+  G.newRace = (L, o) => L.sprint ? new G.Sprint(L, o) : new G.Race(L, o);
   class Race {
     constructor(level, opt) {
-      this.L = level; this.T = G.getTrack(level.track); this.aid = opt && opt.aid != null ? opt.aid : 1; const T = this.T, sp = G.SPEC[level.spec];
+      this.opt = opt || {}; this.L = level; this.T = G.getTrack(level.track); this.aid = opt && opt.aid != null ? opt.aid : 1; const T = this.T, sp = G.SPEC[level.spec];
       this.ev = []; this.t = 0; this.state = "run"; this.P = new G.Car(T, sp, level.mu * [1, 1.06, 1.1][opt && opt.aid != null ? opt.aid : 1]); this.cars = []; this.msgs = []; this.said = {}; this.contact = 0; this.heavy = 0; this.battery = 1; this.rainLevel = level.wet; this.pos0 = 1; this.lineArr = T[level.line]; this.lineK = T[level.line + "K"];
       this.prof = G.speedProfile(T, G.profParams(sp, level.mu * .97 * (this.aid === 2 ? 1.02 : 1)), this.lineK); this.aiProf = G.speedProfile(T, G.profParams(sp, level.mu * .97), T.lineK);
       const kk = [.92, .85, .80][this.aid]; this.ref = G.speedProfile(T, G.profParams(sp, level.mu * .97 * kk * kk), this.lineK); // 该辅助等级下的参考圈速，用来定对手节奏
       this.env = { aid: this.aid, line: this.lineArr, tarmac: level.track !== "interlagos", mu: () => 1 }; this.sp = sp; this.best = 99; this.passed = 0; this.offT = 0; this.maxSlide = 0;
-      SETUP[level.id].init(this); const u = this.startU; let s0 = this.start; this.P.place(s0, T.at(this.lineArr, s0) * (level.id === "ad21" ? .3 : 1), u); this.pAbs = s0; this._ls = this.P.loc.s; this.position = this.calcPos(); this.startPos = this.position;
+      SETUP[level.sprint ? "sprint" : level.id].init(this); const u = this.startU; let s0 = this.start; this.P.place(s0, this.gridN != null ? this.gridN : T.at(this.lineArr, s0) * (level.id === "ad21" ? .3 : 1), u); this.pAbs = s0; this._ls = this.P.loc.s; this.position = this.calcPos(); this.startPos = this.position;
     }
     say(key, who, text, dur) { if (this.said[key]) return; this.said[key] = 1; this.msgs.push({ who, text, dur: dur || 3.6 }); }
     emit(type, v) { this.ev.push({ type, v }); }
@@ -155,5 +156,7 @@
     }
   };
   const PUDDLES = G.PUDDLES = [[300, 3.5, 14, 2.2], [520, -4.5, 22, 1.8], [880, 1.0, 16, 2.4], [1300, -1.5, 14, 2.4], [1640, 3.8, 20, 1.8], [2100, -3.2, 16, 2.0], [2560, 0, 14, 2.4], [2960, 3.6, 18, 2.0], [3180, -4.2, 14, 1.6], [3560, 1.6, 26, 2.2], [3980, -2.6, 22, 2.4]];
+  /* 与某辆车的前后距离（米，正为在前）。单圈关卡直接相减，多圈时由 Sprint 改写成最近的一侧 */
+  Race.prototype.rel = function (c) { return c.s - this.pAbs; };
   G.Race = Race; G.SETUP = SETUP;
 })();

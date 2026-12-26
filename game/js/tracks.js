@@ -140,7 +140,7 @@
     for (let i = 0; i < N; i++) { const k = Math.max(1e-5, Math.abs(K[i])), d = k - p.mu * p.kd; v[i] = Math.min(p.vmax, d <= 0 ? p.vmax : Math.sqrt(p.mu * 9.81 / d)); }
     for (let r = 0; r < 2; r++) {
       for (let q = N * 2 - 1; q >= 0; q--) { const i = q % N, j = (i + 1) % N, vv = v[j], g = p.mu * (9.81 + p.kd * vv * vv), lat = vv * vv * Math.abs(K[j]), a = Math.sqrt(Math.max(0, g * g - lat * lat)) * p.brake + p.drag * vv * vv + 9.81 * T.slope[j]; v[i] = Math.min(v[i], Math.sqrt(vv * vv + 2 * Math.max(2, a) * ds)); }
-      for (let q = 0; q < N * 2; q++) { const i = q % N, j = (i + 1) % N, vv = v[i], g = p.mu * (9.81 + p.kd * vv * vv), lat = vv * vv * Math.abs(K[i]), tr = Math.sqrt(Math.max(0, g * g - lat * lat)) * .62; const a = Math.min(tr, p.power / Math.max(vv, 8)) - p.drag * vv * vv - 9.81 * T.slope[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(25, vv * vv + 2 * a * ds))); }
+      for (let q = 0; q < N * 2; q++) { const i = q % N, j = (i + 1) % N, vv = v[i], g = p.mu * (9.81 + p.kd * vv * vv), lat = vv * vv * Math.abs(K[i]), tr = Math.sqrt(Math.max(0, g * g - lat * lat)) * .62; const a = Math.min(tr, p.power / Math.max(vv, 8)) - p.drag * (p.sm && p.sm[i] ? p.smD : 1) * vv * vv - 9.81 * T.slope[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(25, vv * vv + 2 * a * ds))); }
     }
     const t = new Float32Array(N + 1); for (let i = 0; i < N; i++) t[i + 1] = t[i] + ds / ((v[i] + v[(i + 1) % N]) / 2);
     return { v, t, lap: t[N] };

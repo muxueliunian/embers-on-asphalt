@@ -5,7 +5,18 @@ G.DRIVERS = {
   GLO: { name: "格洛克", num: "12", c1: 0xf2efe6, c2: 0xc2412d, helmet: 0x3e8f5a }, VET: { name: "维特尔", num: "15", c1: 0x223458, c2: 0xb8963f, helmet: 0xd9d9d9 },
   VER: { name: "维斯塔潘", num: "33", c1: 0x18264a, c2: 0xb8302a, helmet: 0xe08a3a, gloss: 0 }, HAM: { name: "汉密尔顿", num: "44", c1: 0x15171a, c2: 0x1fa898, helmet: 0x7a5cc0, sch: 1 },
   RIC: { name: "里卡多", num: "3", c1: 0x18264a, c2: 0xb8302a, helmet: 0x4fb3bf, gloss: 0 }, KVY: { name: "科维亚特", num: "26", c1: 0x223a66, c2: 0xb03a38, helmet: 0xb03a48, gloss: .4 }, OCO: { name: "奥康", num: "31", c1: 0x2a4f86, c2: 0xb03a38, helmet: 0xe6e6e6 }, NAS: { name: "纳斯尔", num: "12", c1: 0x2f6aa0, c2: 0xe9c94c, helmet: 0xe9c94c },
-  HUL: { name: "霍肯伯格", num: "27", c1: 0xbfc4c6, c2: 0x3a3d40, helmet: 0x3f7f5c }, SFV: { name: "维特尔", num: "5", c1: 0xa8261f, c2: 0xe9e4d8, helmet: 0xe9e4d8 }, SAI: { name: "塞恩斯", num: "55", c1: 0x223a66, c2: 0xb03a38, helmet: 0xd9a441, gloss: .4 }, PER: { name: "佩雷兹", num: "11", c1: 0xbfc4c6, c2: 0x3a3d40, helmet: 0xc94f7c }
+  HUL: { name: "霍肯伯格", num: "27", c1: 0xbfc4c6, c2: 0x3a3d40, helmet: 0x3f7f5c }, SFV: { name: "维特尔", num: "5", c1: 0xa8261f, c2: 0xe9e4d8, helmet: 0xe9e4d8 }, SAI: { name: "塞恩斯", num: "55", c1: 0x223a66, c2: 0xb03a38, helmet: 0xd9a441, gloss: .4 }, PER: { name: "佩雷兹", num: "11", c1: 0xbfc4c6, c2: 0x3a3d40, helmet: 0xc94f7c },
+  /* 2026 赛季。只取车队主色调，车号见 docs/history.md */
+  V26: { name: "维斯塔潘", num: "3", c1: 0x16295e, c2: 0xb8302a, helmet: 0xe08a3a, gloss: .8 }, HAD: { name: "哈贾尔", num: "6", c1: 0x16295e, c2: 0xb8302a, helmet: 0xd9d9d9, gloss: .8 },
+  NOR: { name: "诺里斯", num: "1", c1: 0xe07a1c, c2: 0x17191c, helmet: 0xc8d43a }, PIA: { name: "皮亚斯特里", num: "81", c1: 0xe07a1c, c2: 0x17191c, helmet: 0x3b6fb0 },
+  ANT: { name: "安东内利", num: "12", c1: 0xb4babd, c2: 0x14343a, helmet: 0xd8c63a, gloss: .6 }, RUS: { name: "拉塞尔", num: "63", c1: 0xb4babd, c2: 0x14343a, helmet: 0x3f6fc0, gloss: .6 },
+  LEC: { name: "勒克莱尔", num: "16", c1: 0xb01f1c, c2: 0xe9e4d8, helmet: 0xe9e4d8 }, H26: { name: "汉密尔顿", num: "44", c1: 0xb01f1c, c2: 0xe9e4d8, helmet: 0xe2c33a },
+  LAW: { name: "劳森", num: "30", c1: 0xe8e9ea, c2: 0x2a4fa8, helmet: 0xc23b34 }, LIN: { name: "林德布拉德", num: "41", c1: 0xe8e9ea, c2: 0x2a4fa8, helmet: 0x3aa070 },
+  ALO: { name: "阿隆索", num: "14", c1: 0x1d5a4a, c2: 0xb9d13a, helmet: 0x3f7fd0 }, STR: { name: "斯特罗尔", num: "18", c1: 0x1d5a4a, c2: 0xb9d13a, helmet: 0xc94f7c },
+  ALB: { name: "阿尔本", num: "23", c1: 0x1c3f8f, c2: 0xdfe5ea, helmet: 0xd9d9d9 }, S26: { name: "塞恩斯", num: "55", c1: 0x1c3f8f, c2: 0xdfe5ea, helmet: 0xd9a441 },
+  HU2: { name: "霍肯伯格", num: "27", c1: 0x9aa0a4, c2: 0xc0301f, helmet: 0x3f7f5c, gloss: .4 }, BOR: { name: "博托莱托", num: "5", c1: 0x9aa0a4, c2: 0xc0301f, helmet: 0xe3c832, gloss: .4 },
+  GAS: { name: "加斯利", num: "10", c1: 0x2f66b8, c2: 0xd973a8, helmet: 0xe6e6e6 }, COL: { name: "科拉平托", num: "43", c1: 0x2f66b8, c2: 0xd973a8, helmet: 0x74b8e0 },
+  BEA: { name: "比尔曼", num: "87", c1: 0xe4e4e0, c2: 0x9b2420, helmet: 0x4f9fd0 }, CAM: { name: "卡马拉", num: "", c1: 0xe4e4e0, c2: 0x9b2420, helmet: 0x3fae5c }, P26: { name: "佩雷兹", num: "11", c1: 0x1a1c1f, c2: 0xe4e4e0, helmet: 0xc94f7c }
 };
 G.LEVELS = [
   {
@@ -43,5 +54,45 @@ G.LEVELS = [
     how: "你是软胎，弯里更快；他是跑了四十多圈的硬胎。按住“电能”加速。超过之后还有两条长直道，他会借你的尾流反超，要提前占住内线。",
     story: ["两人同分进入收官战。汉密尔顿领先到第 53 圈，拉蒂菲撞车引出安全车。维斯塔潘进站换上软胎，汉密尔顿留在跑了四十多圈的硬胎上。", "夹在中间的 5 辆套圈车获准先走，比赛在最后一圈恢复。维斯塔潘在 5 号弯从内侧超车，又在随后两条直道上守住位置。", "他领先 2.256 秒冲线，赢得第一个世界冠军。安全车的处理方式至今仍有争议。"],
     note: "赛道用的是 2021 年改造后的布局。当年重启后没有开放 DRS，游戏里也没有。"
+  },
+  {
+    id: "br26", year: 2026, gp: "圣保罗大奖赛", place: "英特拉格斯", title: "从最后一排追起", driver: "维斯塔潘", lapText: "71 圈，压缩成 6 圈",
+    track: "interlagos", spec: "v6_2026", mu: 1.74, halo: true, livery: { num: "3", gloss: .8, c1: 0x16295e, c2: 0xb8302a, helmet: 0xe08a3a }, line: "line", geo: "c26", glove: "ad21",
+    env: "mixed26", wet: 1, tint: "#5a6f78", poster: "poster-br26.jpg", ers: true, pit: true,
+    goal: "第 21 位发车，6 圈内追到第 2 名。",
+    how: "湿地起步，路面会变干，最后又会下雨。行车线变干就进站换软胎，雨回来再换半雨胎。进站太早或太晚都会丢时间。",
+    story: ["排位赛后红牛更换了动力单元，维斯塔潘被罚到第 21 位发车。正赛开始时赛道是湿的，所有人都用半雨胎起步，第 18 位的博塔斯没能发车。", "他第 11 圈就升到第 5。赛道变干后，各车在第 15 到 19 圈换上软胎。安东内利在 1 号弯打转，把领先让给诺里斯。第 38 圈，红牛让队友哈贾尔放他过去，他升到第 2。", "离终点还有 9 圈时雨又下了起来，车手们换回半雨胎。诺里斯赢下比赛，维斯塔潘落后 14.602 秒，从第 21 追到第 2。哈贾尔第 3。"],
+    note: "71 圈压缩成 6 圈，变干和下雨的时机按比例安排。各车的快慢按正赛结果设定，超车过程会随你的开法变化。",
+    sprint: {
+      laps: 6, goal: 2, wearLaps: 4.6, wx: [[0, .78, .30], [.8, .66, .12], [1.5, .42, 0], [2.2, .16, 0], [2.8, .03, 0], [4.55, 0, 0], [4.85, .08, .35], [5.15, .34, .75], [5.6, .66, .9], [6.2, .78, .9]],
+      grid: ["NOR", "ANT", "LAW", "HU2", "HAD", "BEA", "RUS", "ALO", "ALB", "PIA", "CAM", "LIN", "S26", "LEC", "COL", "GAS", "STR", null, "BOR", "H26", "me", "P26"],
+      pace: { NOR: -.030, ANT: -.006, HAD: .000, RUS: .004, PIA: .012, LEC: .016, LAW: .018, H26: .022, HU2: .030, LIN: .034, ALO: .040, COL: .045, GAS: .048, ALB: .052, BOR: .056, BEA: .058, STR: .060, P26: .070, S26: .064, CAM: .068 }, script: "br26"
+    }
+  },
+  {
+    id: "ad26", year: 2026, gp: "阿布扎比大奖赛", place: "亚斯码头", title: "倒数第二圈", driver: "维斯塔潘", lapText: "第 53 至 58 圈，压缩成 3 圈",
+    track: "yas", spec: "v6_2026", mu: 1.76, halo: true, livery: { num: "3", gloss: .8, c1: 0x16295e, c2: 0xb8302a, helmet: 0xe08a3a }, line: "line", geo: "c26", glove: "ad21",
+    env: "night21", wet: 0, tint: "#3b3f78", poster: "poster-ad26.jpg", ers: true,
+    goal: "3 圈内超过诺里斯和皮亚斯特里，第 1 名冲线。",
+    how: "你是软胎，他们是中性胎。每圈最后一个弯前，离前车不到 1 秒，下一圈就有“超车模式”：多一截电，高速时电能也不减弱。直道上前后翼会自动放平。",
+    story: ["2026 赛季收官战，维斯塔潘第 4 位发车。他第一个停站很早，中性胎一段跑得很挣扎，第 35 圈再次进站换上新软胎。", "剩下 23 圈，他从约 10 秒之外往前追，接连超过拉塞尔和安东内利，第 53 圈在 9 号弯超过诺里斯。", "倒数第二圈，他又在 9 号弯从皮亚斯特里手里拿下领先，以 1.672 秒获胜。这是他第 6 次在亚斯码头获胜。安东内利第 3，诺里斯因为驶出赛道获利被罚 5 秒，掉到第 5。"],
+    note: "第 53 到 58 圈压缩成 3 圈，两次超车的顺序和当年一致，弯角由你自己选。真实比赛傍晚发车，这里沿用夜景。",
+    sprint: {
+      laps: 3, goal: 1, band: 0, wearLaps: 5.2, noPit: true, ty: { me: "S", all: "M" }, life: { me: .80, all: .52 },
+      roll: { at: -260, u: 52, gap: [205, 78, 0, -72, -190, -330, -420, -560] }, grid: ["PIA", "NOR", "me", "ANT", "RUS", "H26", "LEC", "HAD"],
+      pace: { PIA: .006, NOR: .012, ANT: .004, RUS: .010, H26: .016, LEC: .018, HAD: .030 }, script: "ad26"
+    }
   }
 ];
+/* 短赛：三条赛道，2026 赛车，12 辆车，必须进站一次。圈数、起步胎和天气在赛前选 */
+{
+  const G12 = ["NOR", "ANT", "PIA", "RUS", "HAD", "LEC", "H26", "me", "LAW", "ALO", "GAS", "HU2"], V = { num: "3", gloss: .8, c1: 0x16295e, c2: 0xb8302a, helmet: 0xe08a3a }, how = "干地必须用到两种干胎。软胎快但磨得快，硬胎慢但耐用。快到维修区时按“进站”，再按换一种胎，之后自动开进去；换完胎看绿灯给油。";
+  const S = o => Object.assign({ short: true, year: 2026, driver: "维斯塔潘", spec: "v6_2026", mu: 1.74, halo: true, livery: V, line: "line", geo: "c26", glove: "ad21", wet: 0, ers: true, pit: true, how, goal: "第 8 位发车，冲进前三。中途必须进站一次。", sprint: { laps: 5, goal: 3, mustPit: true, grid: G12 } }, o);
+  G.SHORTS = [
+    S({ id: "sp_int", track: "interlagos", env: "sun26", place: "英特拉格斯", title: "英特拉格斯短赛", poster: "poster-sp_int.jpg", tint: "#4d7d6a", rainEnv: "mixed26", about: "4.3 公里，逆时针，起伏大。长长的上坡主直道是超车机会，内侧接 1 号弯。" }),
+    S({ id: "sp_sil", track: "silverstone", env: "sun26s", place: "银石", title: "银石短赛", poster: "poster-sp_sil.jpg", tint: "#3f7fa6", rainEnv: "mixed26", about: "5.9 公里，高速弯多，最费轮胎。机库直道尽头的斯托弯是主要超车点。" }),
+    S({ id: "sp_yas", track: "yas", env: "night21", place: "亚斯码头", title: "亚斯码头短赛", poster: "poster-sp_yas.jpg", tint: "#3b3f78", about: "5.3 公里，夜间。两条长直道后面都是重刹区，5 号弯和 9 号弯都能超车。" })
+  ];
+  /* 按赛前的选择生成一份关卡：变天时换成带雨的环境 */
+  G.shortLevel = (L, o) => o.sky === "rain" && L.rainEnv ? Object.assign({}, L, { env: L.rainEnv, wet: 1, id: L.id, sky: "rain" }) : L;
+}
