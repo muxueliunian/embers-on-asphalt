@@ -3,11 +3,11 @@
 (() => {
   /* 画质档。0-2 面向手机，3-4 面向带独立显卡的电脑。hi 决定是否下载大贴图。 */
   G.QUALITY = [
-    { name: "流畅", pr: 1, cap: 1280, msaa: 0, shadow: 1024, ssr: 0, ao: 0, grass: 0, mb: 5, bloom: 4, aniso: 4, trees: .45, mirror: 3, visor: 512, drops: 260, rain: .5, spray: .55, hi: false },
-    { name: "均衡", pr: 1.5, cap: 1600, msaa: 2, shadow: 2048, ssr: 10, ao: 0, grass: 2600, mb: 6, bloom: 5, aniso: 8, trees: .7, mirror: 2, visor: 768, drops: 460, rain: .8, spray: .8, hi: false },
-    { name: "精细", pr: 2, cap: 2200, msaa: 4, shadow: 2048, ssr: 16, ao: 1, grass: 7000, mb: 8, bloom: 5, aniso: 8, trees: 1, mirror: 2, visor: 1024, drops: 760, rain: 1, spray: 1, hi: false },
-    { name: "极高", pr: 2, cap: 2560, msaa: 4, shadow: 4096, ssr: 26, ao: 1, grass: 20000, mb: 11, bloom: 6, aniso: 16, trees: 1.4, mirror: 1, visor: 1536, drops: 1300, rain: 1.5, spray: 1.5, hi: true },
-    { name: "极致", pr: 2, cap: 3840, ss: 1.25, msaa: 4, shadow: 8192, ssr: 44, ao: 2, grass: 46000, mb: 16, bloom: 7, aniso: 16, trees: 1.9, mirror: 1, visor: 2048, drops: 2000, rain: 2.2, spray: 2.2, hi: true }
+    { name: "流畅", pr: 1, cap: 1280, msaa: 0, shadow: 1024, ssr: 0, ao: 0, grass: 0, mb: 5, bloom: 4, aniso: 4, trees: .45, mirror: 4, mirW: 256, visor: 512, drops: 260, rain: .5, spray: .55, hi: false },
+    { name: "均衡", pr: 1.5, cap: 1600, msaa: 2, shadow: 2048, ssr: 10, ao: 0, grass: 2600, mb: 6, bloom: 5, aniso: 8, trees: .7, mirror: 3, mirW: 384, visor: 768, drops: 460, rain: .8, spray: .8, hi: false },
+    { name: "精细", pr: 2, cap: 2200, msaa: 4, shadow: 2048, ssr: 16, ao: 1, grass: 7000, mb: 8, bloom: 5, aniso: 8, trees: 1, mirror: 2, mirW: 512, visor: 1024, drops: 760, rain: 1, spray: 1, hi: false },
+    { name: "极高", pr: 2, cap: 2560, msaa: 4, shadow: 4096, ssr: 26, ao: 1, grass: 20000, mb: 11, bloom: 6, aniso: 16, trees: 1.4, mirror: 1, mirW: 1024, visor: 1536, drops: 1300, rain: 1.5, spray: 1.5, hi: true },
+    { name: "极致", pr: 2, cap: 3840, ss: 1.25, msaa: 4, shadow: 8192, ssr: 44, ao: 2, grass: 46000, mb: 16, bloom: 7, aniso: 16, trees: 1.9, mirror: 1, mirW: 1536, mirBoth: true, visor: 2048, drops: 2000, rain: 2.2, spray: 2.2, hi: true }
   ];
   /* ---------- 素材 ---------- */
   G.BASE = G.BASE || "";
@@ -94,7 +94,7 @@ o=mix(o,textureLod(bl,uv,0.).rgb,bk);o*=1.-vig*r2*1.05;gl_FragColor=vec4(agx(o*e
 void main(){vec2 q=vUv-.5;vec2 k=q*dot(q,q)*ca;vec3 m=texture2D(t,vUv).rgb;vec3 nw=texture2D(t,vUv+vec2(-1.,1.)*px).rgb,ne=texture2D(t,vUv+px).rgb,sw=texture2D(t,vUv-px).rgb,se=texture2D(t,vUv+vec2(1.,-1.)*px).rgb;float lm=L(m),a=L(nw),b=L(ne),c=L(sw),d=L(se),mn=min(lm,min(min(a,b),min(c,d))),mx=max(lm,max(max(a,b),max(c,d)));vec3 o;
 if(mx-mn>max(.045,mx*.13)){vec2 dr=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float rd=max((a+b+c+d)*.03125,.0078);dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+rd),-6.,6.)*px;vec3 A=.5*(texture2D(t,vUv+dr*(1./3.-.5)).rgb+texture2D(t,vUv+dr*(2./3.-.5)).rgb);vec3 B=A*.5+.25*(texture2D(t,vUv-dr*.5).rgb+texture2D(t,vUv+dr*.5).rgb);float lb=L(B);o=(lb<mn||lb>mx)?A:B;}
 else o=max(vec3(0.),m+(m*4.-nw-ne-sw-se)*sh);
-o.r+=texture2D(t,vUv+k).r-m.r;o.b+=texture2D(t,vUv-k).b-m.b;float g=h12(gl_FragCoord.xy+fract(tm)*vec2(91.7,53.3))+h12(gl_FragCoord.yx+fract(tm*1.7)*vec2(37.1,71.9))-1.;o+=g*gr*(.35+.65*(1.-L(o)));gl_FragColor=vec4(o,1.);}`, { t: T0(), px: V2(), tm: { value: 0 }, gr: { value: .015 }, sh: { value: .10 }, ca: { value: .008 } });
+o.r+=texture2D(t,vUv+k).r-m.r;o.b+=texture2D(t,vUv-k).b-m.b;float g=h12(gl_FragCoord.xy+fract(tm)*vec2(91.7,53.3))+h12(gl_FragCoord.yx+fract(tm*1.7)*vec2(37.1,71.9))-1.;o+=g*gr*(.35+.65*(1.-L(o)));gl_FragColor=vec4(o,1.);}`, { t: T0(), px: V2(), tm: { value: 0 }, gr: { value: .015 }, sh: { value: .10 }, ca: { value: .008 * .4 } });
     }
     /* 场景渲染前调用：记录相机矩阵 */
     begin(cam) { this.frame++; if (!this.first) this.pvp.copy(this.vp); this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.ivp.copy(this.vp).invert(); if (this.first) { this.pvp.copy(this.vp); this.first = false; } }

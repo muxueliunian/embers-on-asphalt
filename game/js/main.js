@@ -2,9 +2,10 @@
 "use strict";
 {
   const $ = id => document.getElementById(id), LV = G.LEVELS, app = $("app"), KEY = "lastkm.v1";
-  const S = Object.assign({ aid: 1, auto: 0, sens: 1, line: 1, snd: 1, cam: 1, steer: "touch", gc: 0, gq: "auto", fps: 0, best: {}, seen: {}, at: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ aid: 1, auto: 0, sens: 1, line: 1, snd: 1, cam: 1, halo: 0, fov: 1, sh: 0, sz: 0, steer: "touch", rum: 1, keysSeen: 0, gc: 0, gq: "auto", fps: 0, best: {}, seen: {}, at: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-  const input = new G.Input(), gyro = new G.Gyro(), audio = new G.Audio(); let mode = "menu", lv = 0, race = null, view = null, viewKey = "", hud = null, renderer = null, cnt = 0, endT = 0, last = 0, acc = 0, losses = 0, sa = { t: 0, r: 0, b: 0, l: 0 }, dprK = 1, slow = 0, fast = 0, W = 800, H0 = 400, rot = false, busy = false;
+  const input = new G.Input(), gyro = new G.Gyro(), pad = new G.Pad(), audio = new G.Audio(); let mode = "menu", lv = 0, race = null, view = null, viewKey = "", hud = null, renderer = null, cnt = 0, endT = 0, last = 0, acc = 0, losses = 0, sa = { t: 0, r: 0, b: 0, l: 0 }, dprK = 1, slow = 0, fast = 0, W = 800, H0 = 400, rot = false, busy = false;
+  input.pad = pad;
   const showErr = t => { $("err").textContent = t; $("err").hidden = false; };
 
   /* ---------- 陀螺仪 ---------- */
@@ -47,10 +48,10 @@
   $("sBack").onclick = () => { $("story").hidden = true; }; $("sGo").onclick = () => { $("story").hidden = true; openBrief(lv); };
   const AID = [["硬核", "没有循迹、防抱死和转向辅助，对手按当年的真实节奏跑。"], ["标准", "有循迹和防抱死，弯里帮你带一点方向，对手略放慢。"], ["新手", "沿参考线自动带方向，你负责微调、油门和刹车，对手再放慢一些。"]];
   const choice = (id, opts, key, cb) => { const f = $(id); f.setAttribute("role", "radiogroup"); f.querySelectorAll("button").forEach(b => b.remove()); opts.forEach(([t, v]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", S[key] === v); b.onclick = () => { S[key] = v; save(); f.querySelectorAll("button").forEach(q => q.setAttribute("aria-checked", q === b)); apply(); if (cb) cb(); }; f.append(b); }); };
-  const apply = () => { $("aidNote").textContent = AID[S.aid][1] + (mode === "pause" ? " 重新开始后生效。" : ""); input.auto = !!S.auto; input.sens = gyro.sens = S.sens; if (view) view.camK = S.cam; audio.mute(!S.snd); if (view) view.w.roadU.uGuide.value = S.line; gpuInfo(); };
+  const apply = () => { $("aidNote").textContent = AID[S.aid][1] + (mode === "pause" ? " 重新开始后生效。" : ""); input.auto = !!S.auto; input.sens = gyro.sens = S.sens; if (view) { view.camK = S.cam; const t = view.seat; if (t.fov !== S.fov || t.h !== S.sh || t.z !== S.sz || t.halo !== S.halo) view.setSeat({ fov: S.fov, h: S.sh, z: S.sz, halo: S.halo }); } audio.mute(!S.snd); if (view) view.w.roadU.uGuide.value = S.line; gpuInfo(); };
   const gpuInfo = () => { if (!renderer) { try { mkRenderer(); } catch (e) {} } $("gName").textContent = !gpu || !gpu.name ? "浏览器没有提供型号" : gpu.exact ? gpu.name : gpu.name + "（浏览器只给了大概型号）"; const t = tier(); $("qNote").textContent = (S.gq === "auto" ? "自动选了“" + G.QUALITY[t].name + "”。" : "") + ["省电优先，适合老设备。", "倒影和抗锯齿都有，画面和流畅兼顾。", phone ? "手机最高，画面更细。" : "不下载高清材质，适合轻薄本和老显卡。", "电脑档，换高清材质，适合中高端独立显卡。", "电脑最高，按 RTX 4070 这一级准备，超采样渲染。"][t]; $("gSize").textContent = view ? view.pipe.w + " × " + view.pipe.h : "进关后显示"; $("gFps").textContent = view && fpsV ? fpsV + " 帧每秒" : "进关后显示"; };
   const QO = () => [["自动", "auto"], ...G.QUALITY.slice(0, phone ? 3 : 5).map((q, i) => [q.name, i])];
-  const openSet = () => { choice("fAid", [["新手", 2], ["标准", 1], ["硬核", 0]], "aid"); choice("fAuto", [["关", 0], ["开", 1]], "auto"); choice("fSens", [["低", .75], ["中", 1], ["高", 1.35]], "sens"); choice("fLine", [["显示", 1], ["隐藏", 0]], "line"); choice("fCam", [["强", 1], ["弱", .4], ["关", 0]], "cam"); gyUI(); choice("fSnd", [["开", 1], ["关", 0]], "snd"); choice("fFps", [["关", 0], ["开", 1]], "fps"); choice("fQ", QO(), "gq", () => { S.down = 0; save(); if (mode === "pause") rebuild(); }); $("settings").hidden = false; apply(); };
+  const openSet = () => { choice("fAid", [["新手", 2], ["标准", 1], ["硬核", 0]], "aid"); choice("fAuto", [["关", 0], ["开", 1]], "auto"); choice("fSens", [["低", .75], ["中", 1], ["高", 1.35]], "sens"); choice("fLine", [["显示", 1], ["隐藏", 0]], "line"); choice("fCam", [["强", 1], ["弱", .4], ["关", 0]], "cam"); choice("fHalo", [["完整", 0], ["半透明", 1], ["隐藏", 2]], "halo"); choice("fFov", [["窄", .86], ["标准", 1], ["宽", 1.14]], "fov"); choice("fSh", [["低", -.03], ["标准", 0], ["高", .035]], "sh"); choice("fSz", [["靠前", -.05], ["标准", 0], ["靠后", .06]], "sz"); gyUI(); choice("fRum", [["开", 1], ["关", 0]], "rum", () => { if (S.rum) { pad.rum = true; pad.rumble(.5, .5, 180); } }); $("fRum").hidden = !pad.canRumble; choice("fSnd", [["开", 1], ["关", 0]], "snd"); choice("fFps", [["关", 0], ["开", 1]], "fps"); choice("fQ", QO(), "gq", () => { S.down = 0; save(); if (mode === "pause") rebuild(); }); $("settings").hidden = false; apply(); };
   $("btnSet").onclick = openSet; $("pSet").onclick = openSet; $("setOk").onclick = () => { if (!busy) $("settings").hidden = true; };
   const full = async () => { try { if (document.fullscreenElement) { await document.exitFullscreen(); return; } await document.documentElement.requestFullscreen({ navigationUI: "hide" }); try { await screen.orientation.lock("landscape"); } catch (e) {} } catch (e) {} }; $("btnFull").onclick = full; if (!document.documentElement.requestFullscreen) $("btnFull").hidden = true; document.addEventListener("fullscreenchange", () => { $("btnFull").textContent = document.fullscreenElement ? "退出全屏" : "全屏"; });
 
@@ -67,7 +68,7 @@
 
   /* ---------- 进关 ---------- */
   const tick = () => new Promise(r => setTimeout(r, 30)); let loading = 0;
-  const ctl = L => input.mode === "touch" ? (S.steer === "gyro" ? "像握方向盘一样转动手机来转向，" : "左下角滑动转向，") + "右下角按油门和刹车" + (L.ers ? "，长按“电能”加速" : "") + "。路上的虚线是参考线，变红就该刹车。" : "方向键或 A D 转向，↑ 或 W 油门，↓ 或 S 刹车" + (L.ers ? "，按住 Shift 用电能" : "") + "，R 重来，Esc 暂停。路上的虚线是参考线，变红就该刹车。";
+  const ctl = L => input.mode === "touch" ? (S.steer === "gyro" ? "像握方向盘一样转动手机来转向，" : "左下角滑动转向，") + "右下角按油门和刹车" + (L.ers ? "，长按“电能”加速" : "") + "。路上的虚线是参考线，变红就该刹车。" : input.mode === "pad" ? G.zhKey("左摇杆转向，" + pad.names.RT + " 油门，" + pad.names.LT + " 刹车" + (L.ers ? "，按住 " + pad.names.A + " 用电能" : "") + "，" + pad.names.START + "暂停。路上的虚线是参考线，变红就该刹车。") : "方向键或 A D 转向，↑ 或 W 油门，↓ 或 S 刹车" + (L.ers ? "，按住 Shift 用电能" : "") + "，R 重来，Esc 暂停。路上的虚线是参考线，变红就该刹车。";
   /* 准备画面：素材 → 场景 → 编译着色器。画质档或关卡没变时直接复用 */
   const prepare = async (L, on, alive) => {
     if (!renderer) mkRenderer(); const t = tier(), key = L.id + "/" + t; if (view && viewKey === key) { if (view.race !== race) view.reset(race); on(.9); } else {
@@ -84,12 +85,12 @@
   /* 暂停中换画质：重建画面，比赛进度不变 */
   const rebuild = async () => { if (busy || !race) return; busy = true; const b = $("setOk"); b.disabled = true; b.textContent = "正在切换画质"; fpsV = 0; const my = ++loading; try { await prepare(LV[lv], () => {}, () => my === loading); hud.V = view; } catch (e) { console.error(e); showErr(failText(e)); } b.disabled = false; b.textContent = "完成"; busy = false; gpuInfo(); };
   $("bBack").onclick = () => { loading++; $("brief").hidden = true; toMenu(); };
-  const depart = () => { audio.unlock(); $("brief").hidden = true; losses = 0; begin(); };
+  const depart = () => { audio.unlock(); if (input.mode !== "touch" && !S.keysSeen) { openKeys(depart, "开始比赛"); return; } $("brief").hidden = true; losses = 0; begin(); };
   const drive = v => app.classList.toggle("drive", v);
   const begin = () => { $("menu").hidden = true; ["result", "pause", "brief"].forEach(k => { $(k).hidden = true; }); input.clear(); audio.start(race); audio.pause(false); mode = "count"; cnt = 2.4; acc = 0; last = 0; slow = fast = 0; $("count").hidden = false; $("count").textContent = "3"; audio.beep(); drive(true); };
   const restart = () => { race = new G.Race(LV[lv], { aid: S.aid }); view.reset(race); hud = new G.HUD(race, view, input); hud.sa = sa; apply(); begin(); };
   const toMenu = () => { mode = "menu"; drive(false); audio.stop(); ["result", "pause", "brief"].forEach(k => { $(k).hidden = true; }); $("count").hidden = true; $("menu").hidden = false; const h = $("hud"); h.getContext("2d").clearRect(0, 0, h.width, h.height); goTo(lv); };
-  const pause = () => { if (mode !== "run" && mode !== "count") return; mode = "pause"; drive(false); input.clear(); audio.pause(true); $("count").hidden = true; $("pause").hidden = false; if (!phone) $("pGo").focus(); };
+  const pause = () => { if (mode !== "run" && mode !== "count") return; mode = "pause"; drive(false); input.clear(); audio.pause(true); $("count").hidden = true; $("pNote").textContent = ""; $("pause").hidden = false; if (!phone) $("pGo").focus(); };
   $("pGo").onclick = () => { $("pause").hidden = true; audio.unlock(); audio.pause(false); mode = "count"; cnt = 2.4; $("count").hidden = false; $("count").textContent = "3"; audio.beep(); last = 0; drive(true); }; $("pRe").onclick = restart; $("pMenu").onclick = toMenu;
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); addEventListener("blur", () => { input.clear(); if (!phone) pause(); });
 
@@ -103,12 +104,29 @@
   $("rM").onclick = toMenu; $("rEasy").onclick = () => { S.aid = 2; save(); restart(); };
 
   /* ---------- 输入 ---------- */
-  const setMode = m => { if (input.mode === m) return; input.mode = m; app.classList.toggle("key", m === "key"); };
-  const hc = $("hud"), playing = () => mode === "run" || mode === "count"; hc.addEventListener("pointerdown", e => { e.preventDefault(); if (!playing()) return; const [x, y] = toApp(e); if (e.pointerType === "touch") setMode("touch"); else if (input.mode === "key") { if (input.lay && input.hit(input.lay.pause, x, y, 6)) pause(); return; } try { hc.setPointerCapture(e.pointerId); } catch (q) {} if (input.down(e.pointerId, x, y) === "pause") pause(); }); hc.addEventListener("pointermove", e => { const [x, y] = toApp(e); input.move(e.pointerId, x, y); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) hc.addEventListener(k, e => input.up(e.pointerId)); hc.addEventListener("contextmenu", e => e.preventDefault()); document.addEventListener("touchmove", e => { if (playing()) e.preventDefault(); }, { passive: false });
-  const DRIVE = /^(Arrow|Key[WASDE]$|Shift|Space)/;
+  const setMode = m => { if (input.mode === m) return; input.mode = m; app.classList.toggle("key", m !== "touch"); if (hud && race && race.t > 1) hud.hintT = race.t + 4.5; if (!$("brief").hidden) $("bC").textContent = ctl(LV[lv]); if (!$("keys").hidden) drawKeys(); };
+
+  /* ---------- 按键说明与手柄 ---------- */
+  let keysCb = null; const drawKeys = () => { const p = input.mode === "pad" && pad.live, L = mode === "menu" && $("brief").hidden ? null : LV[lv], ers = !L || !!L.ers, tear = !L || L.wet > 0; $("kT").textContent = p ? "手柄按键" : "键盘按键"; $("kMap").innerHTML = p ? G.padMap(pad.kind, ers, tear) : G.keyMap(ers, tear); $("kL").replaceChildren(...(p ? G.padRows(pad.kind, ers, tear) : G.keyRows(ers, tear)).flatMap(([a, b]) => { const t = document.createElement("dt"), d = document.createElement("dd"); t.textContent = a; d.textContent = b; return [t, d]; })); $("kN").textContent = p ? (pad.std ? "转向和踏板都是模拟量，推多少给多少。" : "这只手柄没有报告标准按键布局，个别按键可能对不上。") : pad.blocked ? "这个浏览器页面里读不到手柄，请用键盘。" : "也可以用手柄：接上后按任意键，这里会换成手柄的按键图。"; };
+  const openKeys = (cb, t) => { keysCb = cb || null; $("kOk").textContent = t || "知道了"; drawKeys(); $("keys").hidden = false; $("kOk").focus(); };
+  const closeKeys = () => { $("keys").hidden = true; S.keysSeen = 1; save(); const f = keysCb; keysCb = null; if (f) f(); }; $("kOk").onclick = closeKeys; $("pKeys").onclick = () => openKeys(); $("sKeys").onclick = () => openKeys();
+  pad.on = () => { setMode("pad"); $("pNote").textContent = ""; $("fRum").hidden = !pad.canRumble; if (hud && playing()) hud.toast = { t: 1.8, text: "手柄已接上", c: "#8df0b4" }; };
+  pad.off = () => { const was = input.mode === "pad"; $("fRum").hidden = true; if (!was) return; setMode(phone ? "touch" : "key"); if (playing()) { pause(); $("pNote").textContent = phone ? "手柄断开了。接回来再继续，或者改用触屏。" : "手柄断开了。接回来再继续，或者改用键盘。"; } };
+  const top = () => ["err", "keys", "settings", "story", "result", "pause", "brief"].map($).find(e => e.id !== "err" && !e.hidden);
+  /* 手柄操作菜单：摇杆或方向键把焦点移到最近的按钮，确定键按下，返回键退出 */
+  const padFocus = e => { app.querySelectorAll(".pf").forEach(q => q.classList.remove("pf")); if (e) { e.classList.add("pf"); e.focus({ preventScroll: true }); if (e.scrollIntoView) e.scrollIntoView({ block: "nearest" }); } };
+  const padNav = () => {
+    const h = pad.hit, sh = top(); if (!sh) { if (mode !== "menu") return; if (pad.nav === "left") goTo(S.at - 1); else if (pad.nav === "right") goTo(S.at + 1); if (h.A || h.START) openBrief(S.at); else if (h.X) openStory(S.at); else if (h.BACK) openSet(); return; }
+    const L = [...sh.querySelectorAll("button")].filter(b => !b.disabled && b.offsetParent !== null || b === $("bGo") && !b.disabled), cur = L.includes(document.activeElement) ? document.activeElement : null;
+    if (pad.nav) { if (!cur) padFocus(L.find(b => b.classList.contains("go")) || L[0]); else { const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let D = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[pad.nav]; if (rot) D = [-D[1], D[0]]; let best = null, bs = 1e9; for (const b of L) { if (b === cur) continue; const q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - ax, dy = q.top + q.height / 2 - ay, f = dx * D[0] + dy * D[1], o = Math.abs(dx * D[1]) + Math.abs(dy * D[0]); if (f < 6) continue; const s = f + o * 2.2; if (s < bs) { bs = s; best = b; } } if (best) padFocus(best); } }
+    if (h.A) (cur || L.find(b => b.classList.contains("go")) || L[0]).click(); else if (h.B) { if (sh.id === "pause") $("pGo").click(); else if (sh.id === "result") $("rM").click(); else ({ keys: () => $("kOk").click(), settings: () => $("setOk").click(), story: () => $("sBack").click(), brief: () => $("bBack").click() })[sh.id](); } else if (h.START && sh.id === "pause") $("pGo").click();
+  };
+  const padStep = dt => { pad.sens = S.sens; pad.rum = !!S.rum; pad.poll(dt); if (!pad.live) return; if (pad.used) setMode("pad"); if (playing()) { if (pad.hit.START) pause(); else if (pad.hit.BACK) restart(); else if (pad.hit.X) input.tearReq = true; if (mode === "run") pad.feel(dt, race.P); } else padNav(); };
+  const hc = $("hud"), playing = () => mode === "run" || mode === "count"; hc.addEventListener("pointerdown", e => { e.preventDefault(); if (!playing()) return; const [x, y] = toApp(e); if (e.pointerType === "touch") setMode("touch"); else if (input.mode !== "touch") { if (input.lay && input.hit(input.lay.pause, x, y, 6)) pause(); return; } try { hc.setPointerCapture(e.pointerId); } catch (q) {} if (input.down(e.pointerId, x, y) === "pause") pause(); }); hc.addEventListener("pointermove", e => { const [x, y] = toApp(e); input.move(e.pointerId, x, y); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) hc.addEventListener(k, e => input.up(e.pointerId)); hc.addEventListener("contextmenu", e => e.preventDefault()); document.addEventListener("touchmove", e => { if (playing()) e.preventDefault(); }, { passive: false });
+  const DRIVE = /^(Arrow|Key[WASDET]$|Shift|Space)/;
   addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code;
-    if (playing()) { if (c === "Escape" || c === "KeyP") { e.preventDefault(); pause(); return; } if (c === "KeyR" && !e.repeat) { restart(); return; } if (DRIVE.test(c)) { setMode("key"); input.key(c, true); e.preventDefault(); } return; }
+    if (!$("keys").hidden) { if (c === "Escape" || c === "Enter") { e.preventDefault(); closeKeys(); } return; } if (input.mode === "pad" && !playing()) setMode("key"); if (playing()) { if (c === "Escape" || c === "KeyP") { e.preventDefault(); pause(); return; } if (c === "KeyR" && !e.repeat) { restart(); return; } if (DRIVE.test(c)) { setMode("key"); input.key(c, true); e.preventDefault(); } return; }
     if (mode === "pause" && $("settings").hidden) { if ((c === "Escape" || c === "KeyP") && !e.repeat) $("pGo").click(); else if (c === "KeyR") restart(); return; }
     if (c === "Escape") { for (const k of ["settings", "story"]) if (!$(k).hidden && !busy) { $(k).hidden = true; return; } if (!$("brief").hidden) $("bBack").click(); return; }
     if (mode === "menu" && ["story", "brief", "settings"].every(k => $(k).hidden)) { if (c === "ArrowRight") goTo(S.at + 1); else if (c === "ArrowLeft") goTo(S.at - 1); else if (c === "Enter" && !(document.activeElement && document.activeElement.closest("button"))) openBrief(S.at); }
@@ -118,14 +136,15 @@
   const H = 1 / 120; let fpsN = 0, fpsT = 0, fpsV = 0;
   const count = now => { if (!fpsT || now - fpsT > 2500) { fpsT = now; fpsN = 0; return; } fpsN++; if (now - fpsT >= 500) { fpsV = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; if (hud) hud.fps = S.fps ? fpsV : 0; if (!$("settings").hidden) gpuInfo(); } };
   setInterval(() => { if (!input.gyro || $("settings").hidden) return; for (let i = 0; i < 6; i++) gyro.step(.01); $("gyI").style.left = 50 + G.clamp(gyro.step(0), -1, 1) * 46 + "%"; }, 60);
-  let gyLost = 0;
+  let gyLost = 0, padT = 0;
   const frame = now => {
-    requestAnimationFrame(frame); if (mode === "pause" && !$("settings").hidden && view && !busy) { try { view.render(.0001); count(now); } catch (e) { console.error(e); } last = 0; return; }
+    requestAnimationFrame(frame); padStep(Math.min(.1, (now - padT) / 1000 || 0)); padT = now; if (mode === "pause" && !$("settings").hidden && view && !busy) { try { view.render(.0001); count(now); } catch (e) { console.error(e); } last = 0; return; }
     if (mode !== "run" && mode !== "count" && mode !== "end") { last = 0; return; } const dt = last ? Math.min(.1, (now - last) / 1000) : .016; last = now; count(now);
     try {
       if (mode === "count") { const a = Math.ceil(cnt / .8); cnt -= dt; const b = Math.ceil(cnt / .8); if (b !== a) { if (b > 0) { $("count").textContent = b; audio.beep(); } } input.update(dt, race.P.u); if (cnt <= 0) { mode = "run"; $("count").hidden = true; audio.beep(true); } }
       else { acc += dt; let n = 0; while (acc >= H && n < 14) { input.update(H, race.P.u); if (mode === "run") race.step(H, input); else race.coast(H); acc -= H; n++; } if (n === 14) acc = 0; }
-      for (const e of race.ev) { view.event(e); hud.event(e); audio.event(e); if ((e.type === "wall" || e.type === "hit" || e.type === "burst") && phone && navigator.vibrate) { try { navigator.vibrate(e.type === "burst" ? 160 : 45); } catch (q) {} } } race.ev.length = 0;
+      if (input.tearReq) { input.tearReq = false; view.tear(); }
+      for (const e of race.ev) { view.event(e); hud.event(e); audio.event(e); if ((e.type === "wall" || e.type === "hit" || e.type === "burst") && phone && navigator.vibrate) { try { navigator.vibrate(e.type === "burst" ? 160 : 45); } catch (q) {} } if (pad.live && input.mode === "pad") { if (e.type === "burst") pad.rumble(1, .8, 420); else if (e.type === "wall" || e.type === "hit") pad.rumble(.8, .5, 160); } } race.ev.length = 0;
       if (input.gyro && input.mode === "touch" && !gyro.live) { gyLost += dt; if (gyLost > 1.2) { gyLost = 0; gyOff("陀螺仪没有数据了，已换回触屏滑动。"); hud.toast = { t: 2.4, text: "改用触屏转向", c: "#ffe08a" }; } } else gyLost = 0; hud.update(dt); if (hud.newMsg) { hud.newMsg = false; audio.radio(); } audio.update(dt); view.render(mode === "count" ? .0001 : dt); const c = $("hud"), g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); hud.draw(g, c.width, c.height, c._r);
       if (mode === "run" && race.state !== "run") { mode = "end"; endT = race.state === "win" ? 2.6 : 1.5; input.clear(); } else if (mode === "end") { endT -= dt; if (endT <= 0) finish(); }
       // 帧率不够就降分辨率，宽裕再升回来；自动档降到底仍然慢，下次进关换低一档
@@ -137,5 +156,5 @@
   const hot = globalThis.claude && globalThis.claude.hot; const boot = d => { goTo(d && d.lv != null ? d.lv : S.at || 0); if (d && d.playing) openBrief(S.at); }; if (hot && hot.snapshot) hot.snapshot(() => ({ lv: mode === "menu" ? S.at : lv, playing: mode !== "menu" })); if (hot && hot.ready) hot.ready(boot); else boot(null);
   /* 上次选了陀螺仪：能直接读到就接着用；读不到的（比如 iOS 每次都要点一下）等第一次点击再开 */
   if (phone && S.steer === "gyro") { const back = sess("gyBack"); sess("gyBack", ""); gyro.rot = rot; gyro.listen(); gyro.heard(1000).then(ok => { if (ok) { gyro.center = S.gc || 0; gyro.sens = S.sens; input.gyro = gyro; gNote("陀螺仪已打开，像握方向盘一样左右转动手机。"); gyUI(); if (back === "set") openSet(); else if (back === "brief" && mode === "menu" && $("brief").hidden) openBrief(S.at); } else addEventListener("click", () => { if (S.steer === "gyro" && !input.gyro) gyOn(); }, { once: true, capture: true }); }); }
-  G.app = { get race() { return race; }, get mode() { return mode; }, get view() { return view; }, get rot() { return rot; }, get tier() { return tier(); }, input, gyro, resize };
+  G.app = { get race() { return race; }, get mode() { return mode; }, get view() { return view; }, get rot() { return rot; }, get tier() { return tier(); }, input, gyro, pad, resize };
 }

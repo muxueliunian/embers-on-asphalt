@@ -1,6 +1,6 @@
 // node shot.js level t1,t2 W H quality [vcap] : 自动驾驶到指定时刻截图
 const E=require('./env');const [,,id,ts,W0,H0,q0,vc,tag]=process.argv;const W=+(W0||1280),H=+(H0||600);(async()=>{const {r,gl}=E.renderer(W,H);const Q=G.QUALITY[+(q0||2)];
-const L=G.LEVELS.find(l=>l.id==id),R=new G.Race(L,{aid:1});let t0=Date.now();const X=await G.loadLevel(L,Q);const V=new G.View(r,R,Q,X);V.resize(W,H,1);console.log('load',Date.now()-t0,'webgl2',r.capabilities.isWebGL2);
+const L=G.LEVELS.find(l=>l.id==id),R=new G.Race(L,{aid:1});let t0=Date.now();const X=await G.loadLevel(L,Q);const V=new G.View(r,R,Q,X);V.resize(W,H,1);if(process.env.SEAT)V.setSeat(JSON.parse(process.env.SEAT));console.log('load',Date.now()-t0,'webgl2',r.capabilities.isWebGL2);
 const k=.92,pf=G.speedProfile(R.T,G.profParams(R.sp,L.mu*.97*k*k),R.lineK);const T=ts.split(',').map(Number);let n=0,acc=0,b=0;const h=1/120;const cap=+(vc||(id=='gb20'?58:999));
 while(n<T.length&&R.t<130){const P=R.P;let bias=0;for(const c of R.cars){const d=c.s-R.pAbs,ln=R.T.at(R.lineArr,P.loc.s);if(!vc&&d>-6&&d<34&&Math.abs(c.n-ln)<2.7){const hw=R.T.hw[P.loc.i]-1.3,a=c.n+2.8,q=c.n-2.8,oa=a<hw,oq=q>-hw;bias=(oa&&oq?(Math.abs(a-P.loc.n)<Math.abs(q-P.loc.n)?a:q):oa?a:q)-ln}}b=G.damp(b,bias,3,h);
  const i=G.autopilot(P,pf,R.lineArr,1,{k:R.lineK,tc:false,bias:b,vcap:cap});if(L.ers)i.ers=R.t>3;R.step(h,i);for(const e of R.ev)V.event(e);R.ev.length=0;acc+=h;

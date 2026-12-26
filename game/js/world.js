@@ -87,8 +87,8 @@ diffuseColor.rgb=col;`)
           .replace(RF, "float roughnessFactor=mix(gRough,mix(.34,.045,sst(.2,.95,film)),sst(.04,.35,gWet));")
           .replace(NF, `
 vec3 wn=normalize(inverseTransformDirection(normal,viewMatrix));vec2 nm=(an.xy-.5)*2.;float nk=(1.-film*.93)*sst(38.,5.,dist);vec3 Tn=normalize(vec3(-vTg.y,0.,vTg.x)),Tt=vec3(vTg.x,0.,vTg.y);vec3 dn=(Tn*nm.x-Tt*nm.y)*.85*nk;
-if(uRain>0.){float nr=sst(24.,4.,dist);if(nr>0.){vec2 acc=vec2(0.);for(int k=0;k<2;k++){vec2 rp=vWP.xz*(k==0?2.1:3.7)+float(k)*5.3;vec2 ic=floor(rp),f=fract(rp)-.5;vec2 r=h22(ic+float(k)*17.);float t=fract(uTime*(1.3+.5*r.x)+r.y);vec2 o=f-(r-.5)*.55;float d=length(o);float w=(d-t*.42)*38.;float rg=sin(w)*exp(-w*w*.035)*(1.-t)*step(d,.48);acc+=o/(d+1e-3)*rg;}dn.xz+=acc*.32*nr*uRain*(.25+.75*gPud)*gWet;}
-float wv=sst(60.,10.,dist);vec2 w2=vec2(texture2D(tMac,vWP.xz/1.7+uTime*vec2(.21,.13)).g,texture2D(tMac,vWP.zx/1.9-uTime*vec2(.17,.19)).g)-.5;dn.xz+=w2*.045*gPud*wv;}
+if(uRain>0.){float nr=sst(15.,3.5,dist);if(nr>0.){vec2 acc=vec2(0.);for(int k=0;k<2;k++){vec2 rp=vWP.xz*(k==0?5.2:8.3)+float(k)*5.3;vec2 ic=floor(rp),f=fract(rp)-.5;vec2 r=h22(ic+float(k)*17.);float t=fract(uTime*(1.3+.5*r.x)+r.y);vec2 o=f-(r-.5)*.55;float d=length(o);float w=(d-t*.42)*38.;float rg=sin(w)*exp(-w*w*.035)*(1.-t)*step(d,.48);acc+=o/(d+1e-3)*rg;}dn.xz+=acc*.26*nr*uRain*(.25+.75*gPud)*gWet;}
+float wv=sst(60.,10.,dist);vec2 w2=vec2(texture2D(tMac,vWP.xz/1.7+uTime*vec2(.21,.13)).g,texture2D(tMac,vWP.zx/1.9-uTime*vec2(.17,.19)).g)-.5;dn.xz+=w2*.026*gPud*wv;}
 gN=normalize(wn+dn);normal=normalize((viewMatrix*vec4(gN,0.)).xyz);`)
           .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
 {vec3 V=normalize(cameraPosition-vWP);vec3 Nr=normalize(mix(wn,gN,.75));vec3 R=reflect(-V,Nr);R.y=max(R.y,.012);float nz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));

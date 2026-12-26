@@ -28,8 +28,12 @@ button:active { transform: translateY(1px); }
 #bg img { object-fit: cover; object-position: 50% 45%; opacity: 0; transition: opacity .45s; }
 #bg img.on { opacity: 1; }
 #bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 10, 12, .86) 0%, rgba(8, 10, 12, .66) 32%, rgba(8, 10, 12, 0) 62%), linear-gradient(0deg, rgba(8, 10, 12, .72), rgba(8, 10, 12, 0) 38%); }
-#menu header { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--t) + 12px) calc(var(--r) + 18px) 0 calc(var(--l) + 24px); }
-h1 { font-size: 20px; white-space: nowrap; }
+#menu header { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: calc(var(--t) + 12px) calc(var(--r) + 18px) 0 calc(var(--l) + 24px); }
+/* 片名：字压在一道还没凉透的胎痕上 */
+h1 { position: relative; white-space: nowrap; font: 900 clamp(34px, 12.5cqh, 84px)/1 "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif; letter-spacing: .06em; padding: 0 0 .42em; }
+h1::before { content: ""; position: absolute; left: -24px; bottom: .10em; width: 8.6em; height: .72em; background: url(tex/skid.webp) 0 50% / 100% 100% no-repeat; }
+h1 span { position: relative; text-shadow: 0 2px 14px rgba(0, 0, 0, .55); }
+h1 small { position: relative; margin-left: .9em; font: 600 clamp(13px, 3.4cqh, 20px)/1 var(--body); letter-spacing: .02em; color: var(--dim); vertical-align: .18em; }
 .tools { display: flex; gap: 8px; }
 .tools button { background: rgba(10, 13, 15, .55); }
 #info { position: absolute; left: calc(var(--l) + 24px); bottom: calc(var(--b) + 18px); width: min(46cqw, 620px); }
@@ -51,6 +55,7 @@ h1 { font-size: 20px; white-space: nowrap; }
 .card.wide { width: min(100%, 980px); padding: 14px 22px 18px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 10px 30px; align-items: start; }
 #settings, #story { z-index: 20; }
+#keys { z-index: 25; }
 .card h2 { font-size: clamp(24px, 7.4cqh, 34px); margin: 2px 0 8px; }
 .card p + p { margin-top: 8px; }
 .k { font-size: 15px; color: var(--dim); }
@@ -73,7 +78,17 @@ fieldset button { flex: 1 1 auto; min-height: 42px; padding: 0 10px; }
 fieldset button[aria-checked=true] { background: var(--ink); color: var(--goInk); }
 #aidNote, #qNote, #gyN, #bSN { margin-top: 5px; }
 #gyN:empty, #bSN:empty { display: none; }
-#app.key .phone { display: none; }
+#app.key .phone, #app:not(.key) .desk { display: none; }
+#pNote:empty, #kN:empty { display: none; }
+#pNote { margin-top: 6px; }
+/* 按键图 */
+#kMap svg { display: block; width: 100%; height: auto; margin-top: 8px; font: 600 15px var(--body); }
+#kMap .k { fill: rgba(255, 255, 255, .05); stroke: rgba(255, 255, 255, .26); stroke-width: 1.2; } #kMap .k.on { fill: var(--ink); stroke: var(--ink); }
+#kMap .t { fill: rgba(255, 255, 255, .42); } #kMap .t.on { fill: var(--goInk); font-weight: 700; } #kMap .l { fill: var(--ink); }
+#kMap .bd { fill: rgba(255, 255, 255, .06); stroke: rgba(255, 255, 255, .45); stroke-width: 1.4; } #kMap .ln { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1; }
+#kMap .g { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.8; } #kMap .g.on { stroke: rgba(255, 255, 255, .8); } #kMap .k.on + g .g { stroke: var(--goInk); }
+#kL { align-self: center; gap: 7px 16px; } #kL dt { font-size: 16px; }
+button.pf { outline: 3px solid #fff; outline-offset: 2px; }
 #gy { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .lvl { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .16); position: relative; }
 .lvl::after { content: ""; position: absolute; left: 50%; top: -4px; width: 1px; height: 16px; background: var(--dim); }

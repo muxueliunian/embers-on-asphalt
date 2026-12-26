@@ -160,10 +160,15 @@ def export(tag,ratio):
         a_=a_*.6+.4*np.where(c1>0,s1/np.maximum(c1,1),a_)
         M_=d['m'][ix];W_=d['w'][ix];X_=d['x'][ix];UV=d['uv'][ix];D1,D2=d['d1'][ix],d['d2'][ix]
         if ratio<1: # 用 Blender 的边折叠再减一档，属性由最近顶点取回
-            me=D.meshes.new('t');me.from_pydata(P_.tolist(),[],F.tolist());ob=D.objects.new('t',me);C.scene.collection.objects.link(ob);act(ob);vg=ob
-            wm_=ob.modifiers.new('w','WELD');wm_.merge_threshold=2e-5;m=ob.modifiers.new('d','DECIMATE');m.ratio=ratio if g!='hand' else .75;m.use_symmetry=False
-            if g=='hand':pass
-            apply(ob);me=ob.data;me.calc_loop_triangles();nv=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',nv);nv=nv.reshape(-1,3);nf=np.empty(len(me.loop_triangles)*3,np.int32);me.loop_triangles.foreach_get('vertices',nf);nf=nf.reshape(-1,3);D.objects.remove(ob)
+            import fast_simplification as FS
+            wk=np.round(P_*20000).astype(np.int64);_,wi,wv=np.unique(wk,axis=0,return_index=True,return_inverse=True);wv=wv.ravel();wp=P_[wi];wf=wv[F];wf=wf[(wf[:,0]!=wf[:,1])&(wf[:,1]!=wf[:,2])&(wf[:,0]!=wf[:,2])]
+            # 小零件和平板原样保留，只简化面数多的连通块
+            from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
+            n_=len(wp);_,lb=connected_components(coo_matrix((np.ones(len(wf)*3),(wf.ravel(),wf[:,[1,2,0]].ravel())),shape=(n_,n_)),directed=False);fl=lb[wf[:,0]];ct=np.bincount(fl,minlength=lb.max()+1);big=ct[fl]>240;VV=[wp.astype(np.float32)];FF=[wf[~big]];o0=n_
+            tr_=ratio if g!='hand' else .75
+            for L in np.unique(fl[big]):
+                q_=wf[fl==L];u_,iv=np.unique(q_,return_inverse=True);a1,b1=FS.simplify(wp[u_].astype(np.float32),iv.reshape(-1,3).astype(np.int32),target_reduction=1-max(tr_,200/len(q_)),agg=2);VV.append(np.asarray(a1,np.float32));FF.append(np.asarray(b1).reshape(-1,3)+o0);o0+=len(a1)
+            nv=np.concatenate(VV);nf=np.concatenate(FF).astype(np.int32)
             # 每个角：在位置最近的若干原顶点里挑法线最接近面法线、材质与面心一致的
             from scipy.spatial import cKDTree
             tr=cKDTree(P_);fc=cKDTree(P_[F].mean(1));fn=np.cross(nv[nf[:,1]]-nv[nf[:,0]],nv[nf[:,2]]-nv[nf[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12;_,fi=fc.query(nv[nf].mean(1));fm=M_[F[fi,0]];cp=nv[nf].reshape(-1,3);cnm=np.repeat(fn,3,0);cm_=np.repeat(fm,3);ds,ii=tr.query(cp,k=min(12,len(P_)));sco=ds*60-(N_[ii]*cnm[:,None]).sum(-1)+(M_[ii]!=cm_[:,None])*3.;pick=ii[np.arange(len(cp)),sco.argmin(1)]
@@ -175,4 +180,4 @@ def export(tag,ratio):
             mx=float(max(abs(D1).max(),abs(D2).max(),1e-6));r.update(uv=fmt(np.round(np.clip(UV,0,1)*65535).astype(np.uint16).tobytes()),dk=mx,d=fmt(np.round(np.c_[D1,D2]/mx*127).astype(np.int8).tobytes()))
         out['g'][g]=r
     json.dump(out,open(f'out/geo/cp_{id}_{tag}.json','w'));print(tag,{g:(q['n'],q['t']) for g,q in out['g'].items()},sum(q['t'] for q in out['g'].values()),round(os.path.getsize(f'out/geo/cp_{id}_{tag}.json')/1e6,2),'MB')
-export('hi',1.);export('lo',.42)
+export('hi',1.);export('lo',.34)

@@ -17,6 +17,14 @@ node tests/logic/aud.js           # 引擎合成声的频谱和接缝
 
 这些脚本只打印数据，不会自动判断对错。
 
+## subpath.py：子路径检查
+
+只用 Python 自带的库。把 `game/` 放在 `/embers-on-asphalt/` 下，逐个读取页面、贴图和几何，确认部署到子路径时都能找到。
+
+```powershell
+py tests/subpath.py
+```
+
 ## render：无界面渲染
 
 用 headless-gl（WebGL 2）和 jsdom 跑同一份游戏代码。先在仓库根目录 `npm install`，Linux 上还需要 `xvfb` 和文泉驿正黑字体。没有在 Windows 上试过，建议用 WSL。
@@ -27,7 +35,9 @@ tests/render/run.sh shot.js ad21 10,30 1280 600 2 # 自动驾驶到指定时刻�
 python tests/render/layout.py                     # 近似查看界面排版，需要 weasyprint 和 pdftoppm
 ```
 
-设备：`pp` 手机竖拿，`pl` 手机横拿，`pc` 电脑。方式：`win`、`idle`、`crash`。`tri.js` 统计绘制次数和三角形数量，`dbg.js`、`dbg2.js` 单独看雨和水雾。
+`app.js` 可以用环境变量模拟手柄：`PADK=xbox` 或 `PADK=ps`。
+
+设备：`pp` 手机竖拿，`pl` 手机横拿，`pc` 电脑。方式：`win`、`idle`、`crash`。`states.js 关卡 档位 宽 高 名称` 按状态截图（静止、直线、重刹、转向、路肩、跟车、并排、撕膜、换挡），`prof.js` 和 `tri.js` 统计绘制次数和三角形数量，`dbg.js`、`dbg2.js` 单独看雨和水雾。`keys.js` 导出按键图，`svgt.js` 把它画成图片检查。
 
 渲染测试不等于真实浏览器，也测不出真机帧率。
 

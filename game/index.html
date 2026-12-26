@@ -2,11 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>最后几公里</title>
-<meta name="claude:search" content="手机和电脑都能玩的横屏网页赛车游戏，第一人称车内视角，重现四个 F1 历史瞬间：2008 巴西最后一弯、2020 银石爆胎冲线、2016 巴西雨战追赶、2021 阿布扎比最后一圈。写实座舱、湿面罩雨滴、实时阴影、合成引擎声；手机触屏或陀螺仪操作，电脑键盘操作，电脑有高画质档。A first-person cockpit racing game of classic Formula 1 moments for phone and PC.">
+<title>胎痕未冷</title>
+<meta name="claude:search" content="《胎痕未冷》（Embers on Asphalt），手机和电脑都能玩的横屏网页赛车游戏，第一人称车内视角，重现四个 F1 历史瞬间：2008 巴西最后一弯、2020 银石爆胎冲线、2016 巴西雨战追赶、2021 阿布扎比最后一圈。写实座舱、湿面罩雨滴、实时阴影、合成引擎声；手机触屏或陀螺仪操作，电脑键盘或手柄操作，电脑有高画质档。A first-person cockpit racing game of classic Formula 1 moments for phone and PC.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1012">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;800&family=Saira+Condensed:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&text=%E8%83%8E%E7%97%95%E6%9C%AA%E5%86%B7&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,7 +19,7 @@
 <main id="menu">
   <div id="bg" aria-hidden="true"></div>
   <header>
-    <h1>最后几公里</h1>
+    <h1><span>胎痕未冷</span><small lang="en">Embers on Asphalt</small></h1>
     <div class="tools"><button id="btnFull" type="button">全屏</button><button id="btnSet" type="button">设置</button></div>
   </header>
   <div id="info" aria-live="polite"></div>
@@ -50,7 +51,17 @@
 </section>
 
 <section id="pause" class="sheet" hidden>
-  <div class="card small"><h2>已暂停</h2><div class="grid2"><button class="go" id="pGo" type="button">继续</button><button id="pRe" type="button">重新开始</button><button id="pSet" type="button">设置</button><button id="pCal" type="button" hidden>校准陀螺仪</button><button id="pMenu" type="button">回到选关</button></div></div>
+  <div class="card small"><h2>已暂停</h2><p class="note" id="pNote" aria-live="polite"></p><div class="grid2"><button class="go" id="pGo" type="button">继续</button><button id="pRe" type="button">重新开始</button><button id="pSet" type="button">设置</button><button id="pCal" type="button" hidden>校准陀螺仪</button><button id="pKeys" class="desk" type="button">按键说明</button><button id="pMenu" type="button">回到选关</button></div></div>
+</section>
+
+<section id="keys" class="sheet" hidden>
+  <div class="card wide">
+    <div class="shead"><h2 id="kT">键盘按键</h2><button class="go" id="kOk" type="button">知道了</button></div>
+    <div class="two">
+      <div><div id="kMap"></div><p class="note" id="kN" aria-live="polite"></p></div>
+      <dl id="kL"></dl>
+    </div>
+  </div>
 </section>
 
 <section id="result" class="sheet" hidden>
@@ -72,12 +83,18 @@
         <fieldset id="fSteer" class="phone"><legend>转向方式</legend></fieldset>
         <div id="gy" hidden><div class="lvl"><i id="gyI"></i></div><button id="gyC" type="button">以现在的握法为正中</button></div><p class="note phone" id="gyN" aria-live="polite"></p>
         <fieldset id="fSens"><legend>转向灵敏度</legend></fieldset>
+        <fieldset id="fRum" hidden><legend>手柄震动</legend></fieldset>
         <fieldset id="fLine"><legend>参考线</legend></fieldset>
         <fieldset id="fSnd"><legend>声音</legend></fieldset>
+        <div class="row desk"><button id="sKeys" type="button">按键说明</button></div>
       </div>
       <div>
         <fieldset id="fQ"><legend>画质</legend></fieldset><p class="note" id="qNote"></p>
         <fieldset id="fCam"><legend>镜头晃动</legend></fieldset>
+        <fieldset id="fHalo"><legend>Halo 中柱</legend></fieldset>
+        <fieldset id="fFov"><legend>视野宽窄</legend></fieldset>
+        <fieldset id="fSh"><legend>座椅高低</legend></fieldset>
+        <fieldset id="fSz"><legend>座椅前后</legend></fieldset>
         <fieldset id="fFps"><legend>比赛中显示帧数</legend></fieldset>
         <dl id="gpu"><dt>显卡</dt><dd id="gName"></dd><dt>渲染尺寸</dt><dd id="gSize"></dd><dt>实时帧数</dt><dd id="gFps"></dd></dl>
       </div>
@@ -97,6 +114,7 @@
 <script src="js/levels.js"></script>
 <script src="js/race.js"></script>
 <script src="js/gfx.js"></script>
+<script src="js/tyre.js"></script>
 <script src="js/cockpit.js"></script>
 <script src="js/world.js"></script>
 <script src="js/scenery.js"></script>
@@ -105,6 +123,7 @@
 <script src="js/view.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/gyro.js"></script>
+<script src="js/pad.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/main.js"></script>
 </body>

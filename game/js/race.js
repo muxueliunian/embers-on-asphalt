@@ -60,6 +60,8 @@
         if (this.t - (c.hitT || -9) > .7) { c.hitT = this.t; this.contact++; if (force > 7) this.heavy++; this.emit("hit", force); }
       }
     }
+    /* 仪表上的旗语：重启后的绿旗；前方 400 米内有车几乎停下，或自己停在赛道上，出黄旗 */
+    flag() { if (this.L.id === "ad21" && this.t < 4) return "green"; if (this.t < 5) return null; if (this.P.u < 6 && this.state === "run") return "yellow"; for (const c of this.cars) { const d = c.s - this.pAbs; if (d > 0 && d < 400 && c.v < 10) return "yellow"; } return null; }
     gapTo(c) { return this.timeAt(c.s) - this.timeAt(this.pAbs); }
   }
   const pick = (r, id) => r.cars.find(c => c.id === id);
