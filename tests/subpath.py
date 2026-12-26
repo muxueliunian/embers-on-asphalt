@@ -19,3 +19,4 @@ for x in sorted(u):
     try:op.open(urljoin(B,x)).read()
     except Exception as e:bad.append((x,str(e)))
 print('检查',len(u),'个地址，失败',bad,'外部地址',[x for x in u if x.startswith('http')]);print('脚本里的外部地址',set(re.findall(r'https?://[^\s"\'`)]+',js)))
+sys.exit(1 if bad else 0) # 有读不到的地址就算失败，部署会停下
