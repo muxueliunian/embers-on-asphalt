@@ -58,6 +58,20 @@ python fonts.py        # 从 npm 包取出 Inter 字体，给方向盘小字用
 - `detail.py`：九层可平铺细节贴图
 - `pack.py`：把上面几个的产物写进 `game/`
 
+**前悬挂、后视镜、座舱内饰**（`tools/cockpit/`，不需要 Blender）
+
+只用 `numpy` 和一个 C 编译器（`cc`、gcc 或 clang；Windows 建议在 WSL 里跑）。在 `tools/cockpit/` 里运行：
+
+```bash
+python3 build.py            # 四关都做，直接改 game/geo/cp_*.json；也可以只写关卡代号
+python3 build.py --check    # 只检查各种行程和转角下，杆件到轮胎和轮辋的间隙
+```
+
+- `parts.py`：各年代的硬点和零件，开头写了参考资料；`mesh.py`：建模小工具
+- `link.py`：连杆解算，和 `cockpit.js` 的 `SuspLink` 是同一套算式；`ray.c`：遮蔽和可见性
+
+它要在 `pack.py` 之后跑，因为 `pack.py` 会写回旧的悬挂和后视镜。同一份几何可以重复运行。改了头枕这类大件的外形，要先重新 `pack.py`，或取回 `git checkout cbef544 -- game/geo`，再跑一次。
+
 **旧座舱，已不用**
 
 `geo.py`、`plate.py`、`platefin.py`、`allplates.sh`：早期固定视角的烘焙座舱，产物已从 `game/` 删掉，只留作参考。
