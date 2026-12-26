@@ -23,6 +23,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: 为静态样式和脚本注入内容哈希版本参数
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, re
+          root = pathlib.Path('game')
+          idx = root / 'index.html'
+          html = idx.read_text(encoding='utf-8')
+          def stamp(m):
+              attr, path = m.group(1), m.group(2)
+              f = root / path
+              if not f.is_file():
+                  return m.group(0)
+              h = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
+              return f'{attr}="{path}?v={h}"'
+          html2, n = re.subn(r'(href|src)="(style\.css|js/[^"?]+\.js)"', stamp, html)
+          assert n >= 20, f'expected >=20 stamped assets, got {n}'
+          idx.write_text(html2, encoding='utf-8')
+          print(f'Stamped {n} assets in game/index.html')
+          PY
       - name: 检查子路径下的资源
         run: python3 tests/subpath.py game
       - uses: actions/upload-pages-artifact@v5
