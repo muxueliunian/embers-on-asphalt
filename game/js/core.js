@@ -22,4 +22,4 @@ G.noise = (() => {
   const fbm = (x, y, px, py, oct) => { let s = 0, a = .5, t = 0; for (let i = 0; i < oct; i++) { s += a * n2(x, y, px, py); t += a; a *= .5; x *= 2; y *= 2; px *= 2; py *= 2; } return s / t; };
   return { n2, fbm };
 })();
-G.fmtTime = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
+G.fmtTime = t => { t = Math.round(Math.max(0, t) * 10) / 10; const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
