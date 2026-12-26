@@ -515,6 +515,10 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       this._bgmManifestPromise = null;
       this.bgmCustomUrl = "";
       this.bgmCustomName = "";
+      this.bgmCustomSaved = false;
+      this._bgmCustomSeq = 0;
+      this._bgmSavedReq = false;
+      this._bgmSavedPromise = null;
       this.bgmEl = null;
       this.bgmSrc = "";
       this.bgmScene = "menu";
@@ -612,6 +616,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       }
       if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
       if (first && !this._bgmManifestReq) this.loadBgmManifest();
+      if (first && !this._bgmSavedReq) this.loadSavedBgm();
       this.syncBgm();
     }
 
@@ -1014,18 +1019,119 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       this.syncBgm();
     }
 
+    _openBgmDb() {
+      const idb = globalThis.indexedDB;
+      if (!idb || typeof idb.open !== "function") return Promise.resolve(null);
+      return new Promise(resolve => {
+        try {
+          const req = idb.open("lastkm.bgm.v1", 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("tracks")) db.createObjectStore("tracks");
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+          req.onblocked = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    _readSavedBgm() {
+      return this._openBgmDb().then(db => {
+        if (!db) return null;
+        return new Promise(resolve => {
+          try {
+            const tx = db.transaction("tracks", "readonly");
+            const req = tx.objectStore("tracks").get("custom");
+            req.onsuccess = () => { try { db.close(); } catch (e) {} resolve(req.result || null); };
+            req.onerror = () => { try { db.close(); } catch (e) {} resolve(null); };
+          } catch (e) { try { db.close(); } catch (q) {} resolve(null); }
+        });
+      });
+    }
+
+    _writeSavedBgm(file) {
+      const readBuf = () => {
+        if (typeof file.arrayBuffer === "function") return file.arrayBuffer();
+        if (typeof FileReader === "function") {
+          return new Promise((ok, no) => {
+            const fr = new FileReader();
+            fr.onload = () => ok(fr.result);
+            fr.onerror = () => no(fr.error);
+            fr.readAsArrayBuffer(file);
+          });
+        }
+        return Promise.reject(new Error("no reader"));
+      };
+      return Promise.all([this._openBgmDb(), readBuf()]).then(([db, data]) => {
+        if (!db || !data) { if (db) try { db.close(); } catch (e) {} return false; }
+        return new Promise(resolve => {
+          try {
+            const tx = db.transaction("tracks", "readwrite");
+            tx.objectStore("tracks").put({ name: file.name || "本地音乐", type: file.type || "", data }, "custom");
+            tx.oncomplete = () => { try { db.close(); } catch (e) {} resolve(true); };
+            tx.onerror = () => { try { db.close(); } catch (e) {} resolve(false); };
+            tx.onabort = () => { try { db.close(); } catch (e) {} resolve(false); };
+          } catch (e) { try { db.close(); } catch (q) {} resolve(false); }
+        });
+      }).catch(() => false);
+    }
+
+    _deleteSavedBgm() {
+      return this._openBgmDb().then(db => {
+        if (!db) return;
+        return new Promise(resolve => {
+          try {
+            const tx = db.transaction("tracks", "readwrite");
+            tx.objectStore("tracks").delete("custom");
+            tx.oncomplete = tx.onerror = tx.onabort = () => { try { db.close(); } catch (e) {} resolve(); };
+          } catch (e) { try { db.close(); } catch (q) {} resolve(); }
+        });
+      }).catch(() => {});
+    }
+
+    loadSavedBgm() {
+      this._bgmSavedReq = true;
+      if (this._bgmSavedPromise) return this._bgmSavedPromise;
+      const seq = this._bgmCustomSeq;
+      this._bgmSavedPromise = this._readSavedBgm().then(rec => {
+        const U = globalThis.URL;
+        if (!rec || !rec.data || seq !== this._bgmCustomSeq || this.bgmCustomUrl || !U || typeof U.createObjectURL !== "function" || typeof Blob !== "function") {
+          return false;
+        }
+        try {
+          const blob = new Blob([rec.data], { type: rec.type || "" });
+          this.bgmCustomUrl = U.createObjectURL(blob);
+          this.bgmCustomName = rec.name || "本地音乐";
+          this.bgmCustomSaved = true;
+          if (this._unlocked) this.syncBgm();
+          return true;
+        } catch (e) { return false; }
+      }).catch(() => false);
+      return this._bgmSavedPromise;
+    }
+
     setCustomBgm(file) {
-      const U = globalThis.URL;
+      const U = globalThis.URL, seq = ++this._bgmCustomSeq;
       if (this.bgmCustomUrl && U && typeof U.revokeObjectURL === "function") {
         try { U.revokeObjectURL(this.bgmCustomUrl); } catch (e) {}
       }
       this.bgmCustomUrl = "";
       this.bgmCustomName = "";
-      if (file && U && typeof U.createObjectURL === "function") {
+      this.bgmCustomSaved = false;
+      if (!file) {
+        this.syncBgm();
+        return this._deleteSavedBgm().then(() => false);
+      }
+      if (U && typeof U.createObjectURL === "function") {
         this.bgmCustomUrl = U.createObjectURL(file);
         this.bgmCustomName = file.name || "本地音乐";
       }
       this.syncBgm();
+      return this._writeSavedBgm(file).then(ok => {
+        if (seq === this._bgmCustomSeq) this.bgmCustomSaved = !!ok;
+        return !!ok;
+      });
     }
 
     duckBgm(factor, dur) {
