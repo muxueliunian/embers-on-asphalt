@@ -148,7 +148,7 @@ diffuseColor.rgb=gr;`)
       const R = this.shR, d = R * .55, cx = x + Math.sin(psi) * d, cz = z - Math.cos(psi) * d, tx = 2 * R / this.sun.shadow.mapSize.x * 4, X = Math.round(cx / tx) * tx, Z = Math.round(cz / tx) * tx; this.sun.target.position.set(X, y, Z); this.sun.position.set(X + this.sunDir.x * 95, y + this.sunDir.y * 95, Z + this.sunDir.z * 95); this.sun.target.updateMatrixWorld(); this.dome.position.set(x, y, z);
       for (const c of this.near) { const b = c.userData.c, n = c.userData.near; c.visible = (b.x - x) ** 2 + (b.z - z) ** 2 < n * n; }
     }
-    dispose() { this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const q of [].concat(m)) q.dispose(); }); for (const k of ["tBan", "tFen", "tWin", "tPit"]) if (this[k]) this[k].dispose(); this.sky.rt.dispose(); if (this.sun.shadow.map) this.sun.shadow.map.dispose(); }
+    dispose() { this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const q of [].concat(m)) q.dispose(); }); for (const k of ["tBan", "tFen", "tWin", "tPit"]) if (this[k]) this[k].dispose(); if (this.pitT) this.pitT.forEach(t => t.dispose()); this.sky.rt.dispose(); if (this.sun.shadow.map) this.sun.shadow.map.dispose(); }
   }
   G.World = World;
 })();

@@ -113,7 +113,8 @@
       const q = this.pit, pl = this.pl, p = pl.pit, T = this.T, P = this.P, ob = pl.n, s0 = this.pAbs; pl.s = s0; pl.v = P.u; let a = 0; this.open = this.zone = 0; P.aero = G.damp(P.aero, 0, 12, dt); P.boost = 0; P.tow = 0; this.battery = Math.min(1, this.battery + dt * .012);
       if (p.st === 2) {
         const t0 = p.t; p.t += dt; P.u = 0; if (t0 < .25 && p.t >= .25) this.emit("gun"); if (t0 < p.dur - .7 && p.t >= p.dur - .7) this.emit("gun");
-        const press = inp.thr > .5 || inp.ers; if (!p.go) { if (press && !p.hold && p.t > .5 && !p.early) { p.early = 1; } if (!press) p.hold = false; if (p.t >= p.dur) { p.go = p.t; this.serve(pl, p.to); P.damage = 0; this.stops++; if (this.pen) { this.pen = 0; this.penServed = 1; } this.emit("green"); } }
+        const press = inp.thr > .5 || inp.ers; if (!p.go) { if (!inp.auto && press && !p.hold && p.t > .5 && !p.early) { p.early = 1; } if (!press) p.hold = false; if (p.t >= p.dur) { p.go = p.t; if (this.state === "run") { this.serve(pl, p.to); P.damage = 0; this.stops++; if (this.pen) { this.pen = 0; this.penServed = 1; } this.emit("green"); } } }
+        else if (inp.auto) { if (!p.wait && p.t - p.go >= .38) { p.wait = 1e-3; p.r = .38; p.at = p.t; this.emit("release", "出发"); } }
         else if (press && !p.wait) { const r = p.t - p.go; p.wait = p.early ? .45 : 0; p.r = r; this.emit("release", p.early ? "按早了，慢了一点" : r < .3 ? "起步漂亮" : r < .6 ? "起步不错" : "出发"); if (!p.wait) p.wait = 1e-3; p.at = p.t; } else if (p.t - p.go > 2.5 && !p.wait) { p.wait = 1e-3; p.at = p.t; }
         if (p.wait && p.t - p.at >= p.wait) { p.st = 3; this.req = null; this.reqB = null; } a = 0;
       } else { a = this.railV(pl, dt); if (p.st === 3 && p.r != null && p.r < .3 && !p.early && q.z(s0) < p.box + 26) a *= 1.25; P.u = Math.max(0, P.u + a * dt); }
@@ -150,9 +151,13 @@
     }
     /* 对手的进站判断：计划圈数、磨损、天气。每个人对天气的反应快慢不同 */
     want(c) {
-      const lap = Math.floor(c.s / this.T.len) + 1, left = this.laps - lap; if (c.retire && this.prog > c.retire) return c.ty; if (left < 0) return null; const w = this.wet, best = this.bestTyre(c.used, left), nowG = G.tyreGrip(c.ty, c.life, w), bg = G.tyreGrip(best, 1, w), slick = COMP[c.ty].slick, sB = COMP[best].slick;
-      if (!!slick !== !!sB) return left > 0 && bg - nowG > .015 + .07 * c.sharp ? best : null;
-      if (left <= 0 && !(this.mustPit && !c.stops)) return null; if (this.mustPit && !c.stops && (lap >= c.plan || left <= 0)) return best; return c.life < .10 && left > 0 ? best : null;
+      const lap = Math.floor(c.s / this.T.len) + 1, left = this.laps - lap; if (c.retire && this.prog > c.retire) return c.ty; if (left < 0) return null;
+      const w = this.wet, best = this.bestTyre(c.used, left), nowG = G.tyreGrip(c.ty, c.life, w), bg = G.tyreGrip(best, 1, w), slick = COMP[c.ty].slick, sB = COMP[best].slick, afterLine = !c.me && this.pit && c.team != null && this.pit.box(c.team) > 0;
+      if (left <= 0 && afterLine) return null;
+      if (!!slick !== !!sB && left > 0 && bg - nowG > .015 + .07 * c.sharp) return best;
+      if (left <= 0 && !(this.mustPit && !c.stops)) return null;
+      if (this.mustPit && !c.stops && (lap >= c.plan || left <= (afterLine ? 1 : 0))) return best;
+      return c.life < .10 && left > 0 ? best : null;
     }
     /* 每圈的结算：圈速、超车模式检测、冲线 */
     lapsOf(c) {
@@ -171,7 +176,7 @@
       const down = Math.max(0, this.laps - lapsMe); rows.push({ me: true, name: G.DRIVERS.V26.name, num: "3", t: this.t + add, down, stops: this.stops, best: this.lapTs.length ? this.best : null, key: down * 1e4 + this.t + add }); rows.sort((a, b) => a.key - b.key); rows.forEach((r, i) => { r.pos = i + 1; }); this.table = rows; const r = rows.find(q => q.me), w = rows[0]; r.gap = r.t - w.t; for (const q of rows) q.gap = q.t - w.t;
       this.finalPos = r.pos; this.margin = r.pos === 1 ? rows[1].t - r.t : -(r.t - w.t); this.win_ = r.pos <= this.goal; const nm = r.pos === 1 ? rows[1].name : w.name, dt = Math.abs(this.margin); let why = "第 " + r.pos + " 名冲线，" + (r.down ? "被套 " + r.down + " 圈。" : r.pos === 1 ? "领先" + nm + " " + dt.toFixed(3) + " 秒。" : "落后" + nm + " " + dt.toFixed(3) + " 秒。"); if (miss) why = (this.stops ? "两次用的是同一种干胎" : "没有进站") + "，加罚 30 秒，排在第 " + r.pos + " 名。"; else if (this.pen) why += "已包含碰撞罚时 " + this.pen + " 秒。"; if (this.S.end) why = this.S.end(this, why) || why; this.end(this.win_, why);
     }
-    coast(dt) { const P = this.P, i = G.autopilot(P, this.prof, this.lineArr, .72, { k: this.lineK, tc: this.aid === 0 }); this.t += dt; P.aero = G.damp(P.aero, 0, 5, dt); P.boost = 0; P.step(dt, i, Object.assign({}, this.env, { aid: 1 }), () => {}); let d = P.loc.s - this._ls; if (d < -this.T.len / 2) d += this.T.len; this.pAbs += d; this._ls = P.loc.s; this.pl.s = this.pAbs; this.pl.n = P.loc.n; this.pl.v = P.u; for (const c of this.cars) if (!c.out) { if (c.pit) this.rail(c, dt); else this.racer(c, dt); } }
+    coast(dt) { const P = this.P; this.t += dt; if (this.pl.pit) { if (this.pl.pit.st === 2) { P.u = 0; } else { this.railMe(dt, { thr: 0, brk: 0, steer: 0, ers: false }); } this.pl.s = this.pAbs; this.pl.n = P.loc.n; this.pl.v = P.u; } else { const i = G.autopilot(P, this.prof, this.lineArr, .72, { k: this.lineK, tc: this.aid === 0 }); P.aero = G.damp(P.aero, 0, 5, dt); P.boost = 0; P.step(dt, i, Object.assign({}, this.env, { aid: 1 }), () => {}); let d = P.loc.s - this._ls; if (d < -this.T.len / 2) d += this.T.len; this.pAbs += d; this._ls = P.loc.s; this.pl.s = this.pAbs; this.pl.n = P.loc.n; this.pl.v = P.u; } for (const c of this.cars) if (!c.out) { if (c.pit) this.rail(c, dt); else this.racer(c, dt); } }
     /* 碰撞沿用单圈的规则，跳过维修区里的车；多次重撞罚 5 秒，可以在进站时一起执行 */
     collide(dt) { if (this.pl.pit) return; const A = this.cars; this.cars = this.near_ || (this.near_ = []); this.cars.length = 0; const sv = []; for (const c of A) if (!c.pit && !c.out) { const d = this.rel(c); if (Math.abs(d) < 8) { sv.push(c, c.s); c.s = this.pAbs + d; this.cars.push(c); c._d = d; } } const n0 = this.heavy; super.collide(dt); for (let i = 0; i < sv.length; i += 2) { const c = sv[i], mv = c.s - (this.pAbs + c._d); c.s = sv[i + 1] + mv; } this.cars = A; if (this.heavy > n0 && ++this.penN >= 3) { this.penN = 0; this.pen += 5; this.emit("penalty"); this.say("pen" + this.t, "赛会", "维斯塔潘多次造成碰撞，罚 5 秒。" + (this.pit ? "进站时会一起执行。" : "")); } }
     flag() { if (!this.S.roll ? this.t < 4 : false) return "green"; if (this.t < 5 || this.pl.pit) return null; if (this.P.u < 6) return "yellow"; for (const c of this.cars) { if (c.pit || c.out) continue; const d = this.rel(c); if (d > 0 && d < 400 && c.v < 10) return "yellow"; } return null; }
@@ -191,7 +196,7 @@
   const SCRIPTS = {
     br26(r, dt) {
       const P = r.position, ANT = pick(r, "ANT"), HAD = pick(r, "HAD"), STR = pick(r, "STR"); STR.retire = 2.5; pick(r, "NOR").sharp = 0; if (r.t > 2) r.say("a", "车队", "全场都是半雨胎。前面乱，先别碰到人。"); if (P <= 12) r.say("b", "车队", "第 " + P + " 了，节奏很好，继续。"); if (P <= 7) r.say("c", "车队", "已经是第 " + P + "，前面几辆都追得上。");
-      if (!r.antSpin && ANT.s > r.T.len * 1.70) { r.antSpin = 1; const z = r.wrap(ANT.s % r.T.len); if (z > 0) r.antSpin = 0; if (z > 285 && z < 330) { r.antSpin = 1; ANT.slowT = 3.4; r.say("ant", "车队", "安东内利在 1 号弯打转了，诺里斯领跑。"); } }
+      if (!r.antSpin && !ANT.pit && ANT.s > r.T.len * 2) { const z = r.wrap(ANT.s % r.T.len); if (z > 285 && z < 330) { r.antSpin = 1; ANT.slowT = 3.4; r.say("ant", "车队", "安东内利在 1 号弯打转了，诺里斯领跑。"); } }
       const d = r.rel(HAD); HAD.yield = r.prog > 2.4 && !r.gave && !HAD.pit && d > 0 && d < 70 && r.ahead === HAD; if (HAD.yield) r.say("had", "车队", "哈贾尔会让你过去，从他旁边走。"); if (r.said.had && d < -8) r.gave = 1;
       if (r.pAbs > r.T.len * 4.2) r.say("rain", "车队", "雨要回来了，大概在最后两圈。准备半雨胎。"); if (r.pAbs > r.T.len * 4.62 && r.pAbs < r.T.len * 4.85 && COMP[r.pl.ty].slick) r.say("rain2", "车队", "这圈结束就进站，换半雨胎。"); if (P === 2) r.say("p2", "车队", "第 2！前面只剩诺里斯。"); if (P === 1) r.say("p1", "车队", "你在领跑！这比当年还好。");
     },

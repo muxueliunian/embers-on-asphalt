@@ -87,7 +87,12 @@ G.LEVELS = [
 /* 短赛：三条赛道，2026 赛车，12 辆车，必须进站一次。圈数、起步胎和天气在赛前选 */
 {
   const G12 = ["NOR", "ANT", "PIA", "RUS", "HAD", "LEC", "H26", "me", "LAW", "ALO", "GAS", "HU2"], V = { num: "3", gloss: .8, c1: 0x16295e, c2: 0xb8302a, helmet: 0xe08a3a }, how = "干地必须用到两种干胎。软胎快但磨得快，硬胎慢但耐用。快到维修区时按“进站”，再按换一种胎，之后自动开进去；换完胎看绿灯给油。";
-  const S = o => Object.assign({ short: true, year: 2026, driver: "维斯塔潘", spec: "v6_2026", mu: 1.74, halo: true, livery: V, line: "line", geo: "c26", glove: "ad21", wet: 0, ers: true, pit: true, how, goal: "第 8 位发车，冲进前三。中途必须进站一次。", sprint: { laps: 5, goal: 3, mustPit: true, ease: [.016, .007, 0], grid: G12 } }, o);
+  const story = [
+    "2026 赛季赛车，12 辆车同场竞速，第 8 位发车，冲进前三即算获胜。赛前可选 5 圈或 8 圈、干地或中途变天（亚斯码头为夜间干地），以及起步轮胎。",
+    "中途必须进站一次，干地比赛还要用到至少两种干胎，否则冲线后加罚 30 秒；用过雨胎就不受两种干胎的限制。软胎最快但磨得最快，中性胎均衡，硬胎最耐用；轮胎余量低于四分之一后抓地力会明显下降，半雨胎在干地上磨得很快。",
+    "静止发车需等五盏红灯全灭后再给油，踩早会打滑。进站前按“进站”键选择轮胎，到达入口后自动开进车位，换胎完成看绿灯给油出发。规定的直道上前后翼自动放平（直道模式）；每圈最后一个弯前离前车不到 1 秒，下一圈开放“超车模式”并补充额外电能。多次重撞罚 5 秒，进站时一起执行。"
+  ], note = "对手会互相超车，并按轮胎磨损与天气变化自行进站。标准和新手档里，差距过大时对手节奏会适度收敛。";
+  const S = o => Object.assign({ short: true, year: 2026, driver: "维斯塔潘", spec: "v6_2026", mu: 1.74, halo: true, livery: V, line: "line", geo: "c26", glove: "ad21", wet: 0, ers: true, pit: true, how, goal: "第 8 位发车，冲进前三。中途必须进站一次。", story, note, sprint: { laps: 5, goal: 3, mustPit: true, ease: [.016, .007, 0], grid: G12 } }, o);
   G.SHORTS = [
     S({ id: "sp_int", track: "interlagos", env: "sun26", place: "英特拉格斯", title: "英特拉格斯短赛", poster: "poster-sp_int.jpg", tint: "#4d7d6a", rainEnv: "mixed26", about: "4.3 公里，逆时针，起伏大。长长的上坡主直道是超车机会，内侧接 1 号弯。" }),
     S({ id: "sp_sil", track: "silverstone", env: "sun26s", place: "银石", title: "银石短赛", poster: "poster-sp_sil.jpg", tint: "#3f7fa6", rainEnv: "mixed26", about: "5.9 公里，高速弯多，最费轮胎。机库直道尽头的斯托弯是主要超车点。" }),

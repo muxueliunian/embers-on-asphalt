@@ -150,8 +150,9 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}` }); m.a
   };
   /* 把零散的立柱、围网钢索和发车格线按 160 米一块合并，外观不变，少很多次绘制。会动或会隐藏的维修区物件不参与 */
   G.World.prototype.bake = function () {
-    const C = new Map(), S = this.scene, c = new THREE.Vector3(); S.updateMatrixWorld(true);
+    const C = new Map(), S = this.scene, c = new THREE.Vector3(), drop = new Set(); S.updateMatrixWorld(true);
     S.traverse(o => { const g = o.geometry; if (!o.isMesh || o.isInstancedMesh || !(o.material === this.metal || o.material === this.cable || o.material === this.gridM) || !g.index || !g.attributes.uv || !g.attributes.normal || Object.keys(g.attributes).length !== 3) return; for (let q = o; q; q = q.parent) if (!q.visible || q === this.box || q === this.crewFar) return; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const k = o.material.uuid + (c.x / 160 | 0) + "," + (c.z / 160 | 0) + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "") + o.renderOrder; if (!C.has(k)) C.set(k, []); C.get(k).push(o); });
-    for (const L of C.values()) { if (L.length < 2) continue; const m = new THREE.Mesh(merge(L.map(o => o.geometry.clone().applyMatrix4(o.matrixWorld))), L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; for (const o of L) o.parent.remove(o); S.add(m); }
+    for (const L of C.values()) { if (L.length < 2) continue; const cl = L.map(o => o.geometry.clone().applyMatrix4(o.matrixWorld)), m = new THREE.Mesh(merge(cl), L[0].material); for (const g of cl) g.dispose(); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; for (const o of L) { drop.add(o.geometry); o.parent.remove(o); } S.add(m); }
+    if (drop.size) { const keep = new Set(); S.traverse(o => { if (o.geometry) keep.add(o.geometry); }); for (const g of drop) if (!keep.has(g)) g.dispose(); }
   };
 })();
