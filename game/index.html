@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>胎痕未冷</title>
-<meta name="claude:search" content="《胎痕未冷》（Embers on Asphalt），手机和电脑都能玩的横屏网页赛车游戏，第一人称车内视角，重现四个 F1 历史瞬间：2008 巴西最后一弯、2020 银石爆胎冲线、2016 巴西雨战追赶、2021 阿布扎比最后一圈。写实座舱、湿面罩雨滴、实时阴影、合成引擎声；手机触屏或陀螺仪操作，电脑键盘或手柄操作，电脑有高画质档。A first-person cockpit racing game of classic Formula 1 moments for phone and PC.">
+<meta name="description" content="《胎痕未冷》（Embers on Asphalt），手机和电脑都能玩的横屏网页赛车游戏，第一人称车内视角，重现四个 F1 历史瞬间：2008 巴西最后一弯、2020 银石爆胎冲线、2016 巴西雨战追赶、2021 阿布扎比最后一圈。写实座舱、湿面罩雨滴、实时阴影、合成引擎声；手机触屏或陀螺仪操作，电脑键盘或手柄操作，电脑有高画质档。A first-person cockpit racing game of classic Formula 1 moments for phone and PC.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1012">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;800&family=Saira+Condensed:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&text=%E8%83%8E%E7%97%95%E6%9C%AA%E5%86%B7&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -85,7 +86,9 @@
         <fieldset id="fSens"><legend>转向灵敏度</legend></fieldset>
         <fieldset id="fRum" hidden><legend>手柄震动</legend></fieldset>
         <fieldset id="fLine"><legend>参考线</legend></fieldset>
-        <fieldset id="fSnd"><legend>声音</legend></fieldset>
+        <fieldset id="fSnd"><legend>音效</legend></fieldset>
+        <fieldset id="fBgm"><legend>背景音乐</legend></fieldset>
+        <div class="bgmRow"><button id="bgmPick" type="button">选择本地音乐</button><button id="bgmClr" type="button" hidden>恢复默认</button><input id="bgmFile" type="file" accept="audio/*" hidden></div><p class="note" id="bgmNote"></p>
         <div class="row desk"><button id="sKeys" type="button">按键说明</button></div>
       </div>
       <div>

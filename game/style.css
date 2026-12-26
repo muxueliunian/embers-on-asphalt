@@ -76,8 +76,9 @@ legend { float: left; width: 5.6em; font-weight: 600; padding: 0; }
 #fFps legend { width: auto; margin-right: 10px; }
 fieldset button { flex: 1 1 auto; min-height: 42px; padding: 0 10px; }
 fieldset button[aria-checked=true] { background: var(--ink); color: var(--goInk); }
-#aidNote, #qNote, #gyN, #bSN { margin-top: 5px; }
-#gyN:empty, #bSN:empty { display: none; }
+#aidNote, #qNote, #gyN, #bSN, #bgmNote { margin-top: 5px; }
+#gyN:empty, #bSN:empty, #bgmNote:empty { display: none; }
+.bgmRow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
 #app.key .phone, #app:not(.key) .desk { display: none; }
 #pNote:empty, #kN:empty { display: none; }
 #pNote { margin-top: 6px; }
