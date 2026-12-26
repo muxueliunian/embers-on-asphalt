@@ -42,7 +42,12 @@
     dress(R, now) {
       R.cars.forEach((c, i) => { if (this.tyN[i] === c.ty) return; this.tyN[i] = c.ty; const y = tyOf(R, c); this.tyK[i] = y.kind; this.rivals[i].setTyre(y, this.tg[y.kind]); });
       const p = R.pl.pit, st = p && p.st === 2, t = st ? p.t : 0, a = st ? G.smooth(.34, .72, t) - G.smooth(p.dur - .95, p.dur - .50, t) : 0, want = st && t > .9 ? p.to : R.pl.ty; if (want !== this.tyMe) { this.tyMe = want; const y = TY[CK[want]]; this.cp.setTyre(y); this.self.setTyre(y, this.tg[y.kind]); this.dry0 = 0; }
-      this.wOff = now ? 0 : a; for (let i = 0; i < 2; i++) { const w = this.cp.wheels[i].w; w.position.x = (i ? 1 : -1) * a * .50; w.visible = !(st && t > .78 && t < p.dur - .95); }
+      if (this.w.pit) { this.w.pitTick(R, R.wrap(this.w.pit.box(3) - this.w.pit.z(R.pAbs))); this.held(st, t, p); } this.wOff = now ? 0 : a; for (let i = 0; i < 2; i++) { const w = this.cp.wheels[i].w; w.position.x = (i ? 1 : -1) * a * .50; w.visible = !(st && t > .78 && t < p.dur - .95); }
+    }
+    /* 技工抱着的轮胎：新胎装上前在外侧那位手里，旧胎卸下后换到另一位手里 */
+    held(st, t, p) {
+      const w = this.w, dm = this.dim; if (!w.box.visible) return; const H = this.hd2 = this.hd2 || (() => { const A = []; for (const s of [-1, 1]) for (const [z, f] of [[-1.72, 1], [dm.rz || 1.62, 0]]) for (const k of [0, 1]) { const m = new THREE.Mesh(f ? this.tg.slick.f : this.tg.slick.r, null); m.position.set(s * (dm.fx + dm.fw / 2 + .72), .92, z + (k ? .92 : -.92)); m.scale.setScalar(.985); m.scale.x *= -s; m.castShadow = true; const rm = new THREE.Mesh(f ? this.rg.f : this.rg.r, this.self.rim); m.add(rm); w.box.add(m); A.push({ m, f, k }); } return A; })(), R = this.race, nw = st ? p.to : R.req || R.pl.ty, old = this.heldT = !p ? R.pl.ty : st && t < .1 ? R.pl.ty : this.heldT || R.pl.ty;
+      for (const { m, f, k } of H) { const y = TY[CK[k ? old : nw]], T0 = this.hM = this.hM || {}, q = T0[(k ? old : nw)] || (T0[k ? old : nw] = G.tyreMat(this.X, Object.assign({ wet: 0, mask: .25, ao: 0, U: {}, r: dm.fr, size: dm.sr }, y))); m.material = q; m.geometry = (this.tg[y.kind] || this.tg.slick)[f ? "f" : "r"]; m.visible = k ? !!p && (st ? t > .82 : p.st === 3) : !p || p.st < 2 || st && t < p.dur - 1.0; }
     }
     /* 开场头两帧把别的花纹各画一次，让显卡先编译好 */
     warm(R) { if (!this.sp || Object.keys(this.tg).length < 2) return; if (this.fr === 1) this.cp.warmTyres(true); else if (this.fr === 3) this.cp.warmTyres(false); if (this.fr > 2) return; let b = 0, d = 1e9; R.cars.forEach((c, i) => { const q = Math.abs(R.rel(c)); if (q < d) { d = q; b = i; } }); const o = ["I", "W", "S"].filter(k => TY[CK[k]].kind !== tyOf(R, R.cars[b]).kind)[this.fr - 1]; if (o) { const y = TY[CK[o]]; this.rivals[b].setTyre(y, this.tg[y.kind]); this.tyN[b] = o; } }
@@ -132,7 +137,7 @@
       if (mc.parent !== this.carG) this.carG.add(mc); mc.position.copy(p); mc.up.set(0, 1, 0); this.mm.lookAt(p, n.copy(p).add(d), mc.up); mc.quaternion.setFromRotationMatrix(this.mm); mc.aspect = 3; mc.fov = 10.6; mc.near = .45; mc.updateProjectionMatrix(); mc.updateMatrixWorld(true); this.cp.mirU[s].uMV.value.makeRotationFromQuaternion(mc.quaternion).transpose().premultiply(mc.projectionMatrix);
       const t = this.mrt, w = t.width >> 1, h = t.height; t.viewport.set(s * w, 0, w, h); t.scissor.set(s * w, 0, w, h); t.scissorTest = true; r.setRenderTarget(t); r.clear(); r.render(this.w.scene, mc);
     }
-    dispose() { this.cp.dispose(); this.rivals.forEach(m => m.dispose()); this.w.dispose(); this.mrt.dispose(); this.pipe.dispose(); if (this.visor) this.visor.dispose(); for (const k in this.tg) { this.tg[k].f.dispose(); this.tg[k].r.dispose(); } for (const g of [this.rg.f, this.rg.r, ...this.cgeo]) g.dispose(); if (this.farG) this.farG.dispose(); this.self.dispose(); if (this.blobM) this.blobM.dispose(); }
+    dispose() { this.cp.dispose(); this.rivals.forEach(m => m.dispose()); this.w.dispose(); this.mrt.dispose(); this.pipe.dispose(); if (this.visor) this.visor.dispose(); for (const k in this.tg) { this.tg[k].f.dispose(); this.tg[k].r.dispose(); } for (const g of [this.rg.f, this.rg.r, ...this.cgeo]) g.dispose(); if (this.farG) this.farG.dispose(); if (this.hM) for (const k in this.hM) this.hM[k].dispose(); this.self.dispose(); if (this.blobM) this.blobM.dispose(); }
   }
   G.View = View;
 })();

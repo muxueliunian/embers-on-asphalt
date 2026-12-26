@@ -7,7 +7,7 @@ G.botInput=(r,skill,B)=>{const P=r.P,T=r.T;let bias=0,near=null,nd=1e9;for(const
  B.b=G.damp(B.b||0,bias,3,h);const g=G.tyreGrip(r.pl.ty,r.pl.life,r.wet*(r.wetUp?1:.86)),key=Math.round(g*50);B.pf=B.pf||{};if(!B.pf[key]){const p=G.profParams(r.sp,r.L.mu*.97*skill*skill*key/50);p.sm=r.sm;B.pf[key]=G.speedProfile(T,p,r.lineK)}
  const i=G.autopilot(P,B.pf[key],r.lineArr,1,{k:r.lineK,tc:r.aid===0,bias:B.b});i.ers=r.battery>.15&&T.at(T.corner,P.loc.s)<.2&&P.u>35&&(r.om||r.battery>.5);
  if(r.pl.pit)i.thr=r.pl.pit.go&&r.pl.pit.t-r.pl.pit.go>.22?1:0;if(r.t<.3&&r.launch<9)i.thr=0;
- const lap=Math.floor(r.pAbs/T.len);if(r.pit&&!r.pl.pit&&!r.req&&r.pAbs>0&&B.lap!==lap&&r.pit.z(r.pAbs)<-T.len*.12&&r.pit.z(r.pAbs)>-T.len*.3){B.lap=lap;const c={ty:r.pl.ty,life:r.pl.life,s:r.pAbs,used:r.pl.used,stops:r.stops,sharp:.3,plan:Math.round(r.laps*.5)},k=r.want(c);if(k){r.pickTyre(k)}}return i};
+ const lap=Math.floor(r.pAbs/T.len);if(r.pit&&!r.pl.pit&&!r.req&&r.pAbs>0&&B.lap!==lap&&r.pit.z(r.pAbs)<r.pit.in-15&&r.pit.z(r.pAbs)>r.pit.in-160){B.lap=lap;const c={ty:r.pl.ty,life:r.pl.life,s:r.pAbs,used:r.pl.used,stops:r.stops,sharp:.3,plan:Math.round(r.laps*.5)},k=r.want(c);if(k){r.pickTyre(k)}}return i};
 G.runSprint=(id,o)=>{o=o||{};const L=G.shortLevel(find(id),o),r=G.newRace(L,Object.assign({aid:1,seed:1},o)),B={},ev={},st=o.skill||.9;let bad=null,minGap=9;while(r.state==='run'&&r.t<1500){r.step(h,G.botInput(r,st,B));for(const e of r.ev)ev[e.type]=(ev[e.type]||0)+1;r.ev.length=0;o.each&&o.each(r);
  if(!bad){if(!isFinite(r.P.x)||!isFinite(r.pAbs))bad='玩家坐标坏了 t='+r.t;for(const c of r.cars)if(!isFinite(c.s)||!isFinite(c.n))bad=c.id+' 坐标坏了 t='+r.t}}return{r,ev,bad}};
 G.find=find;

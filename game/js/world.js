@@ -30,12 +30,12 @@ vec4 ssr(vec3 P,vec3 R,float rough,float nz){
   const VC = "#include <common>", BV = "#include <begin_vertex>", CF = "#include <color_fragment>", RF = "#include <roughnessmap_fragment>", NF = "#include <normal_fragment_maps>", AF = "#include <aomap_fragment>";
   class World {
     constructor(level, q, r, X) {
-      this.level = level; const T = this.T = G.getTrack(level.track), E = this.E = G.ENVS[level.env]; this.q = q; this.X = X; const sc = this.scene = new THREE.Scene(); this.rnd = G.rng(T.N * 13 + level.year); this.wet = level.wet;
+      this.level = level; const T = this.T = G.getTrack(level.track), E = this.E = G.ENVS[level.env]; this.q = q; this.X = X; const sc = this.scene = new THREE.Scene(); this.rnd = G.rng(T.N * 13 + level.year); this.wet = level.wet; this.pit = level.pit ? G.pitLane(level.track) : null;
       sc.fog = new THREE.FogExp2(0, E.fogD); sc.fog.color.setRGB(...E.fog); this.fogBase = E.fogD; G.FOG.uFogSun.value.set(...E.sun); G.FOG.uFogSunC.value.setRGB(...(E.fogSun || [0, 0, 0]));
       const sky = this.sky = G.makeSky(r, X.sky, { scale: E.scale, fog: E.fog, haze: E.haze, sun: E.sun, disc: E.disc, ground: E.ground, treeline: E.tl }); sc.add(sky.dome); this.dome = sky.dome; sc.environment = sky.env;
       const sun = this.sun = new THREE.DirectionalLight(0xffffff, 1), lit = E.sunC[0] > 0; sun.color.setRGB(...E.sunC); sun.castShadow = lit; const sm = Math.min(q.shadow, r.capabilities.maxTextureSize); sun.shadow.mapSize.set(sm, sm); const R = this.shR = q.hi ? 62 : 40, c = sun.shadow.camera; c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 5; c.far = 190; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = E.night ? 4 : 1.8; if (lit) sc.add(sun, sun.target); this.sunDir = new THREE.Vector3(...E.sun);
       this.U = { tMac: { value: X.macro }, uWet: { value: level.wet }, uTime: { value: 0 }, uRain: { value: E.rain }, tPrev: { value: null }, tPrevD: { value: null }, uPVP: { value: new THREE.Matrix4() }, uNF: { value: new THREE.Vector2(.06, 2700) }, uSSR: { value: 0 }, uNight: { value: E.night ? 1 : 0 } };
-      this.lamps = []; this.near = []; this.buildRoad(); this.buildGround(); this.buildKerbs(); this.buildWalls(); this.buildScenery(); this.buildStart();
+      this.lamps = []; this.near = []; this.buildRoad(); this.buildGround(); this.buildKerbs(); this.buildWalls(); this.buildScenery(); this.buildStart(); if (this.pit) this.buildPitLane();
     }
     std(o, fn, key) { return G.patch(new THREE.MeshStandardMaterial(o), s => { Object.assign(s.uniforms, this.U); fn && fn(s); }, key || "std"); }
     chunks(step, fn) { const N = this.T.N; for (let a = 0; a < N; a += step) fn(a, Math.min(N, a + step)); }

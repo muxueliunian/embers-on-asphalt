@@ -64,7 +64,7 @@ G.LEVELS = [
     story: ["排位赛后红牛更换了动力单元，维斯塔潘被罚到第 21 位发车。正赛开始时赛道是湿的，所有人都用半雨胎起步，第 18 位的博塔斯没能发车。", "他第 11 圈就升到第 5。赛道变干后，各车在第 15 到 19 圈换上软胎。安东内利在 1 号弯打转，把领先让给诺里斯。第 38 圈，红牛让队友哈贾尔放他过去，他升到第 2。", "离终点还有 9 圈时雨又下了起来，车手们换回半雨胎。诺里斯赢下比赛，维斯塔潘落后 14.602 秒，从第 21 追到第 2。哈贾尔第 3。"],
     note: "71 圈压缩成 6 圈，变干和下雨的时机按比例安排。各车的快慢按正赛结果设定，超车过程会随你的开法变化。",
     sprint: {
-      laps: 6, goal: 2, wearLaps: 4.6, wx: [[0, .78, .30], [.8, .66, .12], [1.5, .42, 0], [2.2, .16, 0], [2.8, .03, 0], [4.55, 0, 0], [4.85, .08, .35], [5.15, .34, .75], [5.6, .66, .9], [6.2, .78, .9]],
+      laps: 6, goal: 2, wearLaps: 4.6, ease: [.020, .012, 0], wx: [[0, .78, .30], [.8, .66, .12], [1.5, .42, 0], [2.2, .16, 0], [2.8, .03, 0], [4.55, 0, 0], [4.85, .08, .35], [5.15, .34, .75], [5.6, .66, .9], [6.2, .78, .9]],
       grid: ["NOR", "ANT", "LAW", "HU2", "HAD", "BEA", "RUS", "ALO", "ALB", "PIA", "CAM", "LIN", "S26", "LEC", "COL", "GAS", "STR", null, "BOR", "H26", "me", "P26"],
       pace: { NOR: -.030, ANT: -.006, HAD: .000, RUS: .004, PIA: .012, LEC: .016, LAW: .018, H26: .022, HU2: .030, LIN: .034, ALO: .040, COL: .045, GAS: .048, ALB: .052, BOR: .056, BEA: .058, STR: .060, P26: .070, S26: .064, CAM: .068 }, script: "br26"
     }
@@ -87,7 +87,7 @@ G.LEVELS = [
 /* 短赛：三条赛道，2026 赛车，12 辆车，必须进站一次。圈数、起步胎和天气在赛前选 */
 {
   const G12 = ["NOR", "ANT", "PIA", "RUS", "HAD", "LEC", "H26", "me", "LAW", "ALO", "GAS", "HU2"], V = { num: "3", gloss: .8, c1: 0x16295e, c2: 0xb8302a, helmet: 0xe08a3a }, how = "干地必须用到两种干胎。软胎快但磨得快，硬胎慢但耐用。快到维修区时按“进站”，再按换一种胎，之后自动开进去；换完胎看绿灯给油。";
-  const S = o => Object.assign({ short: true, year: 2026, driver: "维斯塔潘", spec: "v6_2026", mu: 1.74, halo: true, livery: V, line: "line", geo: "c26", glove: "ad21", wet: 0, ers: true, pit: true, how, goal: "第 8 位发车，冲进前三。中途必须进站一次。", sprint: { laps: 5, goal: 3, mustPit: true, grid: G12 } }, o);
+  const S = o => Object.assign({ short: true, year: 2026, driver: "维斯塔潘", spec: "v6_2026", mu: 1.74, halo: true, livery: V, line: "line", geo: "c26", glove: "ad21", wet: 0, ers: true, pit: true, how, goal: "第 8 位发车，冲进前三。中途必须进站一次。", sprint: { laps: 5, goal: 3, mustPit: true, ease: [.016, .007, 0], grid: G12 } }, o);
   G.SHORTS = [
     S({ id: "sp_int", track: "interlagos", env: "sun26", place: "英特拉格斯", title: "英特拉格斯短赛", poster: "poster-sp_int.jpg", tint: "#4d7d6a", rainEnv: "mixed26", about: "4.3 公里，逆时针，起伏大。长长的上坡主直道是超车机会，内侧接 1 号弯。" }),
     S({ id: "sp_sil", track: "silverstone", env: "sun26s", place: "银石", title: "银石短赛", poster: "poster-sp_sil.jpg", tint: "#3f7fa6", rainEnv: "mixed26", about: "5.9 公里，高速弯多，最费轮胎。机库直道尽头的斯托弯是主要超车点。" }),

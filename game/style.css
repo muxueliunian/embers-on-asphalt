@@ -41,7 +41,12 @@ h1 small { position: relative; margin-left: .9em; font: 600 clamp(13px, 3.4cqh, 
 #info h2 { font-size: clamp(28px, 8.6cqh, 64px); margin: 2px 0 6px; }
 #info .goal { font-size: clamp(15px, 4.2cqh, 21px); font-weight: 500; line-height: 1.45; max-width: 27em; }
 #info .best { color: var(--dim); font-size: 14px; margin: 6px 0 12px; }
-#thumbs { position: absolute; right: calc(var(--r) + 18px); bottom: calc(var(--b) + 18px); display: flex; gap: 8px; }
+#pick { position: absolute; right: calc(var(--r) + 18px); bottom: calc(var(--b) + 18px); display: grid; justify-items: end; gap: 10px; }
+#tabs { display: flex; gap: 0; border: 1px solid rgba(255, 255, 255, .28); border-radius: 4px; overflow: hidden; background: rgba(10, 13, 15, .55); }
+#tabs button { border: 0; border-radius: 0; background: none; min-height: 40px; padding: 0 18px; font-weight: 700; color: var(--dim); }
+#tabs button[aria-pressed=true] { background: var(--ink); color: var(--goInk); }
+#thumbs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(3 * clamp(76px, 10.5cqw, 176px) + 16px); }
+#thumbs button[hidden] { display: none; }
 #thumbs button { position: relative; width: clamp(76px, 10.5cqw, 176px); aspect-ratio: 16 / 10; min-height: 0; padding: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .28); background: #15191c; }
 #thumbs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; }
 #thumbs span { position: absolute; left: 7px; bottom: 5px; font: 700 clamp(17px, 5cqh, 28px)/1 var(--body); text-shadow: 0 1px 6px #000; }
@@ -67,6 +72,11 @@ h1 small { position: relative; margin-left: .9em; font: 600 clamp(13px, 3.4cqh, 
 .load i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .2s; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 16px; margin: 0; }
 dt { font-size: 15px; color: var(--dim); } dd { margin: 0; font: 600 17px/1.4 var(--body); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#bShort { margin-top: 6px; }
+#bShort[hidden], #rTab[hidden] { display: none; }
+#rTab { width: 100%; margin-top: 12px; border-collapse: collapse; font: 600 16px/1.35 var(--body); font-variant-numeric: tabular-nums; }
+#rTab td { padding: 2px 6px; text-align: right; } #rTab td:nth-child(2) { text-align: left; width: 60%; } #rTab td:last-child { color: var(--dim); }
+#rTab tr.me { background: rgba(255, 255, 255, .15); color: #ffe04a; } #rTab tr.gap td { border-top: 1px dashed var(--line); }
 #rEasy { width: 100%; margin-top: 10px; }
 .shead { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: calc(-1 * (var(--t) + 12px)); background: var(--panel); z-index: 1; padding: 4px 0; }
 .shead h2 { margin: 0; }

@@ -26,7 +26,7 @@
       const kk = [.92, .85, .80][this.aid], prof = (mu, K) => { const p = G.profParams(sp, mu); p.sm = sm; return G.speedProfile(T, p, K || T.lineK); };
       this.prof = prof(L.mu * .97 * (this.aid === 2 ? 1.02 : 1), this.lineK); this.aiProf = prof(L.mu * .97 * kk * kk); this.ref = this.aiProf; this.wetProf = prof(L.mu * .97 * kk * kk * .80); this.lapRef = this.ref.lap;
       // 差距太大时拉近一点：落在后面的对手跑得快些，遥遥领先的慢些；硬核档几乎不拉
-      this.band = [[.018, .008], [.055, .042], [.055, .045]][this.aid];
+      this.band = [[.018, .008], [.075, .045], [.075, .050]][this.aid];
       this.env.tarmac = L.track !== "interlagos";
       // 天气：按领先者跑过的圈数插值 [圈, 路面湿度, 雨量]
       this.wxK = S.wx ? S.wx : o.sky === "rain" ? this.makeSky(rn) : [[0, 0, 0]]; this.prog = 0; this.weather(0, true);
@@ -34,7 +34,7 @@
       const wet = this.wet > .25, grid = S.grid, me = this.gridMe = grid.indexOf("me"), roll = S.roll, rainy = this.wxK.length > 1; let k = 0; this.pl = { id: "VER", me: true, s: 0, n: 0, v: 0, pit: null, f: 1, bestLap: null, ty: "S", life: 1, stops: 0, used: {}, team: 3 };
       grid.forEach((id, i) => {
         if (!id) return; const s = roll ? roll.at + (roll.gap[i] || 0) : -11.5 - i * 8, side = roll ? 0 : (i & 1 ? 1 : -1) * 3.1; if (id === "me") { this.start = s; this.startU = roll ? roll.u : .3; this.gridN = side; return; }
-        const base = S.pace && S.pace[id] != null ? S.pace[id] : .002 + .0042 * k, c = this.addCar(id, s, 1, { n: side, team: TEAM[id] || 0, pace: base + (rn() - .5) * (this.hist ? .002 : .006), off: (rn() - .5) * .7, side: 0, sideT: 0, om: false, bat: .7, life: 1, stops: 0, used: {}, lap: 0, lapT: 0, best: null, fin: null, hold: .12 + rn() * .22, sharp: rn(), pit: null, out: false }); k++;
+        const base = (S.pace && S.pace[id] != null ? S.pace[id] : .002 + .0042 * k) + (S.ease ? S.ease[this.aid] : 0), c = this.addCar(id, s, 1, { n: side, team: TEAM[id] || 0, pace: base + (rn() - .5) * (this.hist ? .002 : .006), off: (rn() - .5) * .7, side: 0, sideT: 0, om: false, bat: .7, life: 1, stops: 0, used: {}, lap: 0, lapT: 0, best: null, fin: null, hold: .12 + rn() * .22, sharp: rn(), pit: null, out: false }); k++;
         if (!roll) { c.n = side; c.v = 0; } else c.v = roll.u; c.f = 1 / (1 + c.pace);
         c.ty = wet ? "I" : S.ty ? S.ty[id] || S.ty.all : DRY[Math.min(2, rn() * (this.laps > 6 ? 2.6 : 2.2) | 0)]; if (S.life) c.life = S.life[id] || S.life.all; c.used[c.ty] = 1;
         c.plan = this.mustPit ? (c.ty === "S" ? .42 : c.ty === "M" ? .55 : .66) * this.laps + (rn() - .5) * 1.2 | 0 : 99; c.plan = G.clamp(c.plan, 1, this.laps - 1); if (rainy && this.wet < .2) c.plan = Math.max(c.plan, this.laps - 1);
@@ -96,7 +96,7 @@
     enter(e, z) { const q = this.pit; e.pit = { st: 0, z0: z, dn: e.n - q.n(z), box: q.box(e.team), t: 0, dur: 2.15 + this.rn() * .75 + (e.me ? 0 : (this.rn() < .08 ? 1.6 : 0)) }; if (e.me) { this.lastPit = Math.floor((this.pAbs + 600) / this.T.len); e.pit.dn = this.P.loc.n - q.n(z); e.pit.dur += this.pen; this.emit("pitin"); } }
     pathN(e, z) { const q = this.pit, p = e.pit, b = p.box, s = p.st < 2 ? ease(b - 24, b - 5, z) : p.st === 2 ? 1 : ease(b + 24, b + 5, z); return q.n(z) + p.dn * ease(p.z0 + 60, p.z0, z) + (q.nb - q.nf) * s; }
     railV(e, dt) {
-      const q = this.pit, p = e.pit, T = this.T, z = q.z(e.s), v = e.v; let vt = z < q.a ? Math.min(96, Math.sqrt(q.lim * q.lim + 2 * 27 * (q.a - z))) : z < q.b ? q.lim : 96, up = 8.5, dn = z < q.a ? 36 : 10;
+      const q = this.pit, p = e.pit, T = this.T, z = q.z(e.s), v = e.v; let vt = z < q.a ? Math.min(96, Math.sqrt(q.lim * q.lim + 2 * 25 * Math.max(0, q.a - 5 - z))) : z < q.b ? q.lim : 96, up = 8.5, dn = z < q.a ? 36 : 10;
       if (p.st < 2) vt = Math.min(vt, Math.sqrt(2 * 7 * Math.max(0, p.box - z)) + .15); if (p.st === 2) vt = 0;
       if (z > q.b - 30) { for (let d = 0; d < 70; d += 10) { const k = Math.abs(T.at(T.k, z + d)), r = 1 / Math.max(k, 1e-4) + q.n(z + d); vt = Math.min(vt, Math.sqrt(13.5 * r * (.75 + .25 * (1 - Math.min(1, this.wet))) + 2 * 9 * d)); } if (z > q.b) up = Math.min(11, this.sp.power * .9 / Math.max(v, 10)); }
       for (const o of this.all) if (o !== e && o.pit && !o.out && o.pit.st !== 2) { const d = this.wrap(o.s - e.s); if (d > 0 && d < 16 && Math.abs(o.n - e.n) < 2.4) vt = Math.min(vt, Math.max(0, o.v + (d - 7.5) * 1.2)); }
@@ -151,7 +151,7 @@
     /* 对手的进站判断：计划圈数、磨损、天气。每个人对天气的反应快慢不同 */
     want(c) {
       const lap = Math.floor(c.s / this.T.len) + 1, left = this.laps - lap; if (c.retire && this.prog > c.retire) return c.ty; if (left < 0) return null; const w = this.wet, best = this.bestTyre(c.used, left), nowG = G.tyreGrip(c.ty, c.life, w), bg = G.tyreGrip(best, 1, w), slick = COMP[c.ty].slick, sB = COMP[best].slick;
-      if (!!slick !== !!sB) return bg - nowG > .015 + .07 * c.sharp && (left > 0 || bg - nowG > .20) ? best : null;
+      if (!!slick !== !!sB) return left > 0 && bg - nowG > .015 + .07 * c.sharp ? best : null;
       if (left <= 0 && !(this.mustPit && !c.stops)) return null; if (this.mustPit && !c.stops && (lap >= c.plan || left <= 0)) return best; return c.life < .10 && left > 0 ? best : null;
     }
     /* 每圈的结算：圈速、超车模式检测、冲线 */
@@ -190,16 +190,16 @@
   const pick = (r, id) => r.cars.find(c => c.id === id);
   const SCRIPTS = {
     br26(r, dt) {
-      const P = r.position, ANT = pick(r, "ANT"), HAD = pick(r, "HAD"), STR = pick(r, "STR"); STR.retire = 2.5; if (r.t > 2) r.say("a", "车队", "全场都是半雨胎。前面乱，先别碰到人。"); if (P <= 12) r.say("b", "车队", "第 " + P + " 了，节奏很好，继续。"); if (P <= 7) r.say("c", "车队", "已经是第 " + P + "，前面几辆都追得上。");
+      const P = r.position, ANT = pick(r, "ANT"), HAD = pick(r, "HAD"), STR = pick(r, "STR"); STR.retire = 2.5; pick(r, "NOR").sharp = 0; if (r.t > 2) r.say("a", "车队", "全场都是半雨胎。前面乱，先别碰到人。"); if (P <= 12) r.say("b", "车队", "第 " + P + " 了，节奏很好，继续。"); if (P <= 7) r.say("c", "车队", "已经是第 " + P + "，前面几辆都追得上。");
       if (!r.antSpin && ANT.s > r.T.len * 1.70) { r.antSpin = 1; const z = r.wrap(ANT.s % r.T.len); if (z > 0) r.antSpin = 0; if (z > 285 && z < 330) { r.antSpin = 1; ANT.slowT = 3.4; r.say("ant", "车队", "安东内利在 1 号弯打转了，诺里斯领跑。"); } }
       const d = r.rel(HAD); HAD.yield = r.prog > 2.4 && !r.gave && !HAD.pit && d > 0 && d < 70 && r.ahead === HAD; if (HAD.yield) r.say("had", "车队", "哈贾尔会让你过去，从他旁边走。"); if (r.said.had && d < -8) r.gave = 1;
-      if (r.pAbs > r.T.len * 4.2) r.say("rain", "车队", "雨要回来了，大概在最后两圈。准备半雨胎。"); if (P === 2) r.say("p2", "车队", "第 2！前面只剩诺里斯。"); if (P === 1) r.say("p1", "车队", "你在领跑！这比当年还好。");
+      if (r.pAbs > r.T.len * 4.2) r.say("rain", "车队", "雨要回来了，大概在最后两圈。准备半雨胎。"); if (r.pAbs > r.T.len * 4.62 && r.pAbs < r.T.len * 4.85 && COMP[r.pl.ty].slick) r.say("rain2", "车队", "这圈结束就进站，换半雨胎。"); if (P === 2) r.say("p2", "车队", "第 2！前面只剩诺里斯。"); if (P === 1) r.say("p1", "车队", "你在领跑！这比当年还好。");
     },
     ad26(r, dt) {
       const N = pick(r, "NOR"), A = pick(r, "PIA"); if (r.t > .8) r.say("a", "车队", "软胎对中性胎。诺里斯在前面，皮亚斯特里再前面一点。"); if (r.om) r.say("om", "车队", "超车模式可以用了，直道按住电能。"); if (N.s < r.pAbs && r.t > 3) r.say("b", "车队", "过了诺里斯。现在去追皮亚斯特里。");
       if (N.s < r.pAbs && A.s < r.pAbs && r.t > 3) r.say("c", "车队", "你领先了！后面的人也有超车模式，守住 5 号弯和 9 号弯。"); const g = r.timeAt(A.s) - r.timeAt(r.pAbs); if (g > 0 && g < 1 && N.s < r.pAbs) r.say("d", "车队", "离皮亚斯特里不到 1 秒。");
       // 领先的人跑得太远就收一点，被超后会反击
-      for (const c of [A, N]) { const q = r.rel(c); c.push = c.s > r.pAbs ? -.030 * G.smooth(90, 330, q) : q > -40 ? .012 : 0; }
+      for (const c of [A, N]) { const q = r.rel(c); c.push = c.s > r.pAbs ? -.030 * G.smooth(90, 330, q) : .012 + .042 * G.smooth(-20, -200, q); }
     }
   };
   /* 车队的停车位编号，同队两辆车共用一个 */

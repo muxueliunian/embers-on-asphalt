@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>胎痕未冷</title>
-<meta name="description" content="《胎痕未冷》（Embers on Asphalt），手机和电脑都能玩的横屏网页赛车游戏，第一人称车内视角，重现四个 F1 历史瞬间：2008 巴西最后一弯、2020 银石爆胎冲线、2016 巴西雨战追赶、2021 阿布扎比最后一圈。写实座舱、湿面罩雨滴、实时阴影、合成引擎声；手机触屏或陀螺仪操作，电脑键盘或手柄操作，电脑有高画质档。A first-person cockpit racing game of classic Formula 1 moments for phone and PC.">
+<meta name="description" content="《胎痕未冷》（Embers on Asphalt），手机和电脑都能玩的横屏网页赛车游戏，第一人称车内视角，重现六个 F1 历史瞬间：2008 巴西最后一弯、2020 银石爆胎冲线、2016 巴西雨战追赶、2021 阿布扎比最后一圈、2026 圣保罗从最后一排追起、2026 阿布扎比收官战。还有 5 到 8 圈、要进站换胎的短赛模式。写实座舱、湿面罩雨滴、实时阴影、合成引擎声；手机触屏或陀螺仪操作，电脑键盘或手柄操作，电脑有高画质档。A first-person cockpit racing game of classic Formula 1 moments for phone and PC.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1012">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -24,7 +24,7 @@
     <div class="tools"><button id="btnFull" type="button">全屏</button><button id="btnSet" type="button">设置</button></div>
   </header>
   <div id="info" aria-live="polite"></div>
-  <nav id="thumbs" aria-label="选择关卡"></nav>
+  <div id="pick"><div id="tabs" role="group" aria-label="玩法"><button type="button" data-t="0">历史时刻</button><button type="button" data-t="1">短赛</button></div><nav id="thumbs" aria-label="选择关卡"></nav></div>
 </main>
 
 <section id="brief" class="sheet" hidden>
@@ -38,6 +38,7 @@
       <p id="bH"></p>
       <p class="ctl" id="bC"></p>
       <fieldset id="bSteer" class="phone"><legend>转向方式</legend></fieldset><p class="note phone" id="bSN" aria-live="polite"></p>
+      <div id="bShort" hidden><fieldset id="fLaps"><legend>圈数</legend></fieldset><fieldset id="fSky"><legend>天气</legend></fieldset><fieldset id="fTy"><legend>起步胎</legend></fieldset><p class="note" id="bSh"></p></div>
       <div class="load"><i id="bar"></i></div>
       <div class="row"><button class="go" id="bGo" type="button" disabled>正在准备</button><button id="bBack" type="button">返回</button></div>
     </div>
@@ -67,7 +68,7 @@
 
 <section id="result" class="sheet" hidden>
   <div class="card two">
-    <div><p class="k" id="rK"></p><h2 id="rT"></h2><p class="goal" id="rR"></p><p id="rH"></p></div>
+    <div><p class="k" id="rK"></p><h2 id="rT"></h2><p class="goal" id="rR"></p><p id="rH"></p><table id="rTab" hidden aria-label="名次表"></table></div>
     <div><dl id="rS"></dl>
       <div class="row"><button class="go" id="rA" type="button"></button><button id="rB" type="button"></button><button id="rM" type="button">选关</button></div>
       <button id="rEasy" type="button" hidden>换成“新手”辅助再试一次</button></div>
@@ -114,13 +115,16 @@
 <script src="js/trackdata.js"></script>
 <script src="js/tracks.js"></script>
 <script src="js/physics.js"></script>
+<script src="js/pits.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/race.js"></script>
+<script src="js/sprint.js"></script>
 <script src="js/gfx.js"></script>
 <script src="js/tyre.js"></script>
 <script src="js/cockpit.js"></script>
 <script src="js/world.js"></script>
 <script src="js/scenery.js"></script>
+<script src="js/pitlane.js"></script>
 <script src="js/car.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/view.js"></script>

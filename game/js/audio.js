@@ -76,6 +76,8 @@
     }
   };
 
+  /* 2026 年：取消了热能回收电机，动能电机功率约为原来的三倍，电机声更明显 */
+  PROFILES.v6_2026 = Object.assign({}, PROFILES.v6_2021, { id: "v6_2026", mguGain: PROFILES.v6_2021.mguGain * 1.5, turbGain: PROFILES.v6_2021.turbGain * 0.8 });
   const profileFor = race => {
     if (!race || !race.L) return PROFILES.v6_2020;
     const id = race.L.id;
@@ -83,6 +85,7 @@
     if (id === "br16") return PROFILES.v6_2016;
     if (id === "ad21") return PROFILES.v6_2021;
     if (id === "gb20") return PROFILES.v6_2020;
+    if (race.L.spec === "v6_2026") return PROFILES.v6_2026;
     return race.sp && race.sp.cyl === 8 ? PROFILES.v8_2008 : PROFILES.v6_2020;
   };
 
@@ -1138,7 +1141,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       /* 倒计时阶段保持滚跑跟油负载（带细微油门呼吸），不再发呆断油 */
       const thrRaw = counting ? (0.42 + 0.06 * Math.sin(t * 7.5)) : P.thr;
       const th = G.clamp(thrRaw * cut, 0, 1);
-      const wet = R.L.wet;
+      const dyn = !!R.L.sprint, wet = dyn ? R.wet > 0.25 : R.L.wet;
 
       /* 推送物理参数至 AudioWorklet 线程 */
       if (this.worklet) {
@@ -1226,9 +1229,10 @@ registerProcessor("f1-engine-proc", F1EngineProc);
 
       /* 雨战雨点 + 轮胎排水/前车水雾声 */
       if (this.rainN) {
-        set(this.rainN.g.gain, 0.042 + 0.068 * R.rainLevel + (P.tow || 0) * 0.035);
+        const wk = dyn ? Math.min(1, R.wet * 1.5) : 1;
+        set(this.rainN.g.gain, dyn ? 0.10 * Math.min(1, R.rainLevel * 1.3) + (P.tow || 0) * 0.035 * wk : 0.042 + 0.068 * R.rainLevel + (P.tow || 0) * 0.035);
         const splashBoost = 1 + (P.tow || 0) * 0.85;
-        set(this.splash.g.gain, 0.18 * Math.pow(Math.min(1.2, P.u / 58), 1.25) * (0.55 + 0.45 * R.rainLevel) * splashBoost);
+        set(this.splash.g.gain, 0.18 * Math.pow(Math.min(1.2, P.u / 58), 1.25) * (0.55 + 0.45 * R.rainLevel) * splashBoost * wk);
         setF(this.splash.bq.frequency, 720 + P.u * 14, 0.05);
       }
 
@@ -1259,7 +1263,8 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       /* 最多 3 辆最近对手的平滑 3D 多普勒引擎声 */
       const near = [];
       for (const o of R.cars) {
-        const d = Math.abs(o.s - R.pAbs);
+        if (o.out) continue;
+        const d = Math.abs(R.rel(o));
         if (d < 170) near.push([d, o]);
       }
       near.sort((a, b) => a[0] - b[0]);
@@ -1283,7 +1288,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           continue;
         }
         const [nd, o] = slot._cur;
-        const ds = o.s - R.pAbs;
+        const ds = R.rel(o);
         const rv = ds > 0 ? (o.v - P.u) : (P.u - o.v);
         const dop = G.clamp(343 / Math.max(120, 343 + rv), 0.72, 1.38);
         let gi = 0;
@@ -1465,6 +1470,27 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           if (Math.random() < (this.prof && this.prof.id === "v6_2021" ? 0.78 : 0.45)) {
             this.burstAt(540, 1.2, 0.22, 0.065, "bandpass", 0.055 + Math.random() * 0.065);
           }
+          break;
+        case "gun":
+          /* 风炮：一阵急促的气动冲击声，四个车轮前后略错开 */
+          for (let i = 0; i < 9; i++) this.burstAt(1500 + (i % 3) * 260, 2.6, 0.34, 0.035, "bandpass", i * 0.034, this.bus, i & 1 ? 0.5 : -0.5);
+          this.burstAt(3600, 1.4, 0.13, 0.34, "bandpass", 0, this.bus, -0.45);
+          this.burstAt(3300, 1.4, 0.13, 0.34, "bandpass", 0.05, this.bus, 0.45);
+          break;
+        case "box":
+          this.thump(92, 46, 0.16, 0.30);
+          this.burst(900, 1.0, 0.12, 0.10);
+          break;
+        case "green":
+          this.thump(118, 40, 0.18, 0.42);
+          this.tone(1180, 0.16, 0.09, 0, "triangle");
+          break;
+        case "pitreq":
+          this.tone(v ? 990 : 620, 0.07, 0.07, 0, "sine");
+          break;
+        case "om":
+          this.tone(740, 0.07, 0.06, 0, "sine");
+          this.tone(1110, 0.10, 0.07, 0.08, "sine");
           break;
         case "tear":
           this.tearOff();
