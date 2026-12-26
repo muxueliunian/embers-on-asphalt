@@ -41,6 +41,28 @@ def wear(P, F, N):
     k = np.round(P * 20000).astype(np.int64); _, ix, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); m = len(ix); W = P[ix]; NN = np.zeros((m, 3)); np.add.at(NN, inv, N); NN = M.unit_rows(NN); f = inv[F]; s = np.zeros(m); c = np.zeros(m); L = np.zeros(m)
     for i, j in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)): e = W[f[:, j]] - W[f[:, i]]; l = np.linalg.norm(e, axis=1) + 1e-9; np.add.at(s, f[:, i], -(e * NN[f[:, i]]).sum(1) / l); np.add.at(c, f[:, i], 1); np.maximum.at(L, f[:, i], l)
     s /= np.maximum(c, 1); return (np.clip((s - .10) / .45, 0, 1) * np.clip(1.5 - L / .024, 0, 1))[inv]
+def fill(q, most=12):
+    """补上手套和袖子网格里的小洞（减面和可见性剔除留下的），大转角时才不会露出缝。大开口（袖口、背面）不动"""
+    n = q['n']; P = b64(q['p'], np.uint16).reshape(n, 3); F = b64(q['i'], np.uint32 if q.get('w32') else np.uint16).reshape(-1, 3).astype(int); m = b64(q['mt'], np.uint8).reshape(n, 4)[:, 0]; _, inv = np.unique(P, axis=0, return_inverse=True); inv = inv.ravel(); add = []
+    for k in np.unique(m):
+        T = F[m[F[:, 0]] == k]; E = {}
+        for t in T:
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                if inv[t[a]] != inv[t[b]]: E[(inv[t[a]], inv[t[b]])] = t[a]
+        nx = {}
+        for (a, b), v in E.items():
+            if (b, a) not in E: nx.setdefault(a, []).append((b, v))
+        while nx:
+            s0 = next(iter(nx)); c = s0; L = []
+            while c in nx:
+                b, v = nx[c].pop(); L.append(v); nx = {i: j for i, j in nx.items() if j} if not nx[c] else nx; c = b
+                if c == s0: break
+            if c == s0 and 3 <= len(L) <= most: add += [(L[0], L[i + 1], L[i]) for i in range(1, len(L) - 1)]
+    if add: F = np.concatenate([F, np.array(add)]); q['t'] = len(F); q['i'] = enc(F.astype(np.uint32 if q.get('w32') else np.uint16))
+    return len(add)
+def hand(names, h, hn):
+    """手机档的手和袖子直接用电脑档的网格：原来的减面让袖子留下长条小洞，手套的三角形还跨过贴图接缝，近看是一道道黑线。每只手多约 3700 个三角形"""
+    h = dict(h); m = b64(h['mt'], np.uint8).reshape(-1, 4).copy(); m[:, 0] = np.array([names.index(n) if n in names else 0 for n in hn])[m[:, 0]]; h['mt'] = enc(m); return h
 def build(id, tag, R):
     era = YEAR[id]; fn = os.path.join(GEO, f'cp_{id}_{tag}.json'); J = json.load(open(fn)); M.Q = 1. if tag == 'hi' else .55; G = J['g']; mats = J['mats']; names = [m['n'] for m in mats]; E0 = np.array(J['eye'], float)
     def mid(n):
@@ -101,6 +123,8 @@ def build(id, tag, R):
         new = np.concatenate([tris(SB), mir(tris(SB)), cT, mT]); near = np.zeros(len(tub['P']), bool); R.scene(new); a = R.ao(tub['P'], M.unit_rows(N), 256, .35, 1.); near = a < .995; tub['nm'][:, 3] = np.round(tub['nm'][:, 3] * np.sqrt(np.clip(a, .05, 1)))
     G['tub'] = pack(tub)
     for g in ('wheel', 'padL', 'padR'): d = dec(G[g]); d['mt'][:, 3] = np.round(wear(d['P'], d['F'], d['nm'][:, :3] / 127.) * 255); G[g]['mt'] = enc(d['mt'].astype(np.uint8))
+    fill(G['hand'])
+    if tag == 'lo': H = json.load(open(os.path.join(GEO, f'cp_{id}_hi.json'))); G['hand'] = hand(names, H['g']['hand'], [m['n'] for m in H['mats']])
     J['info']['tub']['susp'] = {k: (v.tolist() if hasattr(v, 'tolist') else v) for k, v in h.items()}; J['p2'] = 1
     json.dump(J, open(fn, 'w'), separators=(',', ':')); print(id, tag, {g: q['t'] for g, q in G.items()}, sum(q['t'] for q in G.values()), round(os.path.getsize(fn) / 1e6, 2), 'MB', flush=True)
 def check():

@@ -33,10 +33,17 @@ float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 `;
   /* 大气透视：按距离衰减，并朝太阳方向带一点散射色 */
-  const FC = THREE.ShaderChunk; G.FOG = { uFogSun: { value: new THREE.Vector3(0, 1, 0) }, uFogSunC: { value: new THREE.Color(0, 0, 0) } };
+  const FC = THREE.ShaderChunk; G.FOG = { uFogSun: { value: new THREE.Vector3(0, 1, 0) }, uFogSunC: { value: new THREE.Color(0, 0, 0) }, uWkN: { value: 0 }, uWkA: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uWkB: { value: Array.from({ length: 5 }, () => new THREE.Vector4(1, 0, 1, 1)) }, uWkR: { value: new THREE.Vector4() }, uWkC: { value: new THREE.Color(0, 0, 0) } };
+  /* 车后的水雾是有位置和形状的：每辆车后面挂两团长条形的高斯密度，沿视线积分有解析解，不用步进。
+     A = 中心和密度，B = 朝向 (x,z)、纵向和横向的 1/尺度；R = 尾灯位置和强度，雾里的红光按视线到灯的距离散开 */
+  G.WAKE = `uniform int uWkN;uniform vec4 uWkA[5],uWkB[5],uWkR;uniform vec3 uWkC;
+float wkE(float x){return sign(x)*sqrt(1.-exp(-1.2732*x*x));}
+vec3 wake(vec3 c,vec3 r,float D){float od=0.;for(int i=0;i<5;i++){if(i>=uWkN)break;vec4 A=uWkA[i],B=uWkB[i];vec3 o=cameraPosition-A.xyz,k=vec3(B.z,B.w,B.w*1.55);vec3 q=vec3(o.x*B.x+o.z*B.y,o.z*B.x-o.x*B.y,o.y)*k,e=vec3(r.x*B.x+r.z*B.y,r.z*B.x-r.x*B.y,r.y)*k;float a=max(dot(e,e),1e-5),b=dot(q,e),s=sqrt(a),m=dot(q,q)-b*b/a;if(m<7.)od+=A.w*exp(-m)*.8862/s*(wkE(s*D+b/s)-wkE(b/s));}
+c=mix(uWkC,c,exp(-od));if(uWkR.w>0.){vec3 L=uWkR.xyz-cameraPosition;float t=dot(L,r),h=sqrt(max(dot(L,L)-t*t,0.)+.03);c+=vec3(1.,.055,.035)*uWkR.w*max(atan((D-t)/h)+atan(t/h),0.)/h*exp(-h*1.15);}return c;}
+`;
   FC.fog_pars_vertex = "#ifdef USE_FOG\nvarying vec3 vFogV;\n#endif";
   FC.fog_vertex = "#ifdef USE_FOG\nvFogV=(vec4(-mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif";
-  FC.fog_pars_fragment = "#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogV;uniform float fogDensity;uniform vec3 uFogSun,uFogSunC;\nvec3 fogApply(vec3 c){float d=length(vFogV);float f=1.-exp(-fogDensity*d);float s=pow(max(dot(-vFogV/max(d,.01),uFogSun),0.),6.);return mix(c,fogColor+uFogSunC*s,f);}\n#endif";
+  FC.fog_pars_fragment = "#ifdef USE_FOG\n" + G.WAKE + "uniform vec3 fogColor;varying vec3 vFogV;uniform float fogDensity;uniform vec3 uFogSun,uFogSunC;\nvec3 fogApply(vec3 c){float d=length(vFogV);float f=1.-exp(-fogDensity*d);float s=pow(max(dot(-vFogV/max(d,.01),uFogSun),0.),6.);c=mix(c,fogColor+uFogSunC*s,f);return uWkN>0?wake(c,-vFogV/max(d,.01),d):c;}\n#endif";
   FC.fog_fragment = "#ifdef USE_FOG\ngl_FragColor.rgb=fogApply(gl_FragColor.rgb);\n#endif";
   G.patch = (m, fn, key) => { m.onBeforeCompile = (s, r) => { Object.assign(s.uniforms, G.FOG); if (fn) fn(s, r); }; m.customProgramCacheKey = () => key || "p"; return m; };
 
@@ -82,9 +89,9 @@ vec3 scene(vec2 uv,float nz){vec4 a=mb(uv,nz);vec3 o=a.rgb;if(aoK>0.)o*=mix(1.,t
 void main(){vec2 uv=vUv;float nz=fract(52.9829189*fract(dot(gl_FragCoord.xy+tm*vec2(17.3,9.1),vec2(.06711056,.00583715))));vec3 o;vec2 q=uv-.5;float r2=dot(q*vec2(asp,1.),q*vec2(asp,1.));
 #ifdef VISOR
 vec4 W=texture2D(vz,uv);vec2 n=(W.xy-.5)*2.;float th=W.z,fm=W.w;float drop=sst(.02,.16,th);
-o=scene(uv+n*film*.012*(1.-drop),nz);
+o=scene(uv+n*film*.012*(1.-drop)*sst(.03,.12,length(n)),nz);
 if(drop>.003){float m=length(n);vec2 ru=clamp(uv-n*(.16+.30*th)*vec2(1.,asp*.62),vec2(.004),vec2(.996));vec3 rf=texture2D(vb,ru).rgb*.62+texture2D(vb,mix(uv,ru,.55)).rgb*.38;float e=sst(.62,1.02,m);rf*=mix(1.12,.20,e*e);float up=sst(.25,.95,n.y);rf+=fogc*(.42*pow(up,3.)*sst(.55,.95,m));vec2 hp=n-vec2(-.36,.52);rf+=(fogc*1.7+.10)*exp(-dot(hp,hp)*34.);o=mix(o,rf,drop);}
-vec3 blur=texture2D(vb,uv+n*.01).rgb;float fogA=clamp(fm*.34+wash*.16,0.,.5);o=mix(o,mix(blur,fogc*.92,.35+.35*wash),fogA*(1.-drop*.35));
+vec3 blur=texture2D(vb,uv+n*.01).rgb;float fogA=clamp(fm*.34+wash*.10,0.,.5);o=mix(o,mix(blur,fogc*.92,.35+.35*wash),fogA*(1.-drop*.35));
 #else
 o=scene(uv,nz);
 #endif
@@ -114,9 +121,9 @@ o.r+=texture2D(t,vUv+k).r-m.r;o.b+=texture2D(t,vUv-k).b-m.b;float g=h12(gl_FragC
 
   /* 天空与环境光：同一张天空图，既是背景也是反射源 */
   G.makeSky = (r, tex, S) => {
-    const U = { t: { value: tex }, sc: { value: S.scale }, fc: { value: new THREE.Color(...S.fog) }, fk: { value: S.haze }, sd: { value: new THREE.Vector3(...S.sun) }, sc2: { value: new THREE.Color(...(S.disc || [0, 0, 0])) }, br: { value: 1 }, gc: { value: new THREE.Color(...S.ground) }, tl: { value: new THREE.Color(...S.treeline) } };
+    const U = { t: { value: tex }, sc: { value: S.scale }, fc: { value: new THREE.Color(...S.fog) }, fk: { value: S.haze }, sd: { value: new THREE.Vector3(...S.sun) }, sc2: { value: new THREE.Color(...(S.disc || [0, 0, 0])) }, br: { value: 1 }, gc: { value: new THREE.Color(...S.ground) }, tl: { value: new THREE.Color(...S.treeline) }, uWkN: G.FOG.uWkN, uWkA: G.FOG.uWkA, uWkB: G.FOG.uWkB, uWkR: G.FOG.uWkR, uWkC: G.FOG.uWkC };
     const F = `uniform sampler2D t;uniform float sc,fk,br;uniform vec3 fc,sd,sc2,gc,tl;vec3 sky(vec3 n,float lod){float el=asin(clamp(n.y,-1.,1.))/1.5707963;float u=atan(n.x,-n.z)/6.2831853+.5;vec3 c=pow(textureLod(t,vec2(u,1.-sqrt(max(el,.00002))),lod).rgb,vec3(2.2))*sc;return mix(c,fc,exp(-max(n.y,0.)*fk));}`;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: G.GLSL + F + "varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=sky(n,0.);float m=dot(n,sd);c+=sc2*(sst(.99996,.999985,m)*60.+pow(max(m,0.),1800.)*3.+pow(max(m,0.),90.)*.10);if(n.y<0.)c=mix(c,fc,sst(0.,-.03,n.y));gl_FragColor=vec4(c*br,1.);}" })); dome.renderOrder = -10; dome.frustumCulled = false;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U, vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: G.GLSL + G.WAKE + F + "varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=sky(n,0.);float m=dot(n,sd);c+=sc2*(sst(.99996,.999985,m)*60.+pow(max(m,0.),1800.)*3.+pow(max(m,0.),90.)*.10);if(n.y<0.)c=mix(c,fc,sst(0.,-.03,n.y));c*=br;if(uWkN>0)c=wake(c,n,900.);gl_FragColor=vec4(c,1.);}" })); dome.renderOrder = -10; dome.frustumCulled = false;
     // 反射用等距柱状图：下半球是地面与树线
     const rt = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: "varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: G.GLSL + F + `varying vec2 v;void main(){float lo=(v.x-.5)*6.2831853,la=(v.y-.5)*3.14159265;vec3 n=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));vec3 c=sky(vec3(n.x,max(n.y,.001),n.z),3.);float tr=sst(.085,.02,n.y+.02*sin(lo*23.)+.015*sin(lo*61.));c=mix(c,tl,tr*step(0.,n.y));if(n.y<0.)c=mix(tl,gc,sst(0.,-.10,n.y));gl_FragColor=vec4(min(c,vec3(30.)),1.);}` });
