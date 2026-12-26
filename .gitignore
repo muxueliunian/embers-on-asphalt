@@ -26,3 +26,11 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# 本地个人音频/视频素材（勿提交版权文件到公开仓库）
+*.mp3
+*.mp4
+*.m4a
+*.ogg
+*.wav
+*.flac
