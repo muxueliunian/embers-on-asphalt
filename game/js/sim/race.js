@@ -34,7 +34,7 @@
       this.carBody();
       this.env = { hw: this.hwCar, aid: this.aid, line: this.lineArr, tarmac: T.def.runoffType !== "grass", mu: () => 1 };
       this.sp = sp;
-      this.best = 99;
+      this.best = Infinity; // 一圈都没跑完时没有最快一圈
       this.passed = 0;
       this.offT = 0;
       this.maxSlide = 0;

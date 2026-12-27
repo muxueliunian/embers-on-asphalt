@@ -41,7 +41,9 @@ const touch = async () => {
   p.w.document.hidden = true; p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); p.w.document.hidden = false; eq(p.app.mode, 'pause', '切走没有暂停'); ok(seen(p, 'pQuit') && /不算/.test(T(p, 'pNote')), '暂停页没有退赛');
   tap(p, 'pRe'); p.run(330); eq(p.saved().season.tries.r1, 2, '重开没有记'); p.w.document.hidden = true; p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); p.w.document.hidden = false; tap(p, 'pMenu');
   ok(/第 1 站，共 6 站/.test(info(p)) && !Object.keys(p.saved().season.res).length, '中途退出后：' + info(p));
-  tap(p, p.$('info').querySelector('[data-go]')); await go(p); cross(p, 1);
+  // 跑一圈 107.8 秒的：结算页的最快一圈要照实写，不能停在 99 秒
+  tap(p, p.$('info').querySelector('[data-go]')); await go(p); { const r = p.app.race, at = r.pAbs; r.t = r.lapT0 + 107.8; r.pAbs = r.T.len + 1; r.myLap(); r.pAbs = at; } cross(p, 1);
+  ok(/最快一圈1:47\.8/.test(T(p, 'rS')), '超过 99 秒的最快一圈：' + T(p, 'rS'));
   ok(/本站积分25/.test(T(p, 'rS')) && /25 分，第 1 名/.test(T(p, 'rS')) && /下一站银石.*先跑排位赛/.test(T(p, 'rH')) && !seen(p, 'rB') && !seen(p, 'rEasy'), '结算页：' + T(p, 'rS') + T(p, 'rH'));
   eq(p.saved().season.res.r1.tries, 3, '重开次数'); eq(Object.keys(p.saved().best).length, 2, '赛季成绩不该进短赛的最好成绩');
   tap(p, 'rA'); ok(seen(p, 'season') && p.app.mode === 'menu' && /第 1 名，25 分/.test(T(p, 'zR')), '积分榜：' + T(p, 'zR'));
