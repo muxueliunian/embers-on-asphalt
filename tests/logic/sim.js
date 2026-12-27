@@ -1,5 +1,5 @@
 // 无画面整关模拟
-const G=require('./load')(['core','trackdata','tracks','physics','levels','race','contact','brain']);
+const G=require('./load')();
 globalThis.runLevel=(id,aid,skill,o={})=>{const L=G.LEVELS.find(l=>l.id==id),r=new G.Race(L,{aid,pace:o.pace});const h=1/120;let ev={};const pf=G.speedProfile(r.T,G.profParams(r.sp,L.mu*.97*skill*skill),r.lineK);
  while(r.state=='run'&&r.t<200){let bias=0,vc=999;const P=r.P;
   if(o.pass!==false)for(const c of r.cars){const d=c.s-r.pAbs;if(d>-6&&d<34&&Math.abs(c.n+0-(T=r.T,T.at(r.lineArr,P.loc.s)))<2.7){const hw=r.T.hw[P.loc.i]-1.3,ln=r.T.at(r.lineArr,P.loc.s);let a=c.n+2.8,b=c.n-2.8;const oka=a<hw,okb=b>-hw;let t=oka&&okb?(Math.abs(a-P.loc.n)<Math.abs(b-P.loc.n)?a:b):oka?a:b;bias=t-ln}}

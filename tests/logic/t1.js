@@ -1,4 +1,4 @@
-const G=require('./load')(['core','trackdata','tracks']);const {createCanvas}=require('@napi-rs/canvas');const fs=require('fs');
+const G=require('./load')();const {createCanvas}=require('@napi-rs/canvas');const fs=require('fs');
 for(const id of ['interlagos','silverstone','yas']){let t0=Date.now();const T=G.getTrack(id);console.log(id,T.N,T.len.toFixed(0),Date.now()-t0+'ms');
  const p={mu:1.75,kd:.0036,power:760,drag:.00105,brake:.95,vmax:92};const pr=G.speedProfile(T,p);console.log('dry lap',pr.lap.toFixed(1),'vmax',Math.max(...pr.v)*3.6|0,'vmin',Math.min(...pr.v)*3.6|0);
  let c=[],run=null;for(let i=0;i<T.N;i++){const big=Math.abs(T.k[i])>.006;if(big){if(!run||Math.sign(T.k[i])!=run.sg){run&&c.push(run);run={a:i,sg:Math.sign(T.k[i]),m:0,mi:i}}if(Math.abs(T.k[i])>run.m){run.m=Math.abs(T.k[i]);run.mi=i}}else if(run){c.push(run);run=null}}

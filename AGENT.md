@@ -26,6 +26,7 @@
 ```
 npm test                          规则、碰撞、首圈、帧率调节
 node tests/logic/sprint.js        改了多圈规则、进站或天气时
+npm run same                      只整理代码、不改玩法和画面时，必须全部一致
 ```
 
 史实要有出处，写进 docs/history.md。没在真手机、真显卡上测过的，就写没测过。

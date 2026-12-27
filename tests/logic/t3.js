@@ -1,3 +1,3 @@
-const G=require('./load')(['core','trackdata','tracks','physics']);
+const G=require('./load')();
 const T=G.getTrack('interlagos'),S=G.SPEC.v8_2008,mu=1.2,pr=G.speedProfile(T,G.profParams(S,mu*.97));const c=new G.Car(T,S,mu);c.place(0,T.line[0],70);const h=1/240;
 for(let k=0;k<240*40;k++){const i=G.autopilot(c,pr,T.line,.95);c.step(h,i,{mu:()=>1,aid:1,line:T.line},e=>console.log('EV',e));if(k%30==0)console.log((k*h).toFixed(2),'s',c.loc.s|0,'n',c.loc.n.toFixed(1),'ln',T.at(T.line,c.loc.s).toFixed(1),'u',c.u.toFixed(1),'vt',T.at(pr.v,c.loc.s).toFixed(1),'st',i.steer.toFixed(2),'thr',i.thr.toFixed(1),'b',i.brk.toFixed(1),'beta',c.beta.toFixed(2),'aF',c.alphaF.toFixed(2),'aR',c.alphaR.toFixed(2),'ay',c.ay.toFixed(1),'ax',c.ax.toFixed(1))}

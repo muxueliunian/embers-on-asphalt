@@ -1,4 +1,4 @@
-const G=require('./load')(['core','trackdata','tracks','physics']);
+const G=require('./load')();
 for(const [id,sp,mu,line] of [['interlagos','v8_2008',1.2,'line'],['interlagos','v6_2016',1.05,'rain'],['silverstone','v6_2020',1.75,'line'],['yas','v6_2020',1.75,'line']])for(const aid of [0,1]){
  const T=G.getTrack(id),S=G.SPEC[sp],pr=G.speedProfile(T,G.profParams(S,mu*.97),T[line+'K']);
  for(const sk of [.92,.97,1.0]){const c=new G.Car(T,S,mu);c.place(0,T.line[0],70);let t=0,dist=0,ls=0,maxo=0,ev={},mb=0;const h=1/240;
