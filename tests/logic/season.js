@@ -34,23 +34,23 @@ st = run(sheet(top('NOR', 'V26', 'ANT'), { out: ['V26'] })); eq([pts(st, 'V26'),
 eq(R.drivers(st).find(d => d.id === 'V26').n, [], '退赛不算进名次次数');
 for (const [laps, down, want] of [[5, 1, 18], [5, 2, 0], [8, 1, 18], [8, 2, 0]]) eq(pts(run(sheet(top('NOR', 'V26'), { laps, down: { V26: down } })), 'V26'), want, `${laps} 圈落后 ${down} 圈`);
 
-// 分站顺序、重复记录、发车顺序
-st = R.fresh('s26', 1); eq(R.grid(st), se.grid, '第 1 站的发车顺序');
-eq(R.level(st, se.rounds[0]).sprint.grid.indexOf('me'), 7, '第 1 站玩家第 8 位发车');
+// 分站顺序、重复记录、发车顺序。排位赛本身在 quali.js 里测
+const qual = (st, r, order) => R.recordQuali(st, r, { sky: 'dry', diff: 1, seed: 1, form: .01, rows: order.map((d, i) => ({ driver: d, pos: i + 1, q: [80, 80, 80].slice(0, i < 6 ? 3 : i < 9 ? 2 : 1) })) });
+st = R.fresh('s26', 1); eq(R.grid(st, se.rounds[0]), null, '没排位就有发车顺序'); qual(st, se.rounds[0], top('PIA', 'STR', 'V26'));
+eq(R.grid(st, se.rounds[0]).slice(0, 4), ['PIA', 'STR', 'V26', 'NOR'], '发车顺序就是排位的名次'); eq(R.level(st, se.rounds[0]).sprint.grid.indexOf('me'), 2, '排位第 3 就从第 3 位发车');
 const seen = []; for (let r; (r = R.next(st));) { seen.push(r.id); R.record(st, r, sheet(base)); }
 eq(seen, se.rounds.map(r => r.id), '分站顺序'); ok(R.next(st) === null, '跑完了还有下一站');
 R.record(st, se.rounds[0], sheet(base.slice().reverse())); eq(st.res.r1.rows[0].driver, 'NOR', '跑过的站又被改了');
-st = run(sheet(top('V26', 'STR', 'LIN'))); const g = R.grid(st), o = ids(R.drivers(st));
-eq(g, o.slice().reverse(), '积分榜倒过来发车'); eq(g[11], 'V26', '领先的人最后发车');
+st = run(sheet(top('V26', 'STR', 'LIN'))); eq(R.grid(st, se.rounds[1]), null, '第 2 站还没排位，不该再按积分榜发车');
 st.tries.r2 = 3; R.record(st, se.rounds[1], sheet(base)); eq([st.res.r2.tries, st.tries.r2], [3, undefined], '重开次数');
 
 // 天气和关卡：短赛本身不能被改到
-const L = R.level(st, se.rounds.find(r => r.sky === 'rain')); ok(L.sky === 'rain' && L.env === G.SHORTS.find(l => l.track === L.track).rainEnv, '变天的站没用雨天环境');
+qual(st, se.rounds[3], base); const L = R.level(st, se.rounds.find(r => r.sky === 'rain')); ok(L.sky === 'rain' && L.env === G.SHORTS.find(l => l.track === L.track).rainEnv, '变天的站没用雨天环境');
 ok(G.SHORTS.every(l => l.sprint.grid.includes('GAS') && !l.season), '短赛的发车名单被赛季改了');
 
 // 主动退赛：名次表完整，玩家最后一名、没有分
 {
-  const r = G.newRace(R.level(R.fresh('s26', 1), se.rounds[0]), { aid: 1, pace: 1, diff: 1, laps: 5, sky: 'dry', seed: 5 }), B = {};
+  const s0 = R.fresh('s26', 1); qual(s0, se.rounds[0], base); const r = G.newRace(R.level(s0, se.rounds[0]), { aid: 1, pace: 1, diff: 1, laps: 5, sky: 'dry', seed: 5 }), B = {};
   while (r.t < 130) { r.step(1 / 120, G.botInput(r, .9, B)); r.ev.length = 0; } r.retire();
   const q = r.result.rows, me = q.find(d => d.me);
   ok(r.state === 'lose' && q.length === 12 && me.pos === 12 && me.status === 'dnf' && me.time === null && me.lapsDown === 4, '退赛的成绩不对：' + JSON.stringify(me));
@@ -61,7 +61,8 @@ ok(G.SHORTS.every(l => l.sprint.grid.includes('GAS') && !l.season), '短赛的�
 // 真的跑完一整季
 const n0 = bad.length, day = R.fresh('s26', 1), log = []; let sum = 0;
 for (let r; (r = R.next(day));) {
-  const slot = R.grid(day).indexOf(se.me) + 1, race = G.newRace(R.level(day, r), { aid: 1, pace: 1, diff: 1, laps: r.laps, sky: r.sky, seed: 40 + +r.id[1] }), B = {};
+  const QL = R.qualiLevel(day, r), Q = G.newRace(QL, { aid: 1, pace: 1, diff: 1, seed: QL.seed }), QB = {}; while (Q.state === 'run' && Q.t < 900) { Q.step(1 / 120, G.botInput(Q, .84, QB)); Q.ev.length = 0; } R.recordQuali(day, r, Q.result);
+  const slot = R.grid(day, r).indexOf(se.me) + 1, race = G.newRace(R.level(day, r), { aid: 1, pace: 1, diff: 1, laps: r.laps, sky: r.sky, seed: 40 + +r.id[1] }), B = {};
   ok(race.position === slot && race.cars.length === 11, r.id + ' 发车位置不对：' + race.position + '，应该是 ' + slot);
   while (race.state === 'run' && race.t < 1500) { race.step(1 / 120, G.botInput(race, .84, B)); race.ev.length = 0; }
   ok(race.state !== 'run', r.id + ' 没跑完'); if (race.state === 'run') break;

@@ -101,8 +101,8 @@
     const L = cur(),
       d = G.diff(S.aid),
       o = { aid: d.aid, pace: d.pace, diff: d.id };
-    if (L.short) Object.assign(o, { laps: L.season ? L.season.laps : S.sl, sky: L.sky || "dry", tyre: S.st });
-    if (L.sprint) o.seed = (Math.random() * 1e9) | 0;
+    if (L.short) Object.assign(o, { laps: L.season ? L.season.laps : S.sl, sky: L.sky || "dry", tyre: L.quali ? "auto" : S.st });
+    if (L.sprint) o.seed = L.seed != null ? L.seed : (Math.random() * 1e9) | 0;
     const r = G.newRace(L, o);
     r.diff = d;
     return r;
@@ -182,12 +182,13 @@
   /* ---------- 进关 ---------- */
   const tick = () => new Promise(r => setTimeout(r, 30));
   let loading = 0;
+  const pits = L => !!L.pit && !L.quali; // 这一场要不要进站
   const ctl = L =>
     input.mode === "touch"
       ? (S.steer === "gyro" ? "像握方向盘一样转动手机来转向，" : "左下角滑动转向，") +
         "右下角按油门和刹车" +
         (L.ers ? "，长按“电能”加速" : "") +
-        (L.pit ? "，点“进站”请求换胎，再点换一种" : "") +
+        (pits(L) ? "，点“进站”请求换胎，再点换一种" : "") +
         "。路上的虚线是参考线，变红就该刹车。"
       : input.mode === "pad"
         ? G.zhKey(
@@ -197,14 +198,14 @@
               pad.names.LT +
               " 刹车" +
               (L.ers ? "，按住 " + pad.names.A + " 用电能" : "") +
-              (L.pit ? "，按 " + pad.names.Y + " 进站和换胎" : "") +
+              (pits(L) ? "，按 " + pad.names.Y + " 进站和换胎" : "") +
               "，" +
               pad.names.START +
               "暂停。路上的虚线是参考线，变红就该刹车。",
           )
         : "方向键或 A D 转向，↑ 或 W 油门，↓ 或 S 刹车" +
           (L.ers ? "，按住 Shift 用电能" : "") +
-          (L.pit ? "，Q 进站和换胎" : "") +
+          (pits(L) ? "，Q 进站和换胎" : "") +
           "，R 重来，Esc 暂停。路上的虚线是参考线，变红就该刹车。";
   /* 准备画面：素材 → 场景 → 编译着色器。画质档或关卡没变时直接复用 */
   const prepare = async (L, on, alive) => {
@@ -279,8 +280,9 @@
         : "赛道加载出错：" + (e && e.message);
   /* 短赛的赛前选项。改了就重新生成比赛，换天气时画面也要重新布置 */
   const shortUI = L => {
-    $("bShort").hidden = !L.short;
-    if (!L.short) return;
+    $("bSkip").hidden = !L.quali;
+    $("bShort").hidden = !L.short || !!L.quali;
+    if ($("bShort").hidden) return;
     const again = () => openBrief(lv),
       W = !L.season && L.rainEnv,
       rain = L.sky === "rain";
@@ -392,6 +394,11 @@
     busy = false;
     gpuInfo();
   };
+  $("bSkip").onclick = () =>
+    U.season.skip(() => {
+      loading++;
+      openBrief(SE);
+    });
   $("bBack").onclick = () => {
     loading++;
     $("brief").hidden = true;
@@ -399,7 +406,7 @@
   };
   const depart = () => {
     audio.unlock();
-    if (input.mode !== "touch" && (!S.keysSeen || (cur().pit && !S.keysPit))) {
+    if (input.mode !== "touch" && (!S.keysSeen || (pits(cur()) && !S.keysPit))) {
       openKeys(depart, "开始比赛");
       return;
     }
@@ -463,9 +470,15 @@
     input.clear();
     audio.pause(true);
     $("count").hidden = true;
-    const sn = !!cur().season;
-    $("pNote").textContent = sn ? "重新开始会记一次重开。回到选关的话，这一站不算，下次从头跑。" : "";
+    const sn = !!cur().season,
+      ql = !!cur().quali;
+    $("pNote").textContent = !sn
+      ? ""
+      : ql
+        ? "重新开始会记一次重开，对手的成绩不变。回到选关的话，这次排位不算，下次从头跑。"
+        : "重新开始会记一次重开。回到选关的话，这一站不算，下次从头跑。";
     $("pQuit").hidden = !sn;
+    $("pQuit").textContent = ql ? "结束排位" : "退赛";
     $("pause").hidden = false;
     if (!phone) $("pGo").focus();
   };
@@ -489,9 +502,11 @@
   $("pMenu").onclick = toMenu;
   $("pQuit").onclick = () =>
     U.ask({
-      title: "这一站退赛？",
-      text: "你这一站没有积分，其他车按现在的位置推算到终点。退赛后不能重跑。",
-      ok: "退赛",
+      title: cur().quali ? "现在结束排位赛？" : "这一站退赛？",
+      text: cur().quali
+        ? "用到现在为止的成绩定发车顺序，这一节还没有成绩就排在这一节最后。之后不能再跑。"
+        : "你这一站没有积分，其他车按现在的位置推算到终点。退赛后不能重跑。",
+      ok: cur().quali ? "结束排位" : "退赛",
       act: () => {
         $("pause").hidden = true;
         race.retire();
@@ -528,7 +543,7 @@
       L = mode === "menu" && $("brief").hidden ? null : cur(),
       ers = !L || !!L.ers,
       tear = !L || L.wet > 0,
-      pit = !L || !!L.pit;
+      pit = !L || pits(L);
     $("kT").textContent = p ? "手柄按键" : "键盘按键";
     $("kMap").innerHTML = p ? G.padMap(pad.kind, ers, tear, pit) : G.keyMap(ers, tear, pit);
     $("kL").replaceChildren(
@@ -559,7 +574,7 @@
     $("keys").hidden = true;
     S.keysSeen = 1;
     const L = mode === "menu" && $("brief").hidden ? null : cur();
-    if (!L || L.pit) S.keysPit = 1;
+    if (!L || pits(L)) S.keysPit = 1;
     save();
     const f = keysCb;
     keysCb = null;

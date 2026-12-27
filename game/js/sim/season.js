@@ -1,11 +1,12 @@
 /* 赛季规则：下一站、发车顺序、积分榜。只算数据，不碰页面。
-   赛季进度 st 是能直接存成 JSON 的对象：{ id 赛季代号, born 开始的时刻, res: { 分站代号: 成绩 }, tries: { 分站代号: 开过几次 } }。
+   赛季进度 st 是能直接存成 JSON 的对象：{ id 赛季代号, born 开始的时刻, res: { 分站代号: 正赛成绩 }, tries: { 分站代号: 正赛开过几次 },
+   quali: { 分站代号: 排位赛成绩 }, qtries: { 分站代号: 排位赛开过几次 } }。
    只存每站的成绩，积分每次现算。 */
 "use strict";
 (() => {
   const ms = v => (v == null ? null : Math.round(v * 1000) / 1000);
   const Season = (G.Season = {
-    fresh: (id, born) => ({ id, born: born || 0, res: {}, tries: {} }),
+    fresh: (id, born) => ({ id, born: born || 0, res: {}, tries: {}, quali: {}, qtries: {} }),
     of: st => G.SEASONS[st.id],
     /* 下一站，跑完了是 null */
     next: st => Season.of(st).rounds.find(r => !st.res[r.id]) || null,
@@ -52,22 +53,53 @@
       };
       return A.sort((a, b) => b.pts - a.pts || tie(a, b)).map((a, i) => Object.assign(a, { pos: i + 1 }));
     },
-    /* 下一站的发车顺序：第 1 站照赛季文件里的，之后把积分榜倒过来，领先的人最后发车 */
-    grid(st) {
-      const se = Season.of(st);
-      if (!Season.done(st).length) return se.grid.slice();
-      return Season.drivers(st)
-        .map(d => d.id)
-        .reverse();
-    },
+    /* 某一站的发车顺序，就是排位赛的名次。还没跑排位赛是 null */
+    grid: (st, r) => (st.quali[r.id] ? st.quali[r.id].rows.map(q => q.driver) : null),
+    short: r => G.SHORTS.find(l => l.track === r.track),
     /* 某一站的关卡和比赛选项 */
     level(st, r) {
       const se = Season.of(st),
-        grid = Season.grid(st).map(id => (id === se.me ? "me" : id));
-      return G.shortLevel(
-        G.SHORTS.find(l => l.track === r.track),
-        { sky: r.sky, grid, pace: se.pace },
-      );
+        grid = Season.grid(st, r).map(id => (id === se.me ? "me" : id));
+      return G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace });
+    },
+    /* 某一站排位赛的关卡。种子由赛季和分站定死，重开不会换一批对手成绩，也不会换天气 */
+    qualiLevel(st, r) {
+      const se = Season.of(st),
+        q = se.quali,
+        seed = (Math.imul(st.born % 2147483647, 31) + (se.rounds.indexOf(r) + 1) * 7919) | 0,
+        wet = r.sky === "rain" && G.rng(seed ^ 0x5bd1)() < q.wet[0],
+        L = G.shortLevel(Season.short(r), { sky: wet ? "rain" : "dry", grid: ["me"], pace: se.pace }),
+        sprint = Object.assign({}, L.sprint, {
+          rivals: se.grid.filter(id => id !== se.me),
+          roll: { at: q.at, u: 60, gap: [0] },
+          ty: { me: "S" }, // 湿地会自动换成半雨胎
+          noPit: true,
+          mustPit: false,
+          wearLaps: 1e6,
+          wx: [wet ? [0, q.wet[1], q.wet[2]] : [0, 0, 0]],
+        });
+      // 同一种对手节奏下，玩家最近一次排位有多快
+      const form = {};
+      for (const p of se.rounds) {
+        const w = st.quali[p.id];
+        if (w && w.form != null) form[G.diff(w.diff).pace] = w.form;
+      }
+      return Object.assign({}, L, { quali: q, seed, form, sprint });
+    },
+    /* 记下排位赛的成绩，返回存进去的那一份。已经有成绩的不改 */
+    recordQuali(st, r, res) {
+      if (st.quali[r.id]) return st.quali[r.id];
+      const { sky, diff, seed, form } = res;
+      st.quali[r.id] = {
+        sky,
+        diff,
+        seed,
+        form,
+        tries: st.qtries[r.id] || 0, // 0 是没有跑
+        rows: res.rows.map(q => ({ driver: q.driver, pos: q.pos, q: q.q })),
+      };
+      delete st.qtries[r.id];
+      return st.quali[r.id];
     },
     /* 记下一站的成绩，返回存进去的那一份。已经有成绩的站不改 */
     record(st, r, res) {

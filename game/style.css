@@ -81,7 +81,7 @@ dt { font-size: 15px; color: var(--dim); } dd { margin: 0; font: 600 17px/1.4 va
 .rank { width: 100%; margin-top: 12px; border-collapse: collapse; font: 600 16px/1.35 var(--body); font-variant-numeric: tabular-nums; }
 .rank td, .rank th { padding: 2px 6px; text-align: right; } .rank td:nth-child(2), .rank th:nth-child(2) { text-align: left; } .rank th { font-size: 14px; font-weight: 500; color: var(--dim); }
 .rank tr.me { background: rgba(255, 255, 255, .15); color: #ffe04a; }
-#rTab td:nth-child(2) { width: 60%; } #rTab td:last-child { color: var(--dim); } #rTab tr.gap td { border-top: 1px dashed var(--line); }
+#rTab td:nth-child(2) { width: 60%; } #rTab td:last-child { color: var(--dim); } #rTab tr.gap td, #zTab tr.gap td { border-top: 1px dashed var(--line); }
 #rEasy { width: 100%; margin-top: 10px; }
 .shead { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: calc(-1 * (var(--t) + 12px)); background: var(--panel); z-index: 1; padding: 4px 0; }
 .shead h2 { margin: 0; }

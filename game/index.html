@@ -40,7 +40,7 @@
       <fieldset id="bSteer" class="phone"><legend>转向方式</legend></fieldset><p class="note phone" id="bSN" aria-live="polite"></p>
       <div id="bShort" hidden><fieldset id="fLaps"><legend>圈数</legend></fieldset><fieldset id="fSky"><legend>天气</legend></fieldset><fieldset id="fTy"><legend>起步胎</legend></fieldset><p class="note" id="bSh"></p></div>
       <div class="load"><i id="bar"></i></div>
-      <div class="row"><button class="go" id="bGo" type="button" disabled>正在准备</button><button id="bBack" type="button">返回</button></div>
+      <div class="row"><button class="go" id="bGo" type="button" disabled>正在准备</button><button id="bSkip" type="button" hidden>跳过排位</button><button id="bBack" type="button">返回</button></div>
     </div>
   </div>
 </section>
@@ -112,7 +112,7 @@
     <div class="two">
       <div><div id="zR" role="group" aria-label="赛程"></div><p class="note" id="zN" aria-live="polite"></p><p class="note" id="zP"></p>
         <div class="row"><button id="zSave" type="button">存档</button><button id="zNew" type="button">重新开始赛季</button></div></div>
-      <div><div id="zK" class="seg" role="group" aria-label="积分榜"><button type="button" data-k="d">车手</button><button type="button" data-k="t">车队</button></div><table id="zTab" class="rank"></table></div>
+      <div><div id="zK" class="seg" role="group" aria-label="积分榜"><button type="button" data-k="d">车手</button><button type="button" data-k="t">车队</button><button type="button" data-k="q" hidden></button></div><table id="zTab" class="rank"></table></div>
     </div>
   </div>
 </section>
@@ -152,6 +152,7 @@
 <script src="js/sim/contact.js"></script>
 <script src="js/sim/brain.js"></script>
 <script src="js/sim/sprint.js"></script>
+<script src="js/sim/quali.js"></script>
 <script src="js/sim/season.js"></script>
 <script src="js/render/pace.js"></script>
 <script src="js/render/gfx.js"></script>

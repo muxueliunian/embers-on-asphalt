@@ -80,6 +80,11 @@ for (const [id, s] of Object.entries(G.SEASONS)) {
   e(s.grid.every(d => G.DRIVERS[d]) && new Set(s.grid).size === s.grid.length && s.grid.includes(s.me), '发车名单有不认识的、重复的，或者没有玩家');
   e([...all].sort().join() === [...s.grid].sort().join(), '车队里的车手要正好是发车名单上的人');
   e(s.grid.every(d => d === s.me || num(s.pace[d])), '有车手没写 pace');
+  const q = s.quali;
+  if (e(q, '缺 quali')) {
+    e(q.out.length === 2 && q.out.every(n => n > 0) && s.grid.length - q.out[0] - q.out[1] >= 3, 'quali.out 要写 Q1、Q2 淘汰几人，留给 Q3 至少 3 人');
+    e(Number.isInteger(q.spare) && q.spare >= 0 && q.at < -200 && q.evo.length === 3 && q.ease.length === 3 && q.band.length === 3 && num(q.dev, ...q.evo, ...q.ease, ...q.band.flat(), ...q.slip, ...q.wet), 'quali 不全');
+  }
   e(new Set(s.rounds.map(r => r.id)).size === s.rounds.length, '分站代号重复');
   for (const r of s.rounds) { const t = G.TRACKS[r.track]; e(t && t.short && r.laps >= 3 && (r.sky === 'dry' || r.sky === 'rain' && t.short.rainEnv), r.id + ' 的赛道、圈数或天气不对'); }
 }

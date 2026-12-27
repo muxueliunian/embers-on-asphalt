@@ -66,3 +66,9 @@ G.fmtTime = t => {
     s = t - m * 60;
   return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
 };
+/* 排位赛的圈速，写到毫秒 */
+G.fmtLap = t => {
+  t = Math.round(t * 1000);
+  const m = Math.floor(t / 60000);
+  return m + ":" + ((t - m * 60000) / 1000).toFixed(3).padStart(6, "0");
+};

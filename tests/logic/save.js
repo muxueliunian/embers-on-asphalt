@@ -15,7 +15,7 @@ const old = { aid: 3, auto: 0, sens: 1.35, line: 0, snd: .7, bgm: .3, cam: .4, h
   seen: {}, at: 7, pace: { 4: { k: .85, eco: 1 } }, down: 1, sndPrev: 1, 以后的字段: { a: 1 } };
 {
   const [s, b] = open(old), S = s.S;
-  eq([S.v, S.atId, S.at], [1, 'sp_sil', 7], '关卡序号没换对'); eq(S.best, old.best, '成绩变了'); ok(!s.note && !b.d[K + '.bad'], '好的存档被当成坏的');
+  eq([S.v, S.atId, S.at], [V.VER, 'sp_sil', 7], '关卡序号没换对'); eq(S.best, old.best, '成绩变了'); ok(!s.note && !b.d[K + '.bad'], '好的存档被当成坏的');
   for (const k in old) if (k !== 'best') eq(S[k], old[k], '设置 ' + k + ' 变了');
   s.save(); const [t] = open(b.d[K]); eq(t.S, S, '存一次再读不一样'); eq(JSON.parse(b.d[K]).at, 7, '旧的序号没有照样写');
 }
@@ -37,7 +37,7 @@ const S = { ...open(old)[0].S, season: season(3), past: [{ id: 's26', end: 1e12,
 // 文件：坏的、别家的、太新的，都有话说，不抛错
 const mod = f => { const o = JSON.parse(file); f(o); return JSON.stringify(o); };
 for (const [t, want, name] of [['', 'empty', '空文件'], [file.slice(0, 900), 'json', '只下载了一半'], ['<html>', 'json', '网页'], ['{"a":1}', 'foreign', '别的 JSON'], ['[1]', 'foreign', '数组'], ['null', 'foreign', 'null'],
-  [JSON.stringify(old), 'foreign', '原始的浏览器存档'], [' '.repeat(V.MAX + 1) + '1', 'big', '太大'], [mod(o => { o.v = 2; }), 'newer', '新版本'], [mod(o => { o.v = 0; }), 'damaged', '版本 0'], [mod(o => { o.v = '1'; }), 'damaged', '版本是文字'],
+  [JSON.stringify(old), 'foreign', '原始的浏览器存档'], [' '.repeat(V.MAX + 1) + '1', 'big', '太大'], [mod(o => { o.v = V.VER + 1; }), 'newer', '新版本'], [mod(o => { o.v = 0; }), 'damaged', '版本 0'], [mod(o => { o.v = '1'; }), 'damaged', '版本是文字'],
   [mod(o => { o.data.season.id = 's99'; }), 'newer', '没见过的赛季'], [mod(o => { o.data.season.id = 'toString'; }), 'newer', '借用内置名字的赛季'], [mod(o => { o.data.season.res.r9 = o.data.season.res.r1; }), 'newer', '没见过的分站'],
   [mod(o => { delete o.data.season.res.r1; }), 'damaged', '缺了前面的站'], [mod(o => { o.data.season.res.r1.rows.pop(); }), 'damaged', '少一辆车'], [mod(o => { o.data.season.res.r1.rows[1].driver = 'NOR'; }), 'damaged', '车手重复'],
   [mod(o => { o.data.season.res.r1.rows[0].pos = 3; }), 'damaged', '名次乱了'], [mod(o => { o.data.season.res.r1.rows[0].driver = '__proto__'; }), 'damaged', '怪名字'], [mod(o => { o.data.season.res.r1.rows[0].lapsDown = -4; }), 'damaged', '负的圈数'],
@@ -60,6 +60,21 @@ ok({}.polluted === undefined && V.read(file.replace('"best": {', '"best": {"__pr
   let n = 0; b.full = false; const put = b.setItem; b.setItem = function (k, v) { if (++n === 2) throw new Error('full'); put.call(this, k, v); }; ok(!s.replace({ season: null, past: [], best: {} }, 50) && JSON.stringify(s.S) === before, '第二步存不下时进度被改了'); }
 // 另一个标签页的进度
 { const [s] = open(old); ok(s.follow(JSON.stringify({ ...old, sens: .75, season: season(2) })) && R.done(s.S.season).length === 2 && s.S.sens === 1.35, '没跟上另一个标签页'); ok(!s.follow('{"season":{"id":"s26"}}') && R.done(s.S.season).length === 2, '跟了坏的'); }
+
+// 第 1 版（没有排位赛）：用当时的代码真跑出来的存档，跑完两站，第 3 站开过两次没跑完
+{ const was = JSON.parse(require('fs').readFileSync(__dirname + '/save-v1.json', 'utf8')), raw = JSON.parse(was.browser), at = st => R.drivers(st).map(d => [d.id, d.pts, d.pos]);
+  const same = (d, name) => { eq([d.season.res, d.season.tries, d.season.born, d.season.id], [raw.season.res, raw.season.tries, raw.season.born, 's26'], name + '：跑过的站变了'); eq([d.season.quali, d.season.qtries], [{}, {}], name + '：没有补上排位赛'); eq(at(d.season), was.drivers, name + '：积分变了'); eq([d.past, d.best], [raw.past, raw.best], name + '：以前的赛季或最好成绩变了'); };
+  eq([raw.v, Object.keys(raw.season), raw.season.tries], [1, ['id', 'born', 'res', 'tries'], { r3: 2 }], '这份不是第 1 版的存档');
+  const [s, b] = open(was.browser); ok(!s.note && !b.d[K + '.bad'], '第 1 版被当成坏的'); eq(s.S.v, V.VER, '版本号没有升'); same(s.S, '浏览器存档'); for (const k in raw) if (!['v', 'season'].includes(k)) eq(s.S[k], raw[k], '第 1 版的 ' + k + ' 变了');
+  const f = V.read(was.file); same(f.data, '存档文件'); eq(f.stamp, 'v1stamp', '文件的记号'); const [t, tb] = open(was.browser); tb.d[K + '.bak'] = was.backup; same(t.backup().data, '备份'); ok(t.restore(9) && R.done(t.S.season).length === 2, '第 1 版的备份换不回来');
+  // 从第 3 站起先排位；排完存文件、读回来一样
+  const st = s.S.season, r3 = R.next(st); eq([r3.id, R.grid(st, r3), R.grid(st, se.rounds[0])], ['r3', null, null], '升级后的下一站'); const L = R.qualiLevel(st, r3); st.qtries.r3 = 2; R.recordQuali(st, r3, G.newRace(L, { aid: 1, pace: 1, diff: 1, seed: L.seed }).skip());
+  eq([R.grid(st, r3).length, st.quali.r3.tries, st.tries.r3], [12, 2, 2], '排位和正赛的次数分开记'); const g = V.pack(s.S, 1, ''); eq(V.read(g).data.season, st, '有排位的存档读回来不一样'); s.save(); eq(open(b.d[K])[0].S.season, st, '浏览器里存一次再读不一样');
+  // 旧版页面打开过第 2 版存档：版本号还是 2，但丢了排位赛。跑过的站不能跟着丢
+  const back = JSON.parse(b.d[K]); delete back.season.quali; delete back.season.qtries; const [w, wb] = open(back); ok(!wb.d[K + '.bad'] && R.done(w.S.season).length === 2, '旧版页面存过一次，赛季就没了'); eq(w.S.season.quali, {}, '缺的排位赛没有补');
+  const q = f2 => { const o = JSON.parse(g); f2(o.data.season); return V.read(JSON.stringify(o)).err; };
+  eq([q(d => { d.quali.r3.rows.pop(); }), q(d => { d.quali.r3.rows[0].q = []; }), q(d => { d.quali.r3.rows[0].q = [1, 2, 3, 4]; }), q(d => { d.quali.r3.rows[11].q = [80, 80, 80]; }), q(d => { d.quali.r3.rows[1].driver = d.quali.r3.rows[0].driver; }), q(d => { d.quali.r3.rows[0].q[0] = '<b>'; }), q(d => { d.quali.r3.sky = 'x'; }), q(d => { d.quali.r5 = d.quali.r3; }), q(d => { d.quali.r9 = d.quali.r3; }), q(d => { d.quali.r3.diff = 7; }), q(d => { d.qtries.r3 = -1; }), q(d => { d.quali = 3; })],
+    ['damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'newer', 'newer', 'damaged', 'damaged'], '坏的排位成绩'); }
 
 // 自动更新文件：假的文件句柄
 const disk = (text = '') => ({ name: 'a.json', text, perm: 'granted', writes: 0, async queryPermission() { return this.perm; }, async requestPermission() { return (this.perm = this.ask || this.perm); },

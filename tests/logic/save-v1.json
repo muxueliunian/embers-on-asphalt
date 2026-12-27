@@ -1,0 +1,82 @@
+{
+ "说明": "加排位赛之前（提交 adb1111）的代码跑出来的存档：跑完两站，第 3 站开过两次没跑完",
+ "browser": "{\"aid\":3,\"auto\":0,\"sens\":1.35,\"line\":1,\"snd\":1,\"bgm\":0.7,\"cam\":1,\"halo\":0,\"fov\":1,\"sh\":0,\"sz\":0,\"steer\":\"gyro\",\"rum\":1,\"keysSeen\":0,\"keysPit\":0,\"sl\":5,\"sw\":\"dry\",\"st\":\"auto\",\"gc\":0,\"gq\":3,\"fps\":0,\"best\":{\"br08\":{\"score\":5.2,\"text\":\"领先 5.20 秒\"},\"ad21@3\":{\"score\":2.1,\"text\":\"领先 2.10 秒\"},\"sp_int_5@1\":{\"score\":-10420,\"text\":\"第 1 名，7:00.0\"}},\"season\":{\"id\":\"s26\",\"born\":1798300000000,\"res\":{\"r1\":{\"laps\":5,\"sky\":\"dry\",\"diff\":1,\"seed\":40,\"tries\":1,\"rows\":[{\"driver\":\"V26\",\"pos\":1,\"status\":\"fin\",\"time\":451.533,\"gap\":0,\"lapsDown\":0,\"stops\":1,\"best\":84.892,\"penalty\":0},{\"driver\":\"RUS\",\"pos\":2,\"status\":\"fin\",\"time\":460.783,\"gap\":9.249,\"lapsDown\":0,\"stops\":1,\"best\":82.617,\"penalty\":0},{\"driver\":\"LEC\",\"pos\":3,\"status\":\"fin\",\"time\":463.52,\"gap\":11.987,\"lapsDown\":0,\"stops\":1,\"best\":83.058,\"penalty\":0},{\"driver\":\"NOR\",\"pos\":4,\"status\":\"fin\",\"time\":463.765,\"gap\":12.231,\"lapsDown\":0,\"stops\":1,\"best\":87.467,\"penalty\":0},{\"driver\":\"H26\",\"pos\":5,\"status\":\"fin\",\"time\":465.922,\"gap\":14.388,\"lapsDown\":0,\"stops\":1,\"best\":87.217,\"penalty\":0},{\"driver\":\"PIA\",\"pos\":6,\"status\":\"fin\",\"time\":466.3,\"gap\":14.767,\"lapsDown\":0,\"stops\":1,\"best\":87.233,\"penalty\":0},{\"driver\":\"LAW\",\"pos\":7,\"status\":\"fin\",\"time\":467.458,\"gap\":15.925,\"lapsDown\":0,\"stops\":1,\"best\":86.542,\"penalty\":0},{\"driver\":\"HAD\",\"pos\":8,\"status\":\"fin\",\"time\":467.688,\"gap\":16.154,\"lapsDown\":0,\"stops\":1,\"best\":87.1,\"penalty\":0},{\"driver\":\"ANT\",\"pos\":9,\"status\":\"fin\",\"time\":467.893,\"gap\":16.36,\"lapsDown\":0,\"stops\":1,\"best\":87.467,\"penalty\":0},{\"driver\":\"LIN\",\"pos\":10,\"status\":\"fin\",\"time\":469.048,\"gap\":17.514,\"lapsDown\":0,\"stops\":1,\"best\":87.05,\"penalty\":0},{\"driver\":\"STR\",\"pos\":11,\"status\":\"fin\",\"time\":469.733,\"gap\":18.2,\"lapsDown\":0,\"stops\":1,\"best\":87.092,\"penalty\":0},{\"driver\":\"ALO\",\"pos\":12,\"status\":\"fin\",\"time\":470.098,\"gap\":18.565,\"lapsDown\":0,\"stops\":1,\"best\":87.108,\"penalty\":0}]},\"r2\":{\"laps\":5,\"sky\":\"dry\",\"diff\":3,\"seed\":40,\"tries\":3,\"rows\":[{\"driver\":\"ANT\",\"pos\":1,\"status\":\"fin\",\"time\":541.767,\"gap\":0,\"lapsDown\":0,\"stops\":1,\"best\":102.55,\"penalty\":0},{\"driver\":\"LAW\",\"pos\":2,\"status\":\"fin\",\"time\":554.392,\"gap\":12.625,\"lapsDown\":0,\"stops\":1,\"best\":104.5,\"penalty\":0},{\"driver\":\"PIA\",\"pos\":3,\"status\":\"fin\",\"time\":554.658,\"gap\":12.892,\"lapsDown\":0,\"stops\":1,\"best\":105.533,\"penalty\":0},{\"driver\":\"ALO\",\"pos\":4,\"status\":\"fin\",\"time\":555.508,\"gap\":13.742,\"lapsDown\":0,\"stops\":1,\"best\":106.667,\"penalty\":0},{\"driver\":\"LIN\",\"pos\":5,\"status\":\"fin\",\"time\":555.942,\"gap\":14.175,\"lapsDown\":0,\"stops\":1,\"best\":106.375,\"penalty\":0},{\"driver\":\"H26\",\"pos\":6,\"status\":\"fin\",\"time\":556.233,\"gap\":14.467,\"lapsDown\":0,\"stops\":1,\"best\":106.025,\"penalty\":0},{\"driver\":\"V26\",\"pos\":7,\"status\":\"fin\",\"time\":556.342,\"gap\":14.575,\"lapsDown\":0,\"stops\":1,\"best\":99,\"penalty\":0},{\"driver\":\"NOR\",\"pos\":8,\"status\":\"fin\",\"time\":556.613,\"gap\":14.846,\"lapsDown\":0,\"stops\":1,\"best\":108.05,\"penalty\":0},{\"driver\":\"STR\",\"pos\":9,\"status\":\"fin\",\"time\":557.666,\"gap\":15.899,\"lapsDown\":0,\"stops\":1,\"best\":108.8,\"penalty\":0},{\"driver\":\"HAD\",\"pos\":10,\"status\":\"fin\",\"time\":557.867,\"gap\":16.1,\"lapsDown\":0,\"stops\":1,\"best\":108.042,\"penalty\":0},{\"driver\":\"RUS\",\"pos\":11,\"status\":\"fin\",\"time\":558.14,\"gap\":16.373,\"lapsDown\":0,\"stops\":1,\"best\":107.208,\"penalty\":0},{\"driver\":\"LEC\",\"pos\":12,\"status\":\"fin\",\"time\":558.449,\"gap\":16.682,\"lapsDown\":0,\"stops\":1,\"best\":108.033,\"penalty\":0}]}},\"tries\":{\"r3\":2}},\"past\":[{\"id\":\"s26\",\"end\":1788500000000,\"pos\":2,\"pts\":88,\"diffs\":[1,3]}],\"seen\":{},\"at\":0,\"atId\":\"season\",\"v\":1}",
+ "backup": "{\"at\":1798300500000,\"data\":{\"season\":{\"id\":\"s26\",\"born\":1798300000000,\"res\":{\"r1\":{\"laps\":5,\"sky\":\"dry\",\"diff\":1,\"seed\":40,\"tries\":1,\"rows\":[{\"driver\":\"V26\",\"pos\":1,\"status\":\"fin\",\"time\":451.533,\"gap\":0,\"lapsDown\":0,\"stops\":1,\"best\":84.892,\"penalty\":0},{\"driver\":\"RUS\",\"pos\":2,\"status\":\"fin\",\"time\":460.783,\"gap\":9.249,\"lapsDown\":0,\"stops\":1,\"best\":82.617,\"penalty\":0},{\"driver\":\"LEC\",\"pos\":3,\"status\":\"fin\",\"time\":463.52,\"gap\":11.987,\"lapsDown\":0,\"stops\":1,\"best\":83.058,\"penalty\":0},{\"driver\":\"NOR\",\"pos\":4,\"status\":\"fin\",\"time\":463.765,\"gap\":12.231,\"lapsDown\":0,\"stops\":1,\"best\":87.467,\"penalty\":0},{\"driver\":\"H26\",\"pos\":5,\"status\":\"fin\",\"time\":465.922,\"gap\":14.388,\"lapsDown\":0,\"stops\":1,\"best\":87.217,\"penalty\":0},{\"driver\":\"PIA\",\"pos\":6,\"status\":\"fin\",\"time\":466.3,\"gap\":14.767,\"lapsDown\":0,\"stops\":1,\"best\":87.233,\"penalty\":0},{\"driver\":\"LAW\",\"pos\":7,\"status\":\"fin\",\"time\":467.458,\"gap\":15.925,\"lapsDown\":0,\"stops\":1,\"best\":86.542,\"penalty\":0},{\"driver\":\"HAD\",\"pos\":8,\"status\":\"fin\",\"time\":467.688,\"gap\":16.154,\"lapsDown\":0,\"stops\":1,\"best\":87.1,\"penalty\":0},{\"driver\":\"ANT\",\"pos\":9,\"status\":\"fin\",\"time\":467.893,\"gap\":16.36,\"lapsDown\":0,\"stops\":1,\"best\":87.467,\"penalty\":0},{\"driver\":\"LIN\",\"pos\":10,\"status\":\"fin\",\"time\":469.048,\"gap\":17.514,\"lapsDown\":0,\"stops\":1,\"best\":87.05,\"penalty\":0},{\"driver\":\"STR\",\"pos\":11,\"status\":\"fin\",\"time\":469.733,\"gap\":18.2,\"lapsDown\":0,\"stops\":1,\"best\":87.092,\"penalty\":0},{\"driver\":\"ALO\",\"pos\":12,\"status\":\"fin\",\"time\":470.098,\"gap\":18.565,\"lapsDown\":0,\"stops\":1,\"best\":87.108,\"penalty\":0}]},\"r2\":{\"laps\":5,\"sky\":\"dry\",\"diff\":3,\"seed\":40,\"tries\":3,\"rows\":[{\"driver\":\"ANT\",\"pos\":1,\"status\":\"fin\",\"time\":541.767,\"gap\":0,\"lapsDown\":0,\"stops\":1,\"best\":102.55,\"penalty\":0},{\"driver\":\"LAW\",\"pos\":2,\"status\":\"fin\",\"time\":554.392,\"gap\":12.625,\"lapsDown\":0,\"stops\":1,\"best\":104.5,\"penalty\":0},{\"driver\":\"PIA\",\"pos\":3,\"status\":\"fin\",\"time\":554.658,\"gap\":12.892,\"lapsDown\":0,\"stops\":1,\"best\":105.533,\"penalty\":0},{\"driver\":\"ALO\",\"pos\":4,\"status\":\"fin\",\"time\":555.508,\"gap\":13.742,\"lapsDown\":0,\"stops\":1,\"best\":106.667,\"penalty\":0},{\"driver\":\"LIN\",\"pos\":5,\"status\":\"fin\",\"time\":555.942,\"gap\":14.175,\"lapsDown\":0,\"stops\":1,\"best\":106.375,\"penalty\":0},{\"driver\":\"H26\",\"pos\":6,\"status\":\"fin\",\"time\":556.233,\"gap\":14.467,\"lapsDown\":0,\"stops\":1,\"best\":106.025,\"penalty\":0},{\"driver\":\"V26\",\"pos\":7,\"status\":\"fin\",\"time\":556.342,\"gap\":14.575,\"lapsDown\":0,\"stops\":1,\"best\":99,\"penalty\":0},{\"driver\":\"NOR\",\"pos\":8,\"status\":\"fin\",\"time\":556.613,\"gap\":14.846,\"lapsDown\":0,\"stops\":1,\"best\":108.05,\"penalty\":0},{\"driver\":\"STR\",\"pos\":9,\"status\":\"fin\",\"time\":557.666,\"gap\":15.899,\"lapsDown\":0,\"stops\":1,\"best\":108.8,\"penalty\":0},{\"driver\":\"HAD\",\"pos\":10,\"status\":\"fin\",\"time\":557.867,\"gap\":16.1,\"lapsDown\":0,\"stops\":1,\"best\":108.042,\"penalty\":0},{\"driver\":\"RUS\",\"pos\":11,\"status\":\"fin\",\"time\":558.14,\"gap\":16.373,\"lapsDown\":0,\"stops\":1,\"best\":107.208,\"penalty\":0},{\"driver\":\"LEC\",\"pos\":12,\"status\":\"fin\",\"time\":558.449,\"gap\":16.682,\"lapsDown\":0,\"stops\":1,\"best\":108.033,\"penalty\":0}]}},\"tries\":{\"r3\":2}},\"past\":[{\"id\":\"s26\",\"end\":1788500000000,\"pos\":2,\"pts\":88,\"diffs\":[1,3]}],\"best\":{\"br08\":{\"score\":5.2,\"text\":\"领先 5.20 秒\"},\"ad21@3\":{\"score\":2.1,\"text\":\"领先 2.10 秒\"},\"sp_int_5@1\":{\"score\":-10420,\"text\":\"第 1 名，7:00.0\"}}}}",
+ "file": "{\n \"app\": \"embers-on-asphalt\",\n \"kind\": \"save\",\n \"v\": 1,\n \"savedAt\": 1798301000000,\n \"stamp\": \"v1stamp\",\n \"data\": {\n  \"season\": {\n   \"id\": \"s26\",\n   \"born\": 1798300000000,\n   \"res\": {\n    \"r1\": {\n     \"laps\": 5,\n     \"sky\": \"dry\",\n     \"diff\": 1,\n     \"seed\": 40,\n     \"tries\": 1,\n     \"rows\": [\n      {\n       \"driver\": \"V26\",\n       \"pos\": 1,\n       \"status\": \"fin\",\n       \"time\": 451.533,\n       \"gap\": 0,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 84.892,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"RUS\",\n       \"pos\": 2,\n       \"status\": \"fin\",\n       \"time\": 460.783,\n       \"gap\": 9.249,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 82.617,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"LEC\",\n       \"pos\": 3,\n       \"status\": \"fin\",\n       \"time\": 463.52,\n       \"gap\": 11.987,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 83.058,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"NOR\",\n       \"pos\": 4,\n       \"status\": \"fin\",\n       \"time\": 463.765,\n       \"gap\": 12.231,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.467,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"H26\",\n       \"pos\": 5,\n       \"status\": \"fin\",\n       \"time\": 465.922,\n       \"gap\": 14.388,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.217,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"PIA\",\n       \"pos\": 6,\n       \"status\": \"fin\",\n       \"time\": 466.3,\n       \"gap\": 14.767,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.233,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"LAW\",\n       \"pos\": 7,\n       \"status\": \"fin\",\n       \"time\": 467.458,\n       \"gap\": 15.925,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 86.542,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"HAD\",\n       \"pos\": 8,\n       \"status\": \"fin\",\n       \"time\": 467.688,\n       \"gap\": 16.154,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.1,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"ANT\",\n       \"pos\": 9,\n       \"status\": \"fin\",\n       \"time\": 467.893,\n       \"gap\": 16.36,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.467,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"LIN\",\n       \"pos\": 10,\n       \"status\": \"fin\",\n       \"time\": 469.048,\n       \"gap\": 17.514,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.05,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"STR\",\n       \"pos\": 11,\n       \"status\": \"fin\",\n       \"time\": 469.733,\n       \"gap\": 18.2,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.092,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"ALO\",\n       \"pos\": 12,\n       \"status\": \"fin\",\n       \"time\": 470.098,\n       \"gap\": 18.565,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 87.108,\n       \"penalty\": 0\n      }\n     ]\n    },\n    \"r2\": {\n     \"laps\": 5,\n     \"sky\": \"dry\",\n     \"diff\": 3,\n     \"seed\": 40,\n     \"tries\": 3,\n     \"rows\": [\n      {\n       \"driver\": \"ANT\",\n       \"pos\": 1,\n       \"status\": \"fin\",\n       \"time\": 541.767,\n       \"gap\": 0,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 102.55,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"LAW\",\n       \"pos\": 2,\n       \"status\": \"fin\",\n       \"time\": 554.392,\n       \"gap\": 12.625,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 104.5,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"PIA\",\n       \"pos\": 3,\n       \"status\": \"fin\",\n       \"time\": 554.658,\n       \"gap\": 12.892,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 105.533,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"ALO\",\n       \"pos\": 4,\n       \"status\": \"fin\",\n       \"time\": 555.508,\n       \"gap\": 13.742,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 106.667,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"LIN\",\n       \"pos\": 5,\n       \"status\": \"fin\",\n       \"time\": 555.942,\n       \"gap\": 14.175,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 106.375,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"H26\",\n       \"pos\": 6,\n       \"status\": \"fin\",\n       \"time\": 556.233,\n       \"gap\": 14.467,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 106.025,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"V26\",\n       \"pos\": 7,\n       \"status\": \"fin\",\n       \"time\": 556.342,\n       \"gap\": 14.575,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 99,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"NOR\",\n       \"pos\": 8,\n       \"status\": \"fin\",\n       \"time\": 556.613,\n       \"gap\": 14.846,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 108.05,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"STR\",\n       \"pos\": 9,\n       \"status\": \"fin\",\n       \"time\": 557.666,\n       \"gap\": 15.899,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 108.8,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"HAD\",\n       \"pos\": 10,\n       \"status\": \"fin\",\n       \"time\": 557.867,\n       \"gap\": 16.1,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 108.042,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"RUS\",\n       \"pos\": 11,\n       \"status\": \"fin\",\n       \"time\": 558.14,\n       \"gap\": 16.373,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 107.208,\n       \"penalty\": 0\n      },\n      {\n       \"driver\": \"LEC\",\n       \"pos\": 12,\n       \"status\": \"fin\",\n       \"time\": 558.449,\n       \"gap\": 16.682,\n       \"lapsDown\": 0,\n       \"stops\": 1,\n       \"best\": 108.033,\n       \"penalty\": 0\n      }\n     ]\n    }\n   },\n   \"tries\": {\n    \"r3\": 2\n   }\n  },\n  \"past\": [\n   {\n    \"id\": \"s26\",\n    \"end\": 1788500000000,\n    \"pos\": 2,\n    \"pts\": 88,\n    \"diffs\": [\n     1,\n     3\n    ]\n   }\n  ],\n  \"best\": {\n   \"br08\": {\n    \"score\": 5.2,\n    \"text\": \"领先 5.20 秒\"\n   },\n   \"ad21@3\": {\n    \"score\": 2.1,\n    \"text\": \"领先 2.10 秒\"\n   },\n   \"sp_int_5@1\": {\n    \"score\": -10420,\n    \"text\": \"第 1 名，7:00.0\"\n   }\n  }\n }\n}",
+ "grid": [
+  "STR",
+  "HAD",
+  "LIN",
+  "ALO",
+  "LEC",
+  "NOR",
+  "H26",
+  "RUS",
+  "PIA",
+  "LAW",
+  "ANT",
+  "V26"
+ ],
+ "drivers": [
+  [
+   "V26",
+   31,
+   1
+  ],
+  [
+   "ANT",
+   27,
+   2
+  ],
+  [
+   "LAW",
+   24,
+   3
+  ],
+  [
+   "PIA",
+   23,
+   4
+  ],
+  [
+   "RUS",
+   18,
+   5
+  ],
+  [
+   "H26",
+   18,
+   6
+  ],
+  [
+   "NOR",
+   16,
+   7
+  ],
+  [
+   "LEC",
+   15,
+   8
+  ],
+  [
+   "ALO",
+   12,
+   9
+  ],
+  [
+   "LIN",
+   11,
+   10
+  ],
+  [
+   "HAD",
+   5,
+   11
+  ],
+  [
+   "STR",
+   2,
+   12
+  ]
+ ]
+}

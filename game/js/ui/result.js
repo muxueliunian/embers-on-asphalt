@@ -30,6 +30,31 @@ G.Result = U => {
       }),
     );
   };
+  /* 排位赛的结算：每个人最后一节的成绩，也就是发车顺序 */
+  const finishQ = () => {
+    const L = U.cur(),
+      sn = U.season.result(),
+      A = U.race.result.rows,
+      me = A.find(q => q.me),
+      win = U.race.state === "win";
+    U.mode = "result";
+    U.drive(false);
+    audio.pause(true, win);
+    $("rK").textContent = L.tag;
+    $("rT").textContent = me.pos === 1 ? "杆位" : "第 " + me.pos + " 位发车";
+    $("rR").textContent = U.race.reason;
+    $("rTab").replaceChildren(...U.season.qualiRows(A));
+    $("rTab").hidden = false;
+    fillS([...me.q.map((t, k) => ["Q" + (k + 1), t == null ? "没有成绩" : G.fmtLap(t)]), ["作废", U.race.voids + " 圈"], ["难度", U.race.diff.name]]);
+    $("rH").textContent = sn.text;
+    $("rA").textContent = "去正赛";
+    $("rA").onclick = () => {
+      $("result").hidden = true;
+      U.openBrief(U.SE);
+    };
+    $("rB").hidden = $("rEasy").hidden = true;
+    show();
+  };
   const finishS = () => {
     const L = U.cur(),
       win = U.race.state === "win",
@@ -114,6 +139,7 @@ G.Result = U => {
     show();
   };
   const finish = () => {
+    if (U.race.L.quali) return finishQ();
     if (U.race.L.sprint) return finishS();
     $("rTab").hidden = true;
     const L = U.LV[U.lv],

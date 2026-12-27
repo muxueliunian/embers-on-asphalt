@@ -575,7 +575,7 @@ void main(){float v=texture2D(t,u).r;v=.03+.97*v*v;gl_FragColor=vec4(0.,0.,0.,k*
     }
     /* 开场头两帧把别的花纹各画一次，让显卡先编译好 */
     warm(R) {
-      if (!this.sp || Object.keys(this.tg).length < 2) return;
+      if (!this.sp || !R.cars.length || Object.keys(this.tg).length < 2) return;
       if (this.fr === 1) this.cp.warmTyres(true);
       else if (this.fr === 3) this.cp.warmTyres(false);
       if (this.fr > 2) return;

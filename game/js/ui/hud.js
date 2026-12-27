@@ -286,8 +286,9 @@
       }
       // 左上：名次与关键差距
       const big = f * 2.7;
-      this.text(g, "P" + R.position, lx, top + big * 0.84, big, "#fff", "left", 800);
-      const gw = g.measureText("P" + R.position).width + f * 0.7;
+      const tag = R.tag || "P" + R.position; // 排位赛写的是第几节
+      this.text(g, tag, lx, top + big * 0.84, big, "#fff", "left", 800);
+      const gw = g.measureText(tag).width + f * 0.7;
       const info = this.info();
       this.text(g, info[0], lx + gw, top + f * 1.0, f * 0.92, "#d5dde0", "left", 500);
       this.text(g, info[1], lx + gw, top + f * 2.32, f * 1.38, info[2] || "#fff", "left", 700);
@@ -338,7 +339,7 @@
         this.bar(g, lx, by, bw, f * 0.5, R.battery, R.om ? "#c78bff" : "#7db4ff", R.om ? "超车模式" : "电能", f * 0.8);
         by += f * 1.15;
       }
-      if (R.L.sprint) {
+      if (R.L.sprint && !R.L.quali) {
         const y = G.COMP[R.pl.ty],
           q = R.pl.life;
         this.bar(g, lx, by, bw, f * 0.5, q, q < 0.2 ? "#ff5a45" : y.col, y.name + " " + Math.round(q * 100) + "%", f * 0.8, q < 0.12);
@@ -565,6 +566,11 @@
       const R = this.R,
         id = R.L.id,
         s = v => (v == null || !isFinite(v) ? "--" : Math.abs(v).toFixed(1)) + " 秒";
+      if (R.L.quali) {
+        const d = R.delta(),
+          k = (R.seg < 2 ? "晋级线 " : "杆位 ") + G.fmtLap(R.target) + (R.spare ? "，有补跑" : "，最后一圈");
+        return [k, d == null ? "过线后计时" : (d > 0 ? "+" : "-") + Math.abs(d).toFixed(2) + " 秒", d == null ? "#fff" : d > 0 ? "#ff8a78" : "#8df0b4"];
+      }
       if (R.L.sprint) {
         const a = R.ahead,
           k = "第 " + R.lap + "/" + R.laps + " 圈，";
@@ -590,6 +596,8 @@
         },
         C = G.COMP;
       switch (e.type) {
+        case "quali":
+          return T(e.v.text, e.v.good ? "#8df0b4" : "#ff8a78", 2.4, 1.5);
         case "pitreq":
           return e.v ? T("进站，换" + C[e.v].name, C[e.v].col, 1.5) : T("取消进站", "#d5dde0", 1.1);
         case "pitin":
@@ -656,8 +664,9 @@
           fs,
         );
       y += fs * 2.1;
+      if (R.L.quali) this.board(g, h, L, lx, y, fs);
       // 附近几辆车：名次、名字、差距、轮胎
-      {
+      else {
         const O = R.order,
           i = O.indexOf(pl),
           lh = fs * 1.42,
@@ -733,6 +742,50 @@
           g.fill();
         }
         this.text(g, this.I.auto ? "灯全灭后自动起步" : "灯全灭后再踩油门", w / 2, yy + r * 3.2, f * 1.0, "#fff", "center", 600);
+      }
+    }
+    /* 排位赛这一节的成绩表。自己那行按现在的快慢推算，位置跟着变；黄线以上晋级 */
+    board(g, h, L, lx, y, fs) {
+      const R = this.R,
+        A = R.field,
+        d = R.delta(),
+        best = R.mine[R.seg],
+        now = d == null ? null : R.target + d,
+        t = now == null || (best != null && best < now) ? best : now,
+        i = R.place(t) - 1,
+        lh = fs * 1.42,
+        lim = this.I.mode === "touch" && L.st ? L.st.y - fs * 1.2 : h - fs * 5,
+        n = Math.max(1, Math.min(this.I.mode === "touch" ? 5 : 9, Math.floor((lim - y) / lh), A.length + 1)),
+        a = G.clamp(i - (n >> 1), 0, A.length + 1 - n),
+        W = fs * 11.6;
+      if (n < 3 || L.p) return;
+      g.fillStyle = "rgba(8,12,16,.46)";
+      rr(g, lx - 4, y - 3, W, lh * n + 6, 5);
+      g.fill();
+      for (let k = a; k < a + n; k++) {
+        const me = k === i,
+          id = me ? null : A[k < i ? k : k - 1],
+          v = me ? t : R.rivals[id][R.seg],
+          yy = y + lh * (k - a + 0.74);
+        if (me) {
+          g.fillStyle = "rgba(255,255,255,.16)";
+          g.fillRect(lx - 4, y + lh * (k - a), W, lh);
+        }
+        if (k === R.cut && k > a) {
+          g.fillStyle = "#ffc44a";
+          g.fillRect(lx - 4, y + lh * (k - a) - 1, W, 2);
+        }
+        g.font = "700 " + fs + "px " + F;
+        g.textAlign = "right";
+        g.fillStyle = me ? "#ffe04a" : "#cfd6d8";
+        g.fillText(k + 1, lx + fs * 1.35, yy);
+        g.textAlign = "left";
+        g.fillStyle = "#fff";
+        g.font = "600 " + fs + "px " + F;
+        g.fillText(me ? "你" : G.DRIVERS[id].name, lx + fs * 2, yy);
+        g.textAlign = "right";
+        g.fillStyle = "#d5dde0";
+        g.fillText(v == null ? "--" : me && v === now ? G.fmtTime(v) : G.fmtLap(v), lx + W - fs * 0.75, yy);
       }
     }
     /* 小地图的赛道线只画一次，存成一张小图，之后每帧直接贴 */

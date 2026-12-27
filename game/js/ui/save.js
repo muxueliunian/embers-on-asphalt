@@ -2,7 +2,7 @@
    规则见 docs/architecture.md 的“存档”。 */
 "use strict";
 (() => {
-  const VER = 1, // 格式版本。改格式就加 1，并在 UP 里加一段，旧的段落不删
+  const VER = 2, // 格式版本。改格式就加 1，并在 UP 里加一段，旧的段落不删
     KEY = "lastkm.v1"; // 键名里的 v1 是老名字，不是版本号，改了会丢玩家的成绩
   /* 第 0 版的 at 是关卡序号，按当时的顺序换成代号。这张表写死，以后加关卡也不改 */
   const OLD = "br08 gb20 br16 ad21 br26 ad26 sp_int sp_sil sp_yas".split(" ");
@@ -37,10 +37,15 @@
     v: VER,
   });
   const plain = o => !!o && typeof o === "object" && !Array.isArray(o);
+  const withQuali = se => Object.assign({ quali: {}, qtries: {} }, se);
   /* UP[n] 把第 n 版改成第 n + 1 版。浏览器存档和存档文件都走这里，文件里只有一部分字段，所以要能容忍缺字段 */
   const UP = [
     o => {
       o.atId = OLD[o.at] || OLD[0];
+    },
+    /* 第 2 版加了排位赛。跑过的站保持原样、没有排位成绩，还没跑的站从下一站起先排位 */
+    o => {
+      if (plain(o.season)) o.season = withQuali(o.season);
     },
   ];
   const upgrade = o => {
@@ -124,16 +129,42 @@
       }),
     };
   };
+  /* 排位赛的一份成绩。q 是参加过的每一节的圈速，null 是那一节没有有效成绩；节数从名次表的前面往后只减不增 */
+  const cleanQuali = (se, o) => {
+    need(plain(o) && Array.isArray(o.rows) && o.rows.length === se.grid.length);
+    need(o.sky === "dry" || o.sky === "wet");
+    const seen = new Set();
+    let n = se.quali.out.length + 1;
+    return {
+      sky: o.sky,
+      diff: diffOf(o.diff),
+      seed: num(o.seed, -1e10, 1e10),
+      form: opt(o.form, -1, 10),
+      tries: int(o.tries, 0, 1e4),
+      rows: o.rows.map((q, i) => {
+        need(plain(q) && se.grid.includes(q.driver) && !seen.has(q.driver) && q.pos === i + 1);
+        need(Array.isArray(q.q) && q.q.length >= 1 && q.q.length <= n);
+        seen.add(q.driver);
+        n = q.q.length;
+        return { driver: q.driver, pos: q.pos, q: q.q.map(t => opt(t, 0, 1e4)) };
+      }),
+    };
+  };
   const cleanSeason = o => {
     if (o == null) return null;
-    need(plain(o) && typeof o.id === "string" && plain(o.res) && plain(o.tries));
+    if (plain(o)) o = withQuali(o); // 旧版页面打开过第 2 版存档的话，会留着版本号、丢掉排位赛
+    need(plain(o) && typeof o.id === "string" && ["res", "tries", "quali", "qtries"].every(k => plain(o[k])));
     need(Object.hasOwn(G.SEASONS, o.id), "newer");
     const se = G.SEASONS[o.id],
       ids = se.rounds.map(r => r.id),
-      st = { id: o.id, born: num(o.born, 0, 8e15), res: {}, tries: {} };
-    for (const k of [...Object.keys(o.res), ...Object.keys(o.tries)]) need(ids.includes(k), "newer");
+      st = { id: o.id, born: num(o.born, 0, 8e15), res: {}, tries: {}, quali: {}, qtries: {} };
+    for (const part of [o.res, o.tries, o.quali, o.qtries]) for (const k of Object.keys(part)) need(ids.includes(k), "newer");
     ids.forEach((k, i) => {
-      if (o.tries[k] !== undefined) st.tries[k] = int(o.tries[k], 0, 1e4);
+      for (const T of ["tries", "qtries"]) if (o[T][k] !== undefined) st[T][k] = int(o[T][k], 0, 1e4);
+      if (o.quali[k] !== undefined) {
+        need(!i || st.res[ids[i - 1]]); // 前一站跑完才轮到这一站排位
+        st.quali[k] = cleanQuali(se, o.quali[k]);
+      }
       if (o.res[k] === undefined) return;
       need(!i || st.res[ids[i - 1]]); // 要一站接一站
       st.res[k] = cleanRound(se, o.res[k]);
@@ -245,7 +276,7 @@
     }
     /* 换掉进度之前先备份。备份不成就不换 */
     replace(d, now) {
-      if (!this.put(KEY + ".bak", JSON.stringify({ at: now, data: progress(this.S) }))) return false;
+      if (!this.put(KEY + ".bak", JSON.stringify({ at: now, v: VER, data: progress(this.S) }))) return false;
       const old = progress(this.S);
       Object.assign(this.S, d);
       if (this.save()) return true;
@@ -255,7 +286,9 @@
     backup() {
       try {
         const o = JSON.parse(this.get(KEY + ".bak"));
-        return { at: num(o.at, 0, 8e15), data: cleanProgress(o.data) };
+        need(plain(o.data));
+        // 第 1 版留的备份没有写版本号
+        return { at: num(o.at, 0, 8e15), data: cleanProgress(upgrade(Object.assign({}, o.data, { v: o.v || 1 }))) };
       } catch (e) {
         return null;
       }

@@ -1,7 +1,7 @@
 /* 比赛逻辑：对手 AI、四关各自的规则、胜负判定。不依赖画面，可以单独在 Node 里跑测试。 */
 "use strict";
 (() => {
-  G.newRace = (L, o) => (L.sprint ? new G.Sprint(L, o) : new G.Race(L, o));
+  G.newRace = (L, o) => new (L.quali ? G.Quali : L.sprint ? G.Sprint : G.Race)(L, o);
   class Race {
     constructor(level, opt) {
       this.opt = opt || {};
