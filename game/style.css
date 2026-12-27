@@ -64,6 +64,7 @@ h1 small { position: relative; margin-left: .9em; font: 600 clamp(13px, 3.4cqh, 
 #settings, #story { z-index: 20; }
 #keys { z-index: 25; }
 #season { z-index: 20; } #saves { z-index: 22; } #ask { z-index: 24; }
+#season .card, #saves .card, #ask .card, #season .shead, #saves .shead { background: #14181b; } #saves, #ask { background: rgba(8, 10, 12, .8); }
 .card h2 { font-size: clamp(24px, 7.4cqh, 34px); margin: 2px 0 8px; }
 .card p + p { margin-top: 8px; }
 .k { font-size: 15px; color: var(--dim); }

@@ -170,7 +170,7 @@ G.SeasonUI = U => {
     } else if (st() && !nx) note.push("难度：" + diffs(used()) + "。");
     else
       note.push(
-        "第 1 站第 " +
+        "你第 1 站第 " +
           (se().grid.indexOf(se().me) + 1) +
           " 位发车，之后按积分榜倒过来发车，领先的人排最后。冲线后成绩就定了；冲线前可以重开，会记下次数。",
       );
