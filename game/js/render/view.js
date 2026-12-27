@@ -1176,12 +1176,16 @@ void main(){float v=texture2D(t,u).r;v=.03+.97*v*v;gl_FragColor=vec4(0.,0.,0.,k*
         e2 = this.ec > 1 ? 0.6 : 1,
         L = (hi ? (back ? px : Math.min(45, 1.5 * px)) : back ? 7 : 14) * e2,
         fd = (hi ? L * 2.7 : back ? 30 : 48) * e2;
+      const most = this.sp && R.S.dense ? (hi ? 8 : 4) : 99; // 车多时只有最近的几辆保持原来的精度，往后排的当成更远的车画
       for (let i = 0; i < R.cars.length; i++) {
         const c = R.cars[i],
           e = R.rel(c),
           d = this.cd[i],
           v = (this.cars[i].visible = !c.out && d < 1000 && (back ? e < 3 : e > -9));
-        if (v) this.rivals[i].lod(d, L, fd);
+        if (!v) continue;
+        let k = 1 - most;
+        if (most < 99) for (let j = 0; j < R.cars.length; j++) if (this.cd[j] < d && (back ? R.rel(R.cars[j]) < 3 : R.rel(R.cars[j]) > -9)) k++;
+        this.rivals[i].lod(k > 0 ? d * (1 + 0.4 * k) : d, L, fd);
       }
     }
     /* 某处路面的积水深浅 0..1.4：雨量、沿赛道的高低起伏，加上几处明显的积水 */

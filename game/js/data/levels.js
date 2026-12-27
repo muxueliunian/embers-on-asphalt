@@ -365,9 +365,9 @@ G.LEVELS = [
   G.SHORTS = Object.keys(G.TRACKS)
     .filter(id => G.TRACKS[id].short)
     .map(id => S({ track: id, place: G.TRACKS[id].name, title: G.TRACKS[id].name + "短赛", ...G.TRACKS[id].short }));
-  /* 按赛前的选择生成一份关卡：变天时换成带雨的环境；赛季里换发车顺序、各车手的快慢、停车位，以及同队进站要不要排队 */
+  /* 按赛前的选择生成一份关卡：变天时换成带雨的环境；赛季里换发车顺序、各车手的快慢、停车位，以及是不是 22 辆车同场 */
   G.shortLevel = (L, o) => {
     const q = o.sky === "rain" && L.rainEnv ? Object.assign({}, L, { env: L.rainEnv, wet: 1, sky: "rain" }) : L;
-    return o.grid ? Object.assign({}, q, { sprint: Object.assign({}, q.sprint, { grid: o.grid, pace: o.pace, box: o.box, queue: o.queue }) }) : q;
+    return o.grid ? Object.assign({}, q, { sprint: Object.assign({}, q.sprint, { grid: o.grid, pace: o.pace, box: o.box, dense: o.dense }) }) : q;
   };
 }

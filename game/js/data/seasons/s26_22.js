@@ -6,7 +6,7 @@ G.SEASONS.s26_22 = {
   me: "V26",
   points: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
   full: 0.9, // 跑完冠军圈数的几成才算完赛、才有积分
-  queue: true, // 同队两辆车一起进站时，后一辆在车位后面等
+  dense: true, // 22 辆车同场：同队两辆一起进站时后一辆在车位后面等，排在远处的车早点换成粗模型
   // box 是停车位编号，颜色跟着它走，见 render/pitlane.js 和 render/people.js
   teams: [
     { id: "mcl", name: "迈凯伦", box: 1, drivers: ["NOR", "PIA"] },

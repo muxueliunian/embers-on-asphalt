@@ -6,7 +6,7 @@ G.Menu = U => {
   const LV = [...G.LEVELS, ...G.SHORTS],
     NH = G.LEVELS.length,
     SE = LV.length, // 排在最后的一格是赛季
-    ROUNDS = Object.values(G.SEASONS)[0].rounds;
+    ROUNDS = G.SEASONS[G.Season.open()].rounds;
   /* ---------- 选关 ---------- */
   /* 选好圈数、天气之后的关卡。历史关卡就是它自己 */
   const cur = i => {

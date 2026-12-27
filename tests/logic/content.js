@@ -69,7 +69,8 @@ for (const l of all) {
 }
 
 // 赛季。分站代号、车手和发车名单发布后不能改，玩家的积分靠它们认
-const OLDS = { s26: 'r1 r2 r3 r4 r5 r6|ALO ANT H26 HAD LAW LEC LIN NOR PIA RUS STR V26' };
+const OLDS = { s26: 'r1 r2 r3 r4 r5 r6|ALO ANT H26 HAD LAW LEC LIN NOR PIA RUS STR V26',
+  s26_22: 'r1 r2 r3 r4 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26' };
 for (const [id, was] of Object.entries(OLDS)) {
   const s = G.SEASONS[id]; if (no(s, '已发布的赛季 ' + id + ' 不见了')) no(s.rounds.map(r => r.id).join(' ') + '|' + [...s.grid].sort().join(' ') === was, `已发布的赛季 ${id} 改了分站或车手，玩家的积分会乱`);
 }

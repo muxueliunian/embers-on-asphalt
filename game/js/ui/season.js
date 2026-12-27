@@ -22,6 +22,10 @@ G.SeasonUI = U => {
       save();
       U.saves.sync();
     };
+  /* 旧版赛季一场都没跑过，就直接换成现在的 */
+  const renew = () => {
+    if (st() && se().closed && !R.done(st()).length && !Object.keys(st().quali).length) S.season = R.fresh(ID, st().born);
+  };
   /* 用过哪些难度：“标准 4 站、进阶 2 站” */
   const diffs = L => {
     const ids = [...new Set(L)];
@@ -56,6 +60,7 @@ G.SeasonUI = U => {
   };
   /* 选关页左边的文字，返回背景用哪张海报 */
   const menu = () => {
+    renew();
     const nx = st() ? R.next(st()) : se().rounds[0],
       n = se().rounds.length;
     let k, t, g, b, go;
@@ -215,6 +220,8 @@ G.SeasonUI = U => {
         "每站先跑排位赛，排位的名次就是正赛的发车顺序。不跑排位就没有成绩，从最后一位发车。" +
           "成绩出来后就定了；之前可以重开，会记下次数。",
       );
+    if (!shown && nx && se().closed)
+      note.push("这是早先的版本，只有 " + se().grid.length + " 辆车，会照原样跑完。重新开始就是 " + G.SEASONS[ID].grid.length + " 辆车的新赛季。");
     $("zN").textContent = note.join("");
     const past = (S.past || []).slice(-3).reverse();
     $("zP").textContent = past.length
@@ -290,6 +297,7 @@ G.SeasonUI = U => {
   /* ---------- 比赛 ---------- */
   /* 要去下一场时调用：这一站没有排位成绩就先排位，有了就是正赛。没有赛季就开一个；已经跑完就改看最终排名，返回 false */
   const ready = () => {
+    renew();
     if (over()) {
       open();
       return false;

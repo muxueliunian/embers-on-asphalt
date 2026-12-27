@@ -69,7 +69,7 @@
     level(st, r) {
       const se = Season.of(st),
         grid = Season.grid(st, r).map(id => (id === se.me ? "me" : id));
-      return G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace, box: Season.box(se), queue: se.queue });
+      return G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace, box: Season.box(se), dense: se.dense });
     },
     /* 某一站排位赛的关卡。种子由赛季和分站定死，重开不会换一批对手成绩，也不会换天气 */
     qualiLevel(st, r) {

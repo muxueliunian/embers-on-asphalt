@@ -471,7 +471,7 @@
       const q = this.pit,
         p = e.pit,
         b = p.box,
-        q2 = this.S.queue, // 后面车位可能有人排队，出来时要早点拐回快车道
+        q2 = this.S.dense, // 后面车位可能有人排队，出来时要早点拐回快车道
         s = p.st < 2 ? ease(b - 24, b - 5, z) : p.st === 2 ? 1 : q2 ? ease(b + 16, b + 3, z) : ease(b + 24, b + 5, z);
       return q.n(z) + p.dn * ease(p.z0 + 60, p.z0, z) + (q.nb - q.nf) * s;
     }
@@ -500,9 +500,9 @@
         v = e.v;
       let vt = z < q.a ? Math.min(96, Math.sqrt(q.lim * q.lim + 2 * 25 * Math.max(0, q.a - 5 - z))) : z < q.b ? q.lim : 96,
         up = 8.5,
-        dn = z < q.a ? 36 : this.S.queue ? 16 : 10;
+        dn = z < q.a ? 36 : this.S.dense ? 16 : 10;
       // 弯着的维修区里，里程走得比车快或慢，刹车距离要按车真正走的米数算
-      const j = this.S.queue ? Math.max(0.4, 1 - T.at(T.k, e.s) * e.n) : 1;
+      const j = this.S.dense ? Math.max(0.4, 1 - T.at(T.k, e.s) * e.n) : 1;
       if (p.st < 2) vt = Math.min(vt, Math.sqrt(2 * 7 * Math.max(0, p.box - z) * j) + 0.15);
       if (p.st === 2) vt = 0;
       if (z > q.b - 30) {
@@ -513,7 +513,7 @@
         }
         if (z > q.b) up = Math.min(11, (this.sp.power * 0.9) / Math.max(v, 10));
       }
-      if (this.S.queue) vt = Math.min(vt, this.pitLine(e, j));
+      if (this.S.dense) vt = Math.min(vt, this.pitLine(e, j));
       else
         for (const o of this.all)
           if (o !== e && o.pit && !o.out && o.pit.st !== 2) {
@@ -752,7 +752,7 @@
       if (left <= 0 && afterLine) return null;
       if (!!slick !== !!sB && left > 0 && bg - nowG > 0.015 + 0.07 * c.sharp) return best;
       if (left <= 0 && !(this.mustPit && !c.stops)) return null;
-      if (this.mustPit && !c.stops && (lap >= c.plan || left <= (afterLine ? 1 : 0))) return left > 1 && this.S.queue && this.mateSoon(c) ? null : best;
+      if (this.mustPit && !c.stops && (lap >= c.plan || left <= (afterLine ? 1 : 0))) return left > 1 && this.S.dense && this.mateSoon(c) ? null : best;
       return left > 0 && (c.life < 0.1 || c.dmg > 0.45) ? best : null; // 磨光了，或者前翼撞坏了
     }
     /* 队友正在进站，或者马上要进：晚一圈再进，免得排队 */
