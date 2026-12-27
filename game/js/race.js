@@ -7,6 +7,7 @@
       this.opt = opt || {}; this.L = level; this.T = G.getTrack(level.track); this.aid = opt && opt.aid != null ? opt.aid : 1;
       // aid 管驾驶辅助，pace 管对手节奏和抓地力加成，各有 0 到 2 三级，见 levels.js 的 G.DIFF
       this.pace = opt && opt.pace != null ? opt.pace : this.aid;
+      this.seed = this.opt.seed != null ? this.opt.seed : 11; // 比赛里的随机都从这个种子来
       const T = this.T, sp = G.SPEC[level.spec];
       this.ev = []; this.t = 0; this.state = "run"; this.P = new G.Car(T, sp, level.mu * [1, 1.06, 1.1][this.pace]); this.cars = []; this.msgs = []; this.said = {}; this.contact = 0; this.heavy = 0; this.battery = 1; this.rainLevel = level.wet; this.pos0 = 1; this.lineArr = T[level.line]; this.lineK = T[level.line + "K"];
       this.prof = G.speedProfile(T, G.profParams(sp, level.mu * .97 * (this.pace === 2 ? 1.02 : 1)), this.lineK); this.aiProf = G.speedProfile(T, G.profParams(sp, level.mu * .97), T.lineK);

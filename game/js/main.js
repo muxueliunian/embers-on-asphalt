@@ -44,6 +44,7 @@
   const mkRace = () => {
     const L = cur(), d = G.diff(S.aid), o = { aid: d.aid, pace: d.pace };
     if (L.short) Object.assign(o, { laps: S.sl, sky: L.sky || "dry", tyre: S.st });
+    if (L.sprint) o.seed = Math.random() * 1e9 | 0;
     const r = G.newRace(L, o);
     r.diff = d;
     return r;

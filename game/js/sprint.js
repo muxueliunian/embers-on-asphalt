@@ -19,7 +19,7 @@
   class Sprint extends G.Race {
     /* 由 Race 的构造函数通过 SETUP.sprint.init 调用 */
     setup() {
-      const L = this.L, S = this.S = L.sprint, T = this.T, o = this.opt, sp = this.sp, rn = this.rn = G.rng(o.seed != null ? o.seed : Math.random() * 1e9 | 0);
+      const L = this.L, S = this.S = L.sprint, T = this.T, o = this.opt, sp = this.sp, rn = this.rn = G.rng(this.seed);
       this.laps = o.laps || S.laps; this.dist = this.laps * T.len; this.wearD = (S.wearLaps || this.laps) * T.len; this.hist = !!S.script; this.script = SCRIPTS[S.script]; this.goal = S.goal || 3; this.mustPit = !!S.mustPit; this.pit = S.noPit ? null : G.pitLane(L.track);
       // 直道模式的区段：行车线几乎是直的、够长的地方
       const sm = this.sm = new Uint8Array(T.N); { let i = 0; const ok = j => Math.abs(T.lineK[T.w(j)]) < .0032; let s0 = 0; while (s0 < T.N && ok(s0)) s0++; for (i = 0; i < T.N;) { if (!ok(s0 + i)) { i++; continue; } let j = i; while (j < T.N && ok(s0 + j)) j++; if ((j - i) * T.ds > 190) for (let q = i + 5; q < j - 4; q++) sm[T.w(s0 + q)] = 1; i = j; } }

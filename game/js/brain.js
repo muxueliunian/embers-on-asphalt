@@ -52,7 +52,7 @@
     if (spd < 2.2) { c.v = c.nv = c.yr = 0; if (Math.abs(c.yaw) < .5) { c.turn = 1; } else c.stop = .7 + this.rnd() * 1.3; } else if (c.loose > .25 && c.rear < .2 && Math.abs(be) < .09 && Math.abs(c.yaw) < .22 && Math.abs(c.yr) < .45) c.loose = 0;
   };
   R.wallAI = function (c) { const T = this.T, wl = T.at(T.wl, c.s), wr = T.at(T.wr, c.s); if (c.n > -wl + 3.2 && c.n < wr - 3.2) return 0; const W = G.WALL, k = T.at(T.k, c.s) * c.v, f = G.wallHit(c.n, c.yaw, c.v, c.nv, c.yr + k, this.sp.inertia, this.hwCar, wl, wr); c.n += W.dn; c.v = Math.max(-4, W.vt); c.nv = W.vn; c.yr = W.w - k; return f; };
-  R.rnd = function () { return (this.rn || (this.rn = G.rng(11)))(); };
+  R.rnd = function () { return (this.rn || (this.rn = G.rng(this.seed)))(); };
   /* 场上所有车，玩家也在里面，写成和对手一样的 {s,n,v,nv} */
   R.pack = function () { if (!this.pk || this.pk.length !== this.cars.length + 1) this.pk = [this.pl || (this.ego = { me: true, s: 0, n: 0, v: 0, nv: 0, yaw: 0 }), ...this.cars]; return this.pk; };
   /* 每 0.1 秒更新一次附近的车，各车错开 */
