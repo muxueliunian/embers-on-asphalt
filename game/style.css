@@ -86,7 +86,7 @@ fieldset { border: 0; margin: 9px 0 0; padding: 0; display: flex; align-items: c
 legend { float: left; width: 5.6em; font-weight: 600; padding: 0; }
 #fFps legend { width: auto; margin-right: 10px; }
 /* 四档难度排在一行，窄屏手机上也不换行 */
-#fAid button { flex: 1 1 0; padding: 0 4px; }
+#fAid button { flex: 1 1 0; padding: 0 2px; }
 fieldset button { flex: 1 1 auto; min-height: 42px; padding: 0 10px; }
 fieldset button[aria-checked=true] { background: var(--ink); color: var(--goInk); }
 #aidNote, #qNote, #gyN, #bSN, #bgmNote { margin-top: 5px; }
