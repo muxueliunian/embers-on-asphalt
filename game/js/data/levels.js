@@ -70,6 +70,8 @@ G.DRIVERS = {
   BEA: { name: "比尔曼", num: "87", c1: 0xe4e4e0, c2: 0x9b2420, helmet: 0x4f9fd0 },
   CAM: { name: "卡马拉", num: "", c1: 0xe4e4e0, c2: 0x9b2420, helmet: 0x3fae5c },
   P26: { name: "佩雷兹", num: "11", c1: 0x1a1c1f, c2: 0xe4e4e0, helmet: 0xc94f7c },
+  O26: { name: "奥康", num: "31", c1: 0xe4e4e0, c2: 0x9b2420, helmet: 0xe6e6e6 },
+  BOT: { name: "博塔斯", num: "77", c1: 0x1a1c1f, c2: 0xe4e4e0, helmet: 0x4f8fd0 },
 };
 G.LEVELS = [
   {
@@ -363,9 +365,9 @@ G.LEVELS = [
   G.SHORTS = Object.keys(G.TRACKS)
     .filter(id => G.TRACKS[id].short)
     .map(id => S({ track: id, place: G.TRACKS[id].name, title: G.TRACKS[id].name + "短赛", ...G.TRACKS[id].short }));
-  /* 按赛前的选择生成一份关卡：变天时换成带雨的环境；赛季里换发车顺序和各车手的快慢 */
+  /* 按赛前的选择生成一份关卡：变天时换成带雨的环境；赛季里换发车顺序、各车手的快慢、停车位，以及同队进站要不要排队 */
   G.shortLevel = (L, o) => {
     const q = o.sky === "rain" && L.rainEnv ? Object.assign({}, L, { env: L.rainEnv, wet: 1, sky: "rain" }) : L;
-    return o.grid ? Object.assign({}, q, { sprint: Object.assign({}, q.sprint, { grid: o.grid, pace: o.pace }) }) : q;
+    return o.grid ? Object.assign({}, q, { sprint: Object.assign({}, q.sprint, { grid: o.grid, pace: o.pace, box: o.box, queue: o.queue }) }) : q;
   };
 }

@@ -485,10 +485,11 @@
       if (c.pit.st === 3 && near < -45) continue;
       let q = this.sqO.find(k => k.box === c.team);
       if (!q) q = this.sqO.find(k => !k.want && (k.box < 0 || k.gone > 4));
-      if (q && !q.want) {
-        q.want = c;
-        q.idle = 0;
-      }
+      if (!q) continue;
+      // 同队两辆车前后脚进来，先招呼停在车位里的那辆，后面排队的不管
+      if (q.want && (q.want.pit.st === 2 || c.held || (c.pit.st !== 2 && !q.want.held))) continue;
+      q.want = c;
+      q.idle = 0;
     }
     for (const q of this.sqO) {
       const c = q.want;

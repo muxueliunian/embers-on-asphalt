@@ -55,12 +55,21 @@
     },
     /* 某一站的发车顺序，就是排位赛的名次。还没跑排位赛是 null */
     grid: (st, r) => (st.quali[r.id] ? st.quali[r.id].rows.map(q => q.driver) : null),
+    /* 现在新开的是哪个赛季 */
+    open: () => Object.keys(G.SEASONS).find(id => !G.SEASONS[id].closed),
+    /* 各车手的停车位编号。没写的赛季用 sprint.js 里的 */
+    box(se) {
+      if (se.teams.some(t => t.box == null)) return undefined;
+      const o = {};
+      for (const t of se.teams) for (const id of t.drivers) o[id] = t.box;
+      return o;
+    },
     short: r => G.SHORTS.find(l => l.track === r.track),
     /* 某一站的关卡和比赛选项 */
     level(st, r) {
       const se = Season.of(st),
         grid = Season.grid(st, r).map(id => (id === se.me ? "me" : id));
-      return G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace });
+      return G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace, box: Season.box(se), queue: se.queue });
     },
     /* 某一站排位赛的关卡。种子由赛季和分站定死，重开不会换一批对手成绩，也不会换天气 */
     qualiLevel(st, r) {

@@ -3,7 +3,7 @@
 G.SeasonUI = U => {
   const { $, S, save } = U,
     R = G.Season,
-    ID = Object.keys(G.SEASONS)[0]; // 现在只有一个赛季
+    ID = R.open(); // 新开的赛季。跑到一半的可能是更早的一版
   let lvl = null, // 正在跑的这一场，排位赛或正赛，结算之后也不变
     tab = "d",
     shown = null, // 正在看哪一站的成绩

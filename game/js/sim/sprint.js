@@ -103,7 +103,7 @@
         const base = (S.pace && S.pace[id] != null ? S.pace[id] : 0.002 + 0.0042 * k) + (S.ease ? S.ease[this.pace] : 0),
           c = this.addCar(id, s, 1, {
             n: side,
-            team: TEAM[id] || 0,
+            team: (S.box || TEAM)[id] || 0,
             pace: base + (rn() - 0.5) * (this.hist ? 0.002 : 0.006),
             off: (rn() - 0.5) * 0.7,
             y: G.driverStyle(rn),
@@ -471,8 +471,26 @@
       const q = this.pit,
         p = e.pit,
         b = p.box,
-        s = p.st < 2 ? ease(b - 24, b - 5, z) : p.st === 2 ? 1 : ease(b + 24, b + 5, z);
+        q2 = this.S.queue, // 后面车位可能有人排队，出来时要早点拐回快车道
+        s = p.st < 2 ? ease(b - 24, b - 5, z) : p.st === 2 ? 1 : q2 ? ease(b + 16, b + 3, z) : ease(b + 24, b + 5, z);
       return q.n(z) + p.dn * ease(p.z0 + 60, p.z0, z) + (q.nb - q.nf) * s;
+    }
+    /* 车多的维修区里能开多快：前面的车按刹车距离留空，刚出车位、正在并进来的也要让；车位被队友占着就停在后面等。j 把里程换成米 */
+    pitLine(e, j) {
+      let vt = 99;
+      const st = e.pit.st;
+      e.held = false;
+      for (const o of this.all) {
+        if (o === e || !o.pit || o.out) continue;
+        const d = this.wrap(o.s - e.s);
+        if (d <= 0 || d > 70) continue;
+        const mate = st < 2 && o.pit.box === e.pit.box;
+        if (!mate && (o.pit.st === 2 || Math.abs(o.n - e.n) > (o.held ? 2.4 : 3.3))) continue;
+        const gap = d * j;
+        vt = Math.min(vt, gap < 6.4 ? o.v * 0.5 : Math.sqrt(o.v * o.v + 14 * Math.max(0, gap - 7)));
+        if (mate) e.held = e.v < 4 && gap < 12;
+      }
+      return vt;
     }
     railV(e, dt) {
       const q = this.pit,
@@ -482,8 +500,10 @@
         v = e.v;
       let vt = z < q.a ? Math.min(96, Math.sqrt(q.lim * q.lim + 2 * 25 * Math.max(0, q.a - 5 - z))) : z < q.b ? q.lim : 96,
         up = 8.5,
-        dn = z < q.a ? 36 : 10;
-      if (p.st < 2) vt = Math.min(vt, Math.sqrt(2 * 7 * Math.max(0, p.box - z)) + 0.15);
+        dn = z < q.a ? 36 : this.S.queue ? 16 : 10;
+      // 弯着的维修区里，里程走得比车快或慢，刹车距离要按车真正走的米数算
+      const j = this.S.queue ? Math.max(0.4, 1 - T.at(T.k, e.s) * e.n) : 1;
+      if (p.st < 2) vt = Math.min(vt, Math.sqrt(2 * 7 * Math.max(0, p.box - z) * j) + 0.15);
       if (p.st === 2) vt = 0;
       if (z > q.b - 30) {
         for (let d = 0; d < 70; d += 10) {
@@ -493,11 +513,13 @@
         }
         if (z > q.b) up = Math.min(11, (this.sp.power * 0.9) / Math.max(v, 10));
       }
-      for (const o of this.all)
-        if (o !== e && o.pit && !o.out && o.pit.st !== 2) {
-          const d = this.wrap(o.s - e.s);
-          if (d > 0 && d < 16 && Math.abs(o.n - e.n) < 2.4) vt = Math.min(vt, Math.max(0, o.v + (d - 7.5) * 1.2));
-        }
+      if (this.S.queue) vt = Math.min(vt, this.pitLine(e, j));
+      else
+        for (const o of this.all)
+          if (o !== e && o.pit && !o.out && o.pit.st !== 2) {
+            const d = this.wrap(o.s - e.s);
+            if (d > 0 && d < 16 && Math.abs(o.n - e.n) < 2.4) vt = Math.min(vt, Math.max(0, o.v + (d - 7.5) * 1.2));
+          }
       return G.clamp((vt - v) * 7, -dn, up);
     }
     serve(e, k) {
@@ -620,6 +642,7 @@
         a = 0;
       } else {
         a = this.railV(pl, dt);
+        if (pl.held) this.say("held" + pl.stops, "车队", "队友还在车位里，停在后面等他出来。");
         if (p.st === 3 && p.r != null && p.r < 0.3 && !p.early && q.z(s0) < p.box + 26) a *= 1.25;
         P.u = Math.max(0, P.u + a * dt);
       }
@@ -729,8 +752,12 @@
       if (left <= 0 && afterLine) return null;
       if (!!slick !== !!sB && left > 0 && bg - nowG > 0.015 + 0.07 * c.sharp) return best;
       if (left <= 0 && !(this.mustPit && !c.stops)) return null;
-      if (this.mustPit && !c.stops && (lap >= c.plan || left <= (afterLine ? 1 : 0))) return best;
+      if (this.mustPit && !c.stops && (lap >= c.plan || left <= (afterLine ? 1 : 0))) return left > 1 && this.S.queue && this.mateSoon(c) ? null : best;
       return left > 0 && (c.life < 0.1 || c.dmg > 0.45) ? best : null; // 磨光了，或者前翼撞坏了
+    }
+    /* 队友正在进站，或者马上要进：晚一圈再进，免得排队 */
+    mateSoon(c) {
+      return this.all.some(o => o !== c && o.team === c.team && !o.out && ((o.pit && o.pit.st < 3) || (o.me && this.req && !o.pit)));
     }
     /* 每圈的结算：圈速、超车模式检测、冲线 */
     lapsOf(c) {

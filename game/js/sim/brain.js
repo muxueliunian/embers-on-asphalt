@@ -552,11 +552,12 @@
     /* 换完胎出车位：快车道上正好有车经过就等一下 */
     P.laneBusy = function (c) {
       const p = c.pit;
-      if (p.t > p.dur + 2.6) return false;
+      const far = this.S.queue ? 2 : 0; // 车多的时候按来车几秒后到来算，不只看近处
+      if (p.t > p.dur + 2.6 + far) return false;
       for (const o of this.all)
-        if (o !== c && o.pit && !o.out && o.pit.st !== 2 && o.v > 2) {
+        if (o !== c && o.pit && !o.out && o.pit.st !== 2 && o.v > 2 && !(far && o.pit.box === p.box)) {
           const q = this.wrap(o.s - c.s);
-          if (q > -20 && q < 5) return true;
+          if (q > -Math.max(20, o.v * far) && q < 5) return true;
         }
       return false;
     };
