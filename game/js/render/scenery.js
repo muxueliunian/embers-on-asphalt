@@ -1,7 +1,9 @@
 /* 赛道场景（下）：护栏、横幅、围网、轮胎墙、树、草丛、看台、维修区、酒店、灯柱、起点。 */
 "use strict";
 (() => {
-  const LANDMARK = { hotel: "buildHotel" }; // 赛道数据里 landmark.kind 能用的值
+  /* 赛道数据里 landmark.kind 能用的值。EARLY 在种树之前建，树会避开；LANDMARK 要等远处楼房的材质建好 */
+  const LANDMARK = { hotel: "buildHotel" },
+    EARLY = { banking: "buildBanking", wheel: "buildWheel" };
   const P0 = G.World.prototype,
     VC = "#include <common>",
     BV = "#include <begin_vertex>",
@@ -532,6 +534,9 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
     this.buildStands(grp);
     this.buildPits(grp);
     if (this.pit) this.pitObst();
+    const LM = def.landmark;
+    if (T.cross) this.buildCrossing(grp);
+    if (LM && EARLY[LM.kind]) this[EARLY[LM.kind]](grp, LM);
     const free = (x, z) => {
       for (const b of this.obst) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < b[2] * b[2]) return false;
       return true;
@@ -663,7 +668,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       im.frustumCulled = false;
       grp.add(im);
     }
-    if (def.landmark) this[LANDMARK[def.landmark.kind]](grp, def.landmark.at);
+    if (LM && LANDMARK[LM.kind]) this[LANDMARK[LM.kind]](grp, LM.at);
     if (night) this.buildLamps(grp);
     this.scene.add(grp);
     this.buildBoards();

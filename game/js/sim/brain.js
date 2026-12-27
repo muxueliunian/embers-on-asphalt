@@ -678,7 +678,8 @@
           bo = (c.om ? 1.1 : 1) * (c.tac === 1 ? 1.03 : 1),
           acc =
             Math.min((9.9 + 0.1 * v) * lg, (sp.power * 0.97 * bo) / Math.max(v, 10)) * Math.min(1, 0.55 + 0.45 * g) -
-            sp.drag * v * v * (opn ? sp.smD || 1 : 1) * (1 - 0.28 * wake);
+            sp.drag * v * v * (opn ? sp.smD || 1 : 1) * (1 - 0.28 * wake) -
+            (T.def.grade ? 9.81 * T.slope[idx] : 0);
         this.pedal(c, dt, vt, soft, Math.max(out > 0 ? 3 : 1.5, acc), Math.min(1.02, g));
         this.steerTo(c, dt, nt);
       }

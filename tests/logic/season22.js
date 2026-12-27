@@ -10,7 +10,7 @@ if (one) {
   const QL = R.qualiLevel(st, r), Q = G.newRace(QL, { ...o, seed: QL.seed });
   while (Q.state === 'run' && Q.t < 900) { Q.step(H, G.botInput(Q, +sk, A)); Q.ev.length = 0; }
   R.recordQuali(st, r, Q.result);
-  const slot = R.grid(st, r).indexOf(se.me) + 1, L = R.level(st, r), race = G.newRace(L, { ...o, laps: r.laps, sky: r.sky, seed: 40 + +r.id[1] + sd * 100 }), T = race.T, still = {}, t1 = {};
+  const slot = R.grid(st, r).indexOf(se.me) + 1, L = R.level(st, r), race = G.newRace(L, { ...o, laps: r.laps, sky: r.sky, seed: 40 + +r.id.slice(1) + sd * 100 }), T = race.T, still = {}, t1 = {};
   if (race.position !== slot || race.cars.length !== N - 1) bad.push('发车位置不对：' + race.position + '，应该是 ' + slot);
   let lap = 0, box = 0, road = 0, most = 0, k = 0;
   while (race.state === 'run' && race.t < 1500) {

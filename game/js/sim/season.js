@@ -57,6 +57,13 @@
     grid: (st, r) => (st.quali[r.id] ? st.quali[r.id].rows.map(q => q.driver) : null),
     /* 现在新开的是哪个赛季 */
     open: () => Object.keys(G.SEASONS).find(id => !G.SEASONS[id].closed),
+    /* 旧赛季怎么换成现在的：一场都没跑过的重新开；跑到一半、并且新赛季写了能接的，成绩原样带过去。
+       跑完的、接不过去的返回 null，照旧赛季跑完 */
+    move(st, id) {
+      if (!Season.of(st).closed) return null;
+      if (!Season.done(st).length && !Object.keys(st.quali).length) return Season.fresh(id, st.born);
+      return Season.next(st) && (G.SEASONS[id].takes || []).includes(st.id) ? Object.assign({}, st, { id }) : null;
+    },
     /* 各车手的停车位编号。没写的赛季用 sprint.js 里的 */
     box(se) {
       if (se.teams.some(t => t.box == null)) return undefined;
@@ -71,11 +78,11 @@
         grid = Season.grid(st, r).map(id => (id === se.me ? "me" : id));
       return G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace, box: Season.box(se), dense: se.dense });
     },
-    /* 某一站排位赛的关卡。种子由赛季和分站定死，重开不会换一批对手成绩，也不会换天气 */
+    /* 某一站排位赛的关卡。种子由赛季的 born 和分站代号里的数字定死，重开不会换一批对手成绩，也不会换天气 */
     qualiLevel(st, r) {
       const se = Season.of(st),
         q = se.quali,
-        seed = (Math.imul(st.born % 2147483647, 31) + (se.rounds.indexOf(r) + 1) * 7919) | 0,
+        seed = (Math.imul(st.born % 2147483647, 31) + +r.id.slice(1) * 7919) | 0,
         wet = r.sky === "rain" && G.rng(seed ^ 0x5bd1)() < q.wet[0],
         L = G.shortLevel(Season.short(r), { sky: wet ? "rain" : "dry", grid: ["me"], pace: se.pace }),
         sprint = Object.assign({}, L.sprint, {

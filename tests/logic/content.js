@@ -5,7 +5,7 @@ const bad = [], no = (ok, t) => { if (!ok) bad.push(t); return ok; };
 const has = f => fs.existsSync(GAME + f), num = (...a) => a.every(Number.isFinite), color = c => /^#[0-9a-f]{6}$/i.test(c);
 
 /* 已经发布的代号。玩家的成绩和进度靠它认，只能往后加，不能删改 */
-const OLD = 'br08 gb20 br16 ad21 br26 ad26 sp_int sp_sil sp_yas'.split(' ');
+const OLD = 'br08 gb20 br16 ad21 br26 ad26 sp_int sp_sil sp_yas sp_mon sp_spa sp_suz'.split(' ');
 
 // 脚本清单
 const list = load.list(), walk = d => fs.readdirSync(GAME + d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? walk(d + f.name + '/') : d + f.name);
@@ -37,7 +37,9 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
     for (const m of ['c', 'n']) for (const q of ['lo', 'hi']) e(has(`tex/tree_${r.set}_${m}_${q}.webp`), `没有树的贴图 tree_${r.set}_${m}_${q}.webp`);
   }
   e(!t.skyline || num(t.skyline.count, t.skyline.dist, t.skyline.height), 'skyline 不全');
-  e(!t.landmark || t.skyline && num(t.landmark.at) && t.landmark.kind === 'hotel', 'landmark 目前只有 hotel，并且要有 skyline，它借用远处楼房的材质');
+  const lm = t.landmark, LM = { hotel: ['at'], banking: ['at', 'turn', 'from', 'to'], wheel: ['at', 'side', 'dist', 'size'] };
+  e(!lm || LM[lm.kind] && num(...LM[lm.kind].map(k => lm[k])), 'landmark 只能是 ' + Object.keys(LM).join('、') + '，或者少了数字');
+  e(lm?.kind !== 'hotel' || t.skyline, 'hotel 要有 skyline，它借用远处楼房的材质');
   e(num(t.roof) && t.stands?.every(s => s.length === 5 && num(...s) && Math.abs(s[1]) === 1), 'roof 或 stands 不对');
   e(num(t.boardWalls) && t.boards?.length === 5 && t.boards.every(b => b[0] && color(b[1]) && color(b[2])), 'boards 要正好 5 条，每条是文字、底色、字色');
   if (t.short) {
@@ -48,6 +50,10 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
   const T = G.getTrack(id);
   e(['x', 'y', 'z', 'k', 'line', 'wl', 'wr'].every(k => T[k].every(Number.isFinite)), '算出来的几何里有坏值');
   e(T.len > 2500 && T.len < 8000, `算出来一圈 ${T.len.toFixed(0)} 米，单位可能不是米`);
+  // 赛道自己穿过自己的地方要写 crossing，上下至少隔 6.5 米，不然桥下的围网会穿过桥面
+  const hits = []; for (let i = 0; i < T.N; i += 2) for (let j = i + 40; j < T.N && j < i + T.N - 40; j += 2) if (Math.hypot(T.x[i] - T.x[j], T.z[i] - T.z[j]) < T.hw[i] + T.hw[j]) hits.push([i, j]);
+  e(!hits.length || T.cross, '有两段路叠在一起，要写 crossing'); e(!T.cross || hits.length && T.cross.clear >= 6.5, `立交上下只隔 ${T.cross && T.cross.clear.toFixed(1)} 米`);
+  if (T.cross) { const c = T.cross, far = (a, b) => Math.min(T.w(a - b), T.w(b - a)) * T.ds; e(hits.every(([a, b]) => Math.min(far(a, c.under) + far(b, c.over), far(b, c.under) + far(a, c.over)) < 80), 'crossing 写的位置不对'); }
   e(num(...[p.in, p.a, 0, p.b, p.out].flatMap(z => G.pitLane(id).edge(z))), '维修区路线算不出来');
 }
 
@@ -70,7 +76,8 @@ for (const l of all) {
 
 // 赛季。分站代号、车手和发车名单发布后不能改，玩家的积分靠它们认
 const OLDS = { s26: 'r1 r2 r3 r4 r5 r6|ALO ANT H26 HAD LAW LEC LIN NOR PIA RUS STR V26',
-  s26_22: 'r1 r2 r3 r4 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26' };
+  s26_22: 'r1 r2 r3 r4 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26',
+  s26_12: 'r7 r2 r8 r9 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26' };
 for (const [id, was] of Object.entries(OLDS)) {
   const s = G.SEASONS[id]; if (no(s, '已发布的赛季 ' + id + ' 不见了')) no(s.rounds.map(r => r.id).join(' ') + '|' + [...s.grid].sort().join(' ') === was, `已发布的赛季 ${id} 改了分站或车手，玩家的积分会乱`);
 }
@@ -86,7 +93,11 @@ for (const [id, s] of Object.entries(G.SEASONS)) {
     e(q.out.length === 2 && q.out.every(n => n > 0) && s.grid.length - q.out[0] - q.out[1] >= 3, 'quali.out 要写 Q1、Q2 淘汰几人，留给 Q3 至少 3 人');
     e(Number.isInteger(q.spare) && q.spare >= 0 && q.at < -200 && q.evo.length === 3 && q.ease.length === 3 && q.band.length === 3 && num(q.dev, ...q.evo, ...q.ease, ...q.band.flat(), ...q.slip, ...q.wet), 'quali 不全');
   }
-  e(new Set(s.rounds.map(r => r.id)).size === s.rounds.length, '分站代号重复');
+  e(new Set(s.rounds.map(r => r.id)).size === s.rounds.length && s.rounds.every(r => /^r[1-9]\d*$/.test(r.id)), '分站代号重复，或者不是 r 加数字');
+  for (const o of s.takes || []) { // 能接过来的旧赛季：积分、车手一样，分站一站不少
+    const b = G.SEASONS[o], j = JSON.stringify; if (!e(b && b.closed, 'takes 里的 ' + o + ' 不存在，或者没写 closed')) continue;
+    e(j([b.me, b.points, b.full, b.teams]) === j([s.me, s.points, s.full, s.teams]) && b.rounds.every(r => s.rounds.some(q => j(q) === j(r))), '接不了 ' + o + '：积分、车队或分站不一样');
+  }
   for (const r of s.rounds) { const t = G.TRACKS[r.track]; e(t && t.short && r.laps >= 3 && (r.sky === 'dry' || r.sky === 'rain' && t.short.rainEnv), r.id + ' 的赛道、圈数或天气不对'); }
 }
 console.log(bad.length ? bad.map(t => '   !! ' + t).join('\n') : `内容检查通过，${Object.keys(G.TRACKS).length} 条赛道，${all.length} 关，${Object.keys(G.SEASONS).length} 个赛季`);

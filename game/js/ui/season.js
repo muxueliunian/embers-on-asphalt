@@ -22,9 +22,9 @@ G.SeasonUI = U => {
       save();
       U.saves.sync();
     };
-  /* 旧版赛季一场都没跑过，就直接换成现在的 */
+  /* 旧版赛季能换成现在的就换 */
   const renew = () => {
-    if (st() && se().closed && !R.done(st()).length && !Object.keys(st().quali).length) S.season = R.fresh(ID, st().born);
+    if (st()) S.season = R.move(st(), ID) || st();
   };
   /* 用过哪些难度：“标准 4 站、进阶 2 站” */
   const diffs = L => {
@@ -67,7 +67,7 @@ G.SeasonUI = U => {
     if (!st()) {
       k = se().name + "，" + n + " 站，" + se().grid.length + " 辆车";
       t = "从第 1 站开始";
-      g = "三条赛道各跑两次，有干地、变天和夜赛。前十名按 F1 正赛计分，跑完 " + n + " 站看谁是冠军。";
+      g = se().about + "前十名按 F1 正赛计分，跑完 " + n + " 站看谁是冠军。";
       b = "每站先跑排位赛定发车顺序。正赛约 7 到 12 分钟，可以分几次跑完，进度自动保存。";
       go = "开始赛季";
     } else if (over()) {

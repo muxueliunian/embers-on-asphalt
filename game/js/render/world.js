@@ -87,6 +87,7 @@
   Object.assign(G.ENVS, {
     sun26: Object.assign({}, G.ENVS.sun20, { ground: [0.33, 0.34, 0.27], tl: [0.12, 0.16, 0.1], fogD: 0.00045 }),
     sun26s: G.ENVS.sun20,
+    cloud26: Object.assign({}, G.ENVS.rain08, { rain: 0, fogD: 0.0008, exp: 1.9, con: 1.5, ground: [0.13, 0.14, 0.12], tl: [0.06, 0.08, 0.07] }), // 阴天，路面是干的
     mixed26: Object.assign({}, G.ENVS.rain08, { rain: 0.85, fogD: 0.0036, exp: 2.08, con: 1.6, ground: [0.085, 0.088, 0.078] }),
   });
   G.canvas =
@@ -470,6 +471,7 @@ float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);r
             aB: i => brk[i],
             aTx: i => T.tx[i],
             aTz: i => T.tz[i],
+            ...(T.cross ? { oc: i => this.underDark(i) } : {}),
           },
         );
         const m = new THREE.Mesh(g, mat);
@@ -570,7 +572,7 @@ diffuseColor.rgb=gr;`,
                 [s * (h + Math.max(1.6, (w - h) * 0.55)), -0.1],
                 [s * Math.min(w - 0.02, Math.max(h + Math.max(1.6, (w - h) * 0.55) + 0.05, w - 1.1)), -0.115],
                 [s * w, -0.12],
-                [s * (w + 5), -0.35],
+                [s * (w + (this.overAt(i) < 134 ? 0.6 : 5)), -0.35], // 桥面路段两侧是挡墙，不往外铺
               ];
               return s < 0 ? r.reverse() : r;
             },
@@ -578,7 +580,7 @@ diffuseColor.rgb=gr;`,
               aRun: i => run(i),
               aD: (i, n) => Math.abs(n) - T.hw[i],
               aBed: (i, n) => bed(i, Math.abs(n) - T.hw[i]),
-              oc: (i, n) => (Math.abs(Math.abs(n) - W[i]) < 0.05 ? 0.55 : 0),
+              oc: (i, n) => Math.max(Math.abs(Math.abs(n) - W[i]) < 0.05 ? 0.55 : 0, this.underDark(i)),
             },
           );
           const m = new THREE.Mesh(g, vm);
@@ -613,7 +615,8 @@ diffuseColor.rgb=gr;`,
         for (let i = 0; i < T.N; i += 6) {
           const d = (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2;
           if (d < md) md = d;
-          const q = 1 / ((d + 60) * (d + 60));
+          // 立交桥附近的地面跟下层走，桥面路段慢慢退出加权
+          const q = (T.cross ? G.smooth(50, 110, this.overAt(i)) : 1) / ((d + 60) * (d + 60));
           s += T.y[i] * q;
           w += q;
         }
@@ -789,7 +792,7 @@ diffuseColor.rgb=gr;`,
         const m = o.material;
         if (m) for (const q of [].concat(m)) q.dispose();
       });
-      for (const k of ["tBan", "tFen", "tWin", "tPit"]) if (this[k]) this[k].dispose();
+      for (const k of ["tBan", "tFen", "tWin", "tPit", "tSign"]) if (this[k]) this[k].dispose();
       if (this.pitT) this.pitT.forEach(t => t.dispose());
       this.sky.rt.dispose();
       if (this.sun.shadow.map) this.sun.shadow.map.dispose();

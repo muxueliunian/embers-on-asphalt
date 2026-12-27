@@ -286,6 +286,26 @@
     T.lineK = lk(T.line);
     T.rainK = lk(T.rain);
     T.w = w;
+    /* 里程差，取最近的一侧 */
+    T.wrapS = d => d - len * Math.round(d / len);
+    // 立交：在数据写的位置附近找出上下两层最近的一对样本，half 是桥面半宽
+    if (def.crossing) {
+      const a = Math.round(def.crossing.under * N),
+        b = Math.round(def.crossing.over * N),
+        q = Math.round(120 / ds);
+      let bd = 1e9;
+      for (let i = a - q; i <= a + q; i++)
+        for (let j = b - q; j <= b + q; j++) {
+          const d = Math.hypot(T.x[w(i)] - T.x[w(j)], T.z[w(i)] - T.z[w(j)]);
+          if (d < bd) {
+            bd = d;
+            T.cross = { under: w(i), over: w(j) };
+          }
+        }
+      const c = T.cross;
+      c.half = (T.wl[c.over] + T.wr[c.over]) / 2 + 0.6;
+      c.clear = T.y[c.over] - T.y[c.under];
+    }
     T.at = (arr, s) => {
       let u = s / ds;
       u -= Math.floor(u / N) * N;
