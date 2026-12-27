@@ -9,75 +9,217 @@
 "use strict";
 (() => {
   /* 四款真实 F1 动力单元声学配置 */
-  const PROFILES = G.ENGINE_PROFILES = {
+  const PROFILES = (G.ENGINE_PROFILES = {
     v8_2008: {
-      id: "v8_2008", cyl: 8, turbo: false, mgu: false,
+      id: "v8_2008",
+      cyl: 8,
+      turbo: false,
+      mgu: false,
       /* 平曲轴 180°：左右气缸列交替 90° 等间隔点火 */
       ang: [0, 90, 180, 270, 360, 450, 540, 630].map(a => a / 720),
       bank: [0, 1, 0, 1, 0, 1, 0, 1],
       cylVar: [1.05, 0.95, 1.03, 0.97, 0.96, 1.04, 1.01, 0.99],
       /* 4-1 等长铬镍铁合金排气歧管波导（ms）：微差制造立体声与 2/6 阶底气，避免在主频段产生破坏性陷波 */
-      d1L: 1.05, d1R: 1.13, d2: 2.35, fb1: 0.22, fb2: -0.10, pipeDamp: 0.42,
+      d1L: 1.05,
+      d1R: 1.13,
+      d2: 2.35,
+      fb1: 0.22,
+      fb2: -0.1,
+      pipeDamp: 0.42,
       /* 固定共振峰 [频率 Hz, Q, 增益]：低中频厚实胸腔、720Hz 中高转过渡、1320Hz 标志性 V8 高转号角嘶鸣、2650Hz 金属尖啸、4400Hz 钛合金泛音 */
-      formants: [[340, 1.0, 0.65], [720, 1.25, 1.15], [1320, 1.65, 1.45], [2600, 1.85, 1.10], [4350, 1.75, 0.62]],
+      formants: [
+        [340, 1.0, 0.65],
+        [720, 1.25, 1.15],
+        [1320, 1.65, 1.45],
+        [2600, 1.85, 1.1],
+        [4350, 1.75, 0.62],
+      ],
       /* 头顶碳纤进气箱 ITB 共鸣（紧贴头盔后方） */
-      intakeF: [520, 1260], intakeGain: 0.62,
-      pulseW: 1.38, riseOn: 0.14, riseOff: 0.24, decayOn: 2.35, decayOff: 1.75,
-      turbLP: 0, wgMix: 0, offCut: 0.25, offPattern: [0, 1, 0, 0, 0, 1, 0, 0], popRate: 0.06,
-      satDrive: 2.15, asym: 0.14, mechBase: 0.20,
-      helmetScoop: -2.2, warmF: 240, warmG: 3.8, lpMin: 4000, lpSpan: 7600,
-      gearGain: 0.024, gearTone: 1.14, turbGain: 0, mguGain: 0, outGain: 1.45
+      intakeF: [520, 1260],
+      intakeGain: 0.62,
+      pulseW: 1.38,
+      riseOn: 0.14,
+      riseOff: 0.24,
+      decayOn: 2.35,
+      decayOff: 1.75,
+      turbLP: 0,
+      wgMix: 0,
+      offCut: 0.25,
+      offPattern: [0, 1, 0, 0, 0, 1, 0, 0],
+      popRate: 0.06,
+      satDrive: 2.15,
+      asym: 0.14,
+      mechBase: 0.2,
+      helmetScoop: -2.2,
+      warmF: 240,
+      warmG: 3.8,
+      lpMin: 4000,
+      lpSpan: 7600,
+      gearGain: 0.024,
+      gearTone: 1.14,
+      turbGain: 0,
+      mguGain: 0,
+      outGain: 1.45,
     },
     v6_2016: {
-      id: "v6_2016", cyl: 6, turbo: true, mgu: true,
+      id: "v6_2016",
+      cyl: 6,
+      turbo: true,
+      mgu: true,
       /* 90° V6 + 30° 分体曲柄销：120° 等间隔点火（3 阶主导） */
       ang: [0, 120, 240, 360, 480, 600].map(a => a / 720),
       bank: [0, 1, 0, 1, 0, 1],
       cylVar: [1.08, 0.92, 1.05, 0.94, 1.04, 0.97],
-      d1L: 1.48, d1R: 1.64, d2: 3.15, fb1: 0.20, fb2: -0.09, pipeDamp: 0.45,
+      d1L: 1.48,
+      d1R: 1.64,
+      d2: 3.15,
+      fb1: 0.2,
+      fb2: -0.09,
+      pipeDamp: 0.45,
       /* 2016 雷诺/TAG Heuer：粗犷中低频吼声 + 独立泄压阀排气管中高频颗粒感 */
-      formants: [[195, 1.05, 0.92], [440, 1.30, 1.25], [960, 1.65, 1.05], [1980, 1.75, 0.68], [3300, 1.65, 0.30]],
-      intakeF: [320, 820], intakeGain: 0.38,
-      pulseW: 1.45, riseOn: 0.16, riseOff: 0.26, decayOn: 2.30, decayOff: 1.75,
-      turbLP: 1950, wgMix: 0.48, offCut: 0.45, offPattern: [0, 1, 0, 1, 0, 0], popRate: 0.08,
-      satDrive: 1.95, asym: 0.18, mechBase: 0.18,
-      helmetScoop: -1.8, warmF: 165, warmG: 4.5, lpMin: 2800, lpSpan: 5800,
-      gearGain: 0.022, gearTone: 1.0, turbGain: 0.026, turbPitch: 1.0, flutter: 1.05, mguGain: 0.020, outGain: 1.32
+      formants: [
+        [195, 1.05, 0.92],
+        [440, 1.3, 1.25],
+        [960, 1.65, 1.05],
+        [1980, 1.75, 0.68],
+        [3300, 1.65, 0.3],
+      ],
+      intakeF: [320, 820],
+      intakeGain: 0.38,
+      pulseW: 1.45,
+      riseOn: 0.16,
+      riseOff: 0.26,
+      decayOn: 2.3,
+      decayOff: 1.75,
+      turbLP: 1950,
+      wgMix: 0.48,
+      offCut: 0.45,
+      offPattern: [0, 1, 0, 1, 0, 0],
+      popRate: 0.08,
+      satDrive: 1.95,
+      asym: 0.18,
+      mechBase: 0.18,
+      helmetScoop: -1.8,
+      warmF: 165,
+      warmG: 4.5,
+      lpMin: 2800,
+      lpSpan: 5800,
+      gearGain: 0.022,
+      gearTone: 1.0,
+      turbGain: 0.026,
+      turbPitch: 1.0,
+      flutter: 1.05,
+      mguGain: 0.02,
+      outGain: 1.32,
     },
     v6_2020: {
-      id: "v6_2020", cyl: 6, turbo: true, mgu: true,
+      id: "v6_2020",
+      cyl: 6,
+      turbo: true,
+      mgu: true,
       ang: [0, 120, 240, 360, 480, 600].map(a => a / 720),
       bank: [0, 1, 0, 1, 0, 1],
       cylVar: [1.04, 0.96, 1.02, 0.98, 1.03, 0.97],
-      d1L: 1.56, d1R: 1.65, d2: 3.30, fb1: 0.19, fb2: -0.08, pipeDamp: 0.48,
+      d1L: 1.56,
+      d1R: 1.65,
+      d2: 3.3,
+      fb1: 0.19,
+      fb2: -0.08,
+      pipeDamp: 0.48,
       /* 2020 梅赛德斯 W11：浑厚深沉、最平顺的低中音域 + 贴近舱壁的分体式涡轮清脆哨音 */
-      formants: [[170, 1.05, 1.02], [385, 1.25, 1.22], [840, 1.55, 0.92], [1760, 1.65, 0.52], [3050, 1.55, 0.24]],
-      intakeF: [290, 740], intakeGain: 0.36,
-      pulseW: 1.48, riseOn: 0.18, riseOff: 0.28, decayOn: 2.20, decayOff: 1.70,
-      turbLP: 1700, wgMix: 0.36, offCut: 0.28, offPattern: [0, 1, 0, 0, 0, 1], popRate: 0.045,
-      satDrive: 1.80, asym: 0.12, mechBase: 0.20,
-      helmetScoop: -1.6, warmF: 150, warmG: 5.0, lpMin: 2600, lpSpan: 5600,
-      gearGain: 0.019, gearTone: 0.96, turbGain: 0.032, turbPitch: 1.08, flutter: 0.70, mguGain: 0.020, outGain: 1.32
+      formants: [
+        [170, 1.05, 1.02],
+        [385, 1.25, 1.22],
+        [840, 1.55, 0.92],
+        [1760, 1.65, 0.52],
+        [3050, 1.55, 0.24],
+      ],
+      intakeF: [290, 740],
+      intakeGain: 0.36,
+      pulseW: 1.48,
+      riseOn: 0.18,
+      riseOff: 0.28,
+      decayOn: 2.2,
+      decayOff: 1.7,
+      turbLP: 1700,
+      wgMix: 0.36,
+      offCut: 0.28,
+      offPattern: [0, 1, 0, 0, 0, 1],
+      popRate: 0.045,
+      satDrive: 1.8,
+      asym: 0.12,
+      mechBase: 0.2,
+      helmetScoop: -1.6,
+      warmF: 150,
+      warmG: 5.0,
+      lpMin: 2600,
+      lpSpan: 5600,
+      gearGain: 0.019,
+      gearTone: 0.96,
+      turbGain: 0.032,
+      turbPitch: 1.08,
+      flutter: 0.7,
+      mguGain: 0.02,
+      outGain: 1.32,
     },
     v6_2021: {
-      id: "v6_2021", cyl: 6, turbo: true, mgu: true,
+      id: "v6_2021",
+      cyl: 6,
+      turbo: true,
+      mgu: true,
       ang: [0, 120, 240, 360, 480, 600].map(a => a / 720),
       bank: [0, 1, 0, 1, 0, 1],
       cylVar: [1.08, 0.92, 1.06, 0.94, 1.05, 0.95],
-      d1L: 1.40, d1R: 1.58, d2: 2.95, fb1: 0.22, fb2: -0.10, pipeDamp: 0.40,
+      d1L: 1.4,
+      d1R: 1.58,
+      d2: 2.95,
+      fb1: 0.22,
+      fb2: -0.1,
+      pipeDamp: 0.4,
       /* 2021 红牛本田 RA621H：紧凑尖锐金属咆哮 + 极强固定气缸列收油断缸金属嘶吼（1.5阶/0.5阶颗粒感）+ 醒目 ERS 电机声 */
-      formants: [[195, 1.05, 0.94], [490, 1.40, 1.28], [1120, 1.75, 1.15], [2350, 1.90, 0.76], [3750, 1.75, 0.34]],
-      intakeF: [350, 890], intakeGain: 0.44,
-      pulseW: 1.40, riseOn: 0.14, riseOff: 0.22, decayOn: 2.50, decayOff: 1.95,
-      turbLP: 2250, wgMix: 0.56, offCut: 0.88, offPattern: [0, 1, 0, 1, 0, 1], popRate: 0.14,
-      satDrive: 2.10, asym: 0.20, mechBase: 0.18,
-      helmetScoop: -1.9, warmF: 170, warmG: 4.2, lpMin: 3000, lpSpan: 6400,
-      gearGain: 0.024, gearTone: 1.04, turbGain: 0.028, turbPitch: 1.04, flutter: 1.0, mguGain: 0.034, outGain: 1.24
-    }
-  };
+      formants: [
+        [195, 1.05, 0.94],
+        [490, 1.4, 1.28],
+        [1120, 1.75, 1.15],
+        [2350, 1.9, 0.76],
+        [3750, 1.75, 0.34],
+      ],
+      intakeF: [350, 890],
+      intakeGain: 0.44,
+      pulseW: 1.4,
+      riseOn: 0.14,
+      riseOff: 0.22,
+      decayOn: 2.5,
+      decayOff: 1.95,
+      turbLP: 2250,
+      wgMix: 0.56,
+      offCut: 0.88,
+      offPattern: [0, 1, 0, 1, 0, 1],
+      popRate: 0.14,
+      satDrive: 2.1,
+      asym: 0.2,
+      mechBase: 0.18,
+      helmetScoop: -1.9,
+      warmF: 170,
+      warmG: 4.2,
+      lpMin: 3000,
+      lpSpan: 6400,
+      gearGain: 0.024,
+      gearTone: 1.04,
+      turbGain: 0.028,
+      turbPitch: 1.04,
+      flutter: 1.0,
+      mguGain: 0.034,
+      outGain: 1.24,
+    },
+  });
 
   /* 2026 年：取消了热能回收电机，动能电机功率约为原来的三倍，电机声更明显 */
-  PROFILES.v6_2026 = Object.assign({}, PROFILES.v6_2021, { id: "v6_2026", mguGain: PROFILES.v6_2021.mguGain * 1.5, turbGain: PROFILES.v6_2021.turbGain * 0.8 });
+  PROFILES.v6_2026 = Object.assign({}, PROFILES.v6_2021, {
+    id: "v6_2026",
+    mguGain: PROFILES.v6_2021.mguGain * 1.5,
+    turbGain: PROFILES.v6_2021.turbGain * 0.8,
+  });
   const profileFor = race => {
     if (!race || !race.L) return PROFILES.v6_2020;
     const id = race.L.id;
@@ -90,12 +232,18 @@
   };
 
   const bqBand = (f, q, sr) => {
-    const fc = Math.max(30, Math.min(sr * 0.44, f)), w = 2 * Math.PI * fc / sr, al = Math.sin(w) / (2 * Math.max(0.4, q)), a0 = 1 + al;
-    return { b0: al / a0, b1: 0, b2: -al / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 };
+    const fc = Math.max(30, Math.min(sr * 0.44, f)),
+      w = (2 * Math.PI * fc) / sr,
+      al = Math.sin(w) / (2 * Math.max(0.4, q)),
+      a0 = 1 + al;
+    return { b0: al / a0, b1: 0, b2: -al / a0, a1: (-2 * Math.cos(w)) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 };
   };
   const bqTick = (f, x) => {
     const y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
-    f.x2 = f.x1; f.x1 = x; f.y2 = f.y1; f.y1 = y;
+    f.x2 = f.x1;
+    f.x1 = x;
+    f.y2 = f.y1;
+    f.y1 = y;
     return y;
   };
 
@@ -104,50 +252,67 @@
   const rngA = G.rng(77);
   G.synthEngine = (cyl, rpm, load, sr, profId, dryOnly) => {
     const P = PROFILES[profId] || (cyl === 8 ? PROFILES.v8_2008 : PROFILES.v6_2020);
-    const cyc = 120 / rpm, M = Math.max(10, Math.round(0.85 / cyc)), n = Math.round(M * cyc * sr), per = n / M;
-    const exL = new Float32Array(n), exR = new Float32Array(n), inB = new Float32Array(n);
-    const ang = P.ang, bank = P.bank, cvar = P.cylVar, pat = P.offPattern, C = P.cyl;
-    const width = P.pulseW, rise = load ? P.riseOn : P.riseOff, dec = load ? P.decayOn : P.decayOff;
-    const offCut = !load ? P.offCut : 0, popRate = !load ? P.popRate : 0;
-    const invPer = 1 / per, pi = Math.PI;
+    const cyc = 120 / rpm,
+      M = Math.max(10, Math.round(0.85 / cyc)),
+      n = Math.round(M * cyc * sr),
+      per = n / M;
+    const exL = new Float32Array(n),
+      exR = new Float32Array(n),
+      inB = new Float32Array(n);
+    const ang = P.ang,
+      bank = P.bank,
+      cvar = P.cylVar,
+      pat = P.offPattern,
+      C = P.cyl;
+    const width = P.pulseW,
+      rise = load ? P.riseOn : P.riseOff,
+      dec = load ? P.decayOn : P.decayOff;
+    const offCut = !load ? P.offCut : 0,
+      popRate = !load ? P.popRate : 0;
+    const invPer = 1 / per,
+      pi = Math.PI;
 
     /* 每个循环逐缸生成：保证首尾严格周期衔接 */
     for (let m = 0; m < M; m++) {
       for (let c = 0; c < C; c++) {
         const cutThis = offCut > 0 && pat[c] === 1 && rngA() < offCut;
         const popThis = !load && !cutThis && rngA() < popRate;
-        const t0 = (m + ang[c] + (rngA() - 0.5) * 0.0010) * per;
+        const t0 = (m + ang[c] + (rngA() - 0.5) * 0.001) * per;
         let A = cvar[c] * (1 + (rngA() - 0.5) * (load ? 0.07 : 0.24)) * (load ? 1.0 : 0.48);
         if (cutThis) A *= 0.16;
         if (popThis) A *= 2.25;
-        const lenSamp = Math.min(n - 1, Math.ceil(width / C * per));
-        const i0 = Math.floor(t0), frac = t0 - i0;
+        const lenSamp = Math.min(n - 1, Math.ceil((width / C) * per));
+        const i0 = Math.floor(t0),
+          frac = t0 - i0;
         for (let k = 0; k < lenSamp; k++) {
           const u = (k - frac) * invPer * C;
           if (u < 0 || u >= width) continue;
           let p;
-          if (u < rise) p = 0.5 - 0.5 * Math.cos(pi * u / rise);
+          if (u < rise) p = 0.5 - 0.5 * Math.cos((pi * u) / rise);
           else {
             const d = u - rise;
             const main = Math.exp(-d * dec);
-            const scav = -0.10 * Math.sin(pi * Math.min(1, d / (width - rise))) * Math.exp(-d * 2.1);
+            const scav = -0.1 * Math.sin(pi * Math.min(1, d / (width - rise))) * Math.exp(-d * 2.1);
             p = main + scav;
           }
           const turb = (rngA() - 0.5) * Math.abs(p) * (load ? 0.24 : 0.48);
           const v = (p + turb) * A;
-          const idx = ((i0 + k) % n + n) % n;
-          if (bank[c] === 0) exL[idx] += v; else exR[idx] += v;
+          const idx = (((i0 + k) % n) + n) % n;
+          if (bank[c] === 0) exL[idx] += v;
+          else exR[idx] += v;
         }
         /* 进气空滤箱脉冲（与排气相差约半个循环，油门打开时增强） */
         if (load > 0.05) {
-          const tIn = (m + ((ang[c] + 0.52) % 1)) * per, iIn = Math.floor(tIn), fIn = tIn - iIn;
-          const lenIn = Math.min(n - 1, Math.ceil(1.05 / C * per));
+          const tIn = (m + ((ang[c] + 0.52) % 1)) * per,
+            iIn = Math.floor(tIn),
+            fIn = tIn - iIn;
+          const lenIn = Math.min(n - 1, Math.ceil((1.05 / C) * per));
           const Ai = cvar[c] * P.intakeGain * load;
           for (let k = 0; k < lenIn; k++) {
             const u = (k - fIn) * invPer * C;
             if (u < 0 || u >= 1.05) continue;
-            const s = Math.sin(pi * u / 1.05);
-            const idx = ((iIn + k) % n + n) % n;
+            const s = Math.sin((pi * u) / 1.05);
+            const idx = (((iIn + k) % n) + n) % n;
             inB[idx] += s * s * Ai;
           }
         }
@@ -155,19 +320,26 @@
     }
 
     /* 双排气列固定长度波导 + 涡轮阻尼 + 固定共振峰；两遍收敛确保首尾无缝 */
-    const y = new Float32Array(n), hL = new Float32Array(n), hR = new Float32Array(n);
+    const y = new Float32Array(n),
+      hL = new Float32Array(n),
+      hR = new Float32Array(n);
     const d1L = Math.max(2, Math.round(sr * P.d1L * 0.001));
     const d1R = Math.max(2, Math.round(sr * P.d1R * 0.001));
     const d2 = Math.max(3, Math.round(sr * P.d2 * 0.001));
     const F = P.formants.map(([f, q, g]) => Object.assign(bqBand(f, q, sr), { g }));
     const Fi = P.intakeF.map(f => bqBand(f, 1.5, sr));
-    const tAlpha = P.turbLP > 0 ? 1 - Math.exp(-2 * pi * P.turbLP / sr) : 1;
-    let tState = 0, lpL = 0, lpR = 0, dc = 0;
+    const tAlpha = P.turbLP > 0 ? 1 - Math.exp((-2 * pi * P.turbLP) / sr) : 1;
+    let tState = 0,
+      lpL = 0,
+      lpR = 0,
+      dc = 0;
 
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < n; i++) {
-        const aL = hL[(i - d1L + n) % n], bL = hL[(i - d2 + n) % n];
-        const aR = hR[(i - d1R + n) % n], bR = hR[(i - d2 + n) % n];
+        const aL = hL[(i - d1L + n) % n],
+          bL = hL[(i - d2 + n) % n];
+        const aR = hR[(i - d1R + n) % n],
+          bR = hR[(i - d2 + n) % n];
         lpL += (aL - lpL) * (1 - P.pipeDamp);
         lpR += (aR - lpR) * (1 - P.pipeDamp);
         const vL = exL[i] + lpL * P.fb1 + bL * P.fb2;
@@ -177,21 +349,21 @@
         let sum = vL * 0.55 + vR * 0.49;
         if (P.turbLP > 0) {
           tState += (sum - tState) * tAlpha;
-          const wg = P.wgMix * (load ? 1.0 : 0.30);
+          const wg = P.wgMix * (load ? 1.0 : 0.3);
           sum = tState * (1 - wg * 0.45) + sum * (wg * 0.65);
         }
         let o;
         if (dryOnly) {
-          o = sum + inB[i] * 0.60;
+          o = sum + inB[i] * 0.6;
         } else {
           o = sum * 0.32;
           for (let j = 0; j < F.length; j++) o += bqTick(F[j], sum) * F[j].g * 0.95;
           const iv = inB[i];
           if (iv !== 0 || load > 0.05) {
-            o += (bqTick(Fi[0], iv) * 0.85 + bqTick(Fi[1], iv) * 0.60 + iv * 0.22) * 0.80;
+            o += (bqTick(Fi[0], iv) * 0.85 + bqTick(Fi[1], iv) * 0.6 + iv * 0.22) * 0.8;
           }
         }
-        const drv = (load ? P.satDrive : P.satDrive * 0.65);
+        const drv = load ? P.satDrive : P.satDrive * 0.65;
         o = Math.tanh(o * drv + P.asym * o * o * (o > 0 ? 0.5 : -0.18));
         dc += (o - dc) * 0.002;
         y[i] = o - dc;
@@ -201,7 +373,8 @@
     let rms = 0;
     for (let i = 0; i < n; i++) rms += y[i] * y[i];
     rms = Math.sqrt(rms / n) || 1e-4;
-    const target = load ? 0.25 : 0.115, k = target / rms;
+    const target = load ? 0.25 : 0.115,
+      k = target / rms;
     for (let i = 0; i < n; i++) y[i] = G.clamp(y[i] * k, -1, 1);
     return y;
   };
@@ -537,7 +710,9 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       if (!this.ctx) {
         const C = globalThis.AudioContext || globalThis.webkitAudioContext;
         if (C) {
-          try { this.ctx = new C({ latencyHint: "interactive" }); } catch (e) {}
+          try {
+            this.ctx = new C({ latencyHint: "interactive" });
+          } catch (e) {}
         }
         if (this.ctx) {
           const c = this.ctx;
@@ -562,14 +737,15 @@ registerProcessor("f1-engine-proc", F1EngineProc);
 
           /* 2 秒立体声粉/白混合噪声底缓冲 */
           const len = Math.max(1024, Math.floor(c.sampleRate * 2));
-          const nb = this.nbuf = c.createBuffer(1, len, c.sampleRate);
+          const nb = (this.nbuf = c.createBuffer(1, len, c.sampleRate));
           const d = nb.getChannelData(0);
-          let b0 = 0, b1 = 0;
+          let b0 = 0,
+            b1 = 0;
           for (let i = 0; i < len; i++) {
             const w = Math.random() * 2 - 1;
             b0 = b0 * 0.96 + w * 0.04;
             b1 = b1 * 0.992 + w * 0.008;
-            d[i] = G.clamp(w * 0.50 + b0 * 1.9 + b1 * 1.6, -1, 1);
+            d[i] = G.clamp(w * 0.5 + b0 * 1.9 + b1 * 1.6, -1, 1);
           }
 
           /* 45ms 座舱/头盔短脉冲响应（如果浏览器支持 ConvolverNode） */
@@ -593,22 +769,34 @@ registerProcessor("f1-engine-proc", F1EngineProc);
                 }
               }
               this.irBuf = ir;
-            } catch (e) { this.irBuf = null; }
+            } catch (e) {
+              this.irBuf = null;
+            }
           }
 
           /* 预加载 AudioWorklet 引擎模块 */
-          if (c.audioWorklet && typeof c.audioWorklet.addModule === "function" && typeof AudioWorkletNode === "function" && typeof Blob === "function" && globalThis.URL && typeof URL.createObjectURL === "function") {
+          if (
+            c.audioWorklet &&
+            typeof c.audioWorklet.addModule === "function" &&
+            typeof AudioWorkletNode === "function" &&
+            typeof Blob === "function" &&
+            globalThis.URL &&
+            typeof URL.createObjectURL === "function"
+          ) {
             this.awState = "loading";
             try {
               const blob = new Blob([WORKLET_CODE], { type: "application/javascript" });
               const url = URL.createObjectURL(blob);
-              this.awPromise = c.audioWorklet.addModule(url).then(() => {
-                URL.revokeObjectURL(url);
-                this.awState = "ready";
-              }).catch(() => {
-                URL.revokeObjectURL(url);
-                this.awState = "fail";
-              });
+              this.awPromise = c.audioWorklet
+                .addModule(url)
+                .then(() => {
+                  URL.revokeObjectURL(url);
+                  this.awState = "ready";
+                })
+                .catch(() => {
+                  URL.revokeObjectURL(url);
+                  this.awState = "fail";
+                });
             } catch (e) {
               this.awState = "fail";
             }
@@ -624,7 +812,8 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     }
 
     noise(type, f, q, dest, panVal) {
-      const c = this.ctx, s = c.createBufferSource();
+      const c = this.ctx,
+        s = c.createBufferSource();
       s.buffer = this.nbuf;
       s.loop = true;
       const bq = c.createBiquadFilter();
@@ -650,7 +839,9 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     }
 
     getCache(prof) {
-      const c = this.ctx, sr = Math.min(c.sampleRate, 32000), key = prof.id;
+      const c = this.ctx,
+        sr = Math.min(c.sampleRate, 32000),
+        key = prof.id;
       this.cache = this.cache || {};
       if (!this.cache[key]) {
         const cyl = prof.cyl;
@@ -666,7 +857,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         this.cache[key] = {
           on: an.map(r => mk(r, 1, true)),
           off: off.map(r => mk(r, 0, true)),
-          opp: mk(cyl === 8 ? 13500 : 8800, 1, false)
+          opp: mk(cyl === 8 ? 13500 : 8800, 1, false),
         };
       }
       return this.cache[key];
@@ -690,12 +881,12 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       scoop.Q.value = 1.05;
       scoop.gain.value = prof.helmetScoop;
 
-      const lp = this.lp = c.createBiquadFilter();
+      const lp = (this.lp = c.createBiquadFilter());
       lp.type = "lowpass";
       lp.frequency.value = prof.lpMin + prof.lpSpan * 0.5;
       lp.Q.value = 0.55;
 
-      const eg = this.eg = c.createGain();
+      const eg = (this.eg = c.createGain());
       eg.gain.value = 1.05;
 
       inG.connect(warm);
@@ -722,12 +913,13 @@ registerProcessor("f1-engine-proc", F1EngineProc);
 
     /* 回退引擎（用于不支持 AudioWorklet 的环境）：干激励循环 → 实时固定共振峰组（不再随 playbackRate 变调！） */
     attachFallbackEngine(prof, engIn) {
-      const c = this.ctx, K = this.getCache(prof);
-      const fbBus = this.fbBus = c.createGain();
+      const c = this.ctx,
+        K = this.getCache(prof);
+      const fbBus = (this.fbBus = c.createGain());
       fbBus.gain.value = 1;
       /* 并联固定共振峰滤波器组 */
       const dryG = c.createGain();
-      dryG.gain.value = 0.30;
+      dryG.gain.value = 0.3;
       fbBus.connect(dryG);
       dryG.connect(engIn);
       for (const [f, q, g] of prof.formants) {
@@ -741,18 +933,19 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         bp.connect(fg);
         fg.connect(engIn);
       }
-      const lay = l => l.map(q => {
-        const s = c.createBufferSource();
-        s.buffer = q.b;
-        s.loop = true;
-        const g = c.createGain();
-        g.gain.value = 0;
-        s.connect(g);
-        g.connect(fbBus);
-        s.start(0, Math.random() * q.b.duration * 0.5);
-        this.nodes.push(s);
-        return { s, g, rpm: q.rpm };
-      });
+      const lay = l =>
+        l.map(q => {
+          const s = c.createBufferSource();
+          s.buffer = q.b;
+          s.loop = true;
+          const g = c.createGain();
+          g.gain.value = 0;
+          s.connect(g);
+          g.connect(fbBus);
+          s.start(0, Math.random() * q.b.duration * 0.5);
+          this.nodes.push(s);
+          return { s, g, rpm: q.rpm };
+        });
       this.onL = lay(K.on);
       this.offL = lay(K.off);
 
@@ -788,7 +981,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           numberOfInputs: 0,
           numberOfOutputs: 1,
           outputChannelCount: [2],
-          processorOptions: { profile: prof }
+          processorOptions: { profile: prof },
         });
         const wg = c.createGain();
         wg.gain.value = 0.001;
@@ -812,7 +1005,8 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     start(race) {
       if (!this.ctx) return;
       this.stop();
-      const c = this.ctx, tok = ++this._tok;
+      const c = this.ctx,
+        tok = ++this._tok;
       this.nodes = [];
       this.extraNodes = [];
       this.cheerNodes = [];
@@ -820,7 +1014,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       this.bus.gain.value = 1;
       this.bus.connect(this.master);
       this.race = race;
-      const prof = this.prof = profileFor(race);
+      const prof = (this.prof = profileFor(race));
       this.worklet = null;
       this.workletG = null;
       this.fbBus = null;
@@ -831,7 +1025,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       this.mgu = null;
 
       /* 主引擎链 */
-      const engIn = this.engIn = this.buildEngineChain(prof);
+      const engIn = (this.engIn = this.buildEngineChain(prof));
       if (this.awState === "ready") {
         if (!this.attachWorkletEngine(prof, engIn, tok)) {
           this.attachFallbackEngine(prof, engIn);
@@ -902,8 +1096,10 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         const pan = typeof c.createStereoPanner === "function" ? c.createStereoPanner() : null;
         os.connect(ol);
         ol.connect(og);
-        if (pan) { og.connect(pan); pan.connect(this.bus); }
-        else og.connect(this.bus);
+        if (pan) {
+          og.connect(pan);
+          pan.connect(this.bus);
+        } else og.connect(this.bus);
         os.start(0, i * 0.23 + 0.05);
         this.nodes.push(os);
         this.opps.push({ s: os, g: og, l: ol, pan, rpm: K.opp.rpm, id: null });
@@ -920,15 +1116,33 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     stop() {
       this._tok++;
       if (this.nodes) {
-        for (const n of this.nodes) { try { n.stop(); n.disconnect(); } catch (e) {} }
+        for (const n of this.nodes) {
+          try {
+            n.stop();
+            n.disconnect();
+          } catch (e) {}
+        }
       }
       if (this.extraNodes) {
-        for (const n of this.extraNodes) { try { n.disconnect(); } catch (e) {} }
+        for (const n of this.extraNodes) {
+          try {
+            n.disconnect();
+          } catch (e) {}
+        }
       }
       if (this.cheerNodes) {
-        for (const n of this.cheerNodes) { try { n.stop(); n.disconnect(); } catch (e) {} }
+        for (const n of this.cheerNodes) {
+          try {
+            n.stop();
+            n.disconnect();
+          } catch (e) {}
+        }
       }
-      if (this.bus) { try { this.bus.disconnect(); } catch (e) {} }
+      if (this.bus) {
+        try {
+          this.bus.disconnect();
+        } catch (e) {}
+      }
       this.nodes = null;
       this.extraNodes = null;
       this.cheerNodes = null;
@@ -1002,9 +1216,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       const m = this.bgmManifest;
       if (!m || typeof m !== "object") return "";
       const sc = scene || this.bgmScene || "menu";
-      let raw = sc === "menu"
-        ? (m.menu || m.race || "")
-        : ((m.levels && m.levels[sc]) || m.race || m.menu || "");
+      let raw = sc === "menu" ? m.menu || m.race || "" : (m.levels && m.levels[sc]) || m.race || m.menu || "";
       raw = typeof raw === "string" ? raw.trim() : "";
       if (!raw) return "";
       if (/^(blob:|data:|https?:|\/)/i.test(raw)) return raw;
@@ -1035,7 +1247,9 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => resolve(null);
           req.onblocked = () => resolve(null);
-        } catch (e) { resolve(null); }
+        } catch (e) {
+          resolve(null);
+        }
       });
     }
 
@@ -1046,9 +1260,24 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           try {
             const tx = db.transaction("tracks", "readonly");
             const req = tx.objectStore("tracks").get("custom");
-            req.onsuccess = () => { try { db.close(); } catch (e) {} resolve(req.result || null); };
-            req.onerror = () => { try { db.close(); } catch (e) {} resolve(null); };
-          } catch (e) { try { db.close(); } catch (q) {} resolve(null); }
+            req.onsuccess = () => {
+              try {
+                db.close();
+              } catch (e) {}
+              resolve(req.result || null);
+            };
+            req.onerror = () => {
+              try {
+                db.close();
+              } catch (e) {}
+              resolve(null);
+            };
+          } catch (e) {
+            try {
+              db.close();
+            } catch (q) {}
+            resolve(null);
+          }
         });
       });
     }
@@ -1066,58 +1295,116 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         }
         return Promise.reject(new Error("no reader"));
       };
-      return Promise.all([this._openBgmDb(), readBuf()]).then(([db, data]) => {
-        if (!db || !data) { if (db) try { db.close(); } catch (e) {} return false; }
-        return new Promise(resolve => {
-          try {
-            const tx = db.transaction("tracks", "readwrite");
-            tx.objectStore("tracks").put({ name: file.name || "本地音乐", type: file.type || "", data }, "custom");
-            tx.oncomplete = () => { try { db.close(); } catch (e) {} resolve(true); };
-            tx.onerror = () => { try { db.close(); } catch (e) {} resolve(false); };
-            tx.onabort = () => { try { db.close(); } catch (e) {} resolve(false); };
-          } catch (e) { try { db.close(); } catch (q) {} resolve(false); }
-        });
-      }).catch(() => false);
+      return Promise.all([this._openBgmDb(), readBuf()])
+        .then(([db, data]) => {
+          if (!db || !data) {
+            if (db)
+              try {
+                db.close();
+              } catch (e) {}
+            return false;
+          }
+          return new Promise(resolve => {
+            try {
+              const tx = db.transaction("tracks", "readwrite");
+              tx.objectStore("tracks").put({ name: file.name || "本地音乐", type: file.type || "", data }, "custom");
+              tx.oncomplete = () => {
+                try {
+                  db.close();
+                } catch (e) {}
+                resolve(true);
+              };
+              tx.onerror = () => {
+                try {
+                  db.close();
+                } catch (e) {}
+                resolve(false);
+              };
+              tx.onabort = () => {
+                try {
+                  db.close();
+                } catch (e) {}
+                resolve(false);
+              };
+            } catch (e) {
+              try {
+                db.close();
+              } catch (q) {}
+              resolve(false);
+            }
+          });
+        })
+        .catch(() => false);
     }
 
     _deleteSavedBgm() {
-      return this._openBgmDb().then(db => {
-        if (!db) return;
-        return new Promise(resolve => {
-          try {
-            const tx = db.transaction("tracks", "readwrite");
-            tx.objectStore("tracks").delete("custom");
-            tx.oncomplete = tx.onerror = tx.onabort = () => { try { db.close(); } catch (e) {} resolve(); };
-          } catch (e) { try { db.close(); } catch (q) {} resolve(); }
-        });
-      }).catch(() => {});
+      return this._openBgmDb()
+        .then(db => {
+          if (!db) return;
+          return new Promise(resolve => {
+            try {
+              const tx = db.transaction("tracks", "readwrite");
+              tx.objectStore("tracks").delete("custom");
+              tx.oncomplete =
+                tx.onerror =
+                tx.onabort =
+                  () => {
+                    try {
+                      db.close();
+                    } catch (e) {}
+                    resolve();
+                  };
+            } catch (e) {
+              try {
+                db.close();
+              } catch (q) {}
+              resolve();
+            }
+          });
+        })
+        .catch(() => {});
     }
 
     loadSavedBgm() {
       this._bgmSavedReq = true;
       if (this._bgmSavedPromise) return this._bgmSavedPromise;
       const seq = this._bgmCustomSeq;
-      this._bgmSavedPromise = this._readSavedBgm().then(rec => {
-        const U = globalThis.URL;
-        if (!rec || !rec.data || seq !== this._bgmCustomSeq || this.bgmCustomUrl || !U || typeof U.createObjectURL !== "function" || typeof Blob !== "function") {
-          return false;
-        }
-        try {
-          const blob = new Blob([rec.data], { type: rec.type || "" });
-          this.bgmCustomUrl = U.createObjectURL(blob);
-          this.bgmCustomName = rec.name || "本地音乐";
-          this.bgmCustomSaved = true;
-          if (this._unlocked) this.syncBgm();
-          return true;
-        } catch (e) { return false; }
-      }).catch(() => false);
+      this._bgmSavedPromise = this._readSavedBgm()
+        .then(rec => {
+          const U = globalThis.URL;
+          if (
+            !rec ||
+            !rec.data ||
+            seq !== this._bgmCustomSeq ||
+            this.bgmCustomUrl ||
+            !U ||
+            typeof U.createObjectURL !== "function" ||
+            typeof Blob !== "function"
+          ) {
+            return false;
+          }
+          try {
+            const blob = new Blob([rec.data], { type: rec.type || "" });
+            this.bgmCustomUrl = U.createObjectURL(blob);
+            this.bgmCustomName = rec.name || "本地音乐";
+            this.bgmCustomSaved = true;
+            if (this._unlocked) this.syncBgm();
+            return true;
+          } catch (e) {
+            return false;
+          }
+        })
+        .catch(() => false);
       return this._bgmSavedPromise;
     }
 
     setCustomBgm(file) {
-      const U = globalThis.URL, seq = ++this._bgmCustomSeq;
+      const U = globalThis.URL,
+        seq = ++this._bgmCustomSeq;
       if (this.bgmCustomUrl && U && typeof U.revokeObjectURL === "function") {
-        try { U.revokeObjectURL(this.bgmCustomUrl); } catch (e) {}
+        try {
+          U.revokeObjectURL(this.bgmCustomUrl);
+        } catch (e) {}
       }
       this.bgmCustomUrl = "";
       this.bgmCustomName = "";
@@ -1144,9 +1431,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     }
 
     bgmTargetVol() {
-      return (this.bgmMuted || this.bgmVol <= 0.001)
-        ? 0
-        : G.clamp(this.bgmVol * 0.55 * (this.paused ? 0.45 : 1) * this.bgmDuck, 0, 1);
+      return this.bgmMuted || this.bgmVol <= 0.001 ? 0 : G.clamp(this.bgmVol * 0.55 * (this.paused ? 0.45 : 1) * this.bgmDuck, 0, 1);
     }
 
     syncBgm() {
@@ -1158,7 +1443,9 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         this._bgmCurVol = 0;
         if (this.bgmEl) {
           this.bgmEl.volume = 0;
-          try { if (!this.bgmEl.paused) this.bgmEl.pause(); } catch (e) {}
+          try {
+            if (!this.bgmEl.paused) this.bgmEl.pause();
+          } catch (e) {}
         }
         return;
       }
@@ -1209,8 +1496,8 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         for (let i = 0; i < L.length - 1; i++) {
           if (rpm >= L[i].rpm && rpm < L[i + 1].rpm) {
             const t = (rpm - L[i].rpm) / (L[i + 1].rpm - L[i].rpm);
-            w[i] = Math.cos(t * Math.PI / 2);
-            w[i + 1] = Math.sin(t * Math.PI / 2);
+            w[i] = Math.cos((t * Math.PI) / 2);
+            w[i + 1] = Math.sin((t * Math.PI) / 2);
           }
         }
       }
@@ -1232,11 +1519,17 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         if (Math.abs(this._bgmCurVol - target) < 0.002) this._bgmCurVol = target;
         this.bgmEl.volume = G.clamp(this._bgmCurVol, 0, 1);
         if (target <= 0.001 && this._bgmCurVol <= 0.002) {
-          try { if (!this.bgmEl.paused) this.bgmEl.pause(); } catch (e) {}
+          try {
+            if (!this.bgmEl.paused) this.bgmEl.pause();
+          } catch (e) {}
         }
       }
       if (!this.ready || !this.race) return;
-      const R = this.race, P = R.P, c = this.ctx, t = c.currentTime, prof = this.prof;
+      const R = this.race,
+        P = R.P,
+        c = this.ctx,
+        t = c.currentTime,
+        prof = this.prof;
       const maxF = Math.min(c.sampleRate * 0.45, 16500);
       const set = (p, v, k) => p.setTargetAtTime(isFinite(v) ? v : 0, t, Math.max(0.005, k || 0.025));
       const setF = (p, f, k) => set(p, G.clamp(f, 25, maxF), k);
@@ -1245,22 +1538,30 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       const rn = G.clamp(rpm / P.sp.red, 0.2, 1.05);
       const cut = P.shiftT > 0 ? 0.14 : 1;
       /* 倒计时阶段保持滚跑跟油负载（带细微油门呼吸），不再发呆断油 */
-      const thrRaw = counting ? (0.42 + 0.06 * Math.sin(t * 7.5)) : P.thr;
+      const thrRaw = counting ? 0.42 + 0.06 * Math.sin(t * 7.5) : P.thr;
       const th = G.clamp(thrRaw * cut, 0, 1);
-      const dyn = !!R.L.sprint, wet = dyn ? R.wet > 0.25 : R.L.wet;
+      const dyn = !!R.L.sprint,
+        wet = dyn ? R.wet > 0.25 : R.L.wet;
 
       /* 推送物理参数至 AudioWorklet 线程 */
       if (this.worklet) {
         this.worklet.port.postMessage({
           type: "set",
-          rpm, thr: thrRaw, brk: P.brk, red: P.sp.red, idle: P.sp.idle,
-          u: P.u, gear: P.gear, boost: P.boost ? 1 : 0
+          rpm,
+          thr: thrRaw,
+          brk: P.brk,
+          red: P.sp.red,
+          idle: P.sp.idle,
+          u: P.u,
+          gear: P.gear,
+          boost: P.boost ? 1 : 0,
         });
       }
 
       /* 回退采样管线同步（若 AudioWorklet 尚未接管或不可用） */
-      if (this.onL && (!this.worklet)) {
-        const a = Audio.mix(this.onL, rpm), b = Audio.mix(this.offL, rpm);
+      if (this.onL && !this.worklet) {
+        const a = Audio.mix(this.onL, rpm),
+          b = Audio.mix(this.offL, rpm);
         this.onL.forEach((l, i) => {
           set(l.s.playbackRate, G.clamp(rpm / l.rpm, 0.3, 2.5), 0.012);
           set(l.g.gain, a[i] * (0.12 + 0.88 * th) * (0.58 + 0.42 * rn) * 0.95, 0.02);
@@ -1278,7 +1579,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           set(this.turbo.g.gain, prof.turbGain * this.sp + 0.002);
         }
         if (this.mgu) {
-          setF(this.mgu.o.frequency, P.boost ? (520 + P.u * 18) : (360 + P.u * 15));
+          setF(this.mgu.o.frequency, P.boost ? 520 + P.u * 18 : 360 + P.u * 15);
           set(this.mgu.g.gain, P.boost ? prof.mguGain : P.brk > 0.25 && P.u > 20 ? prof.mguGain * 0.6 : 0, 0.04);
         }
       }
@@ -1314,7 +1615,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       const sl = G.smooth(0.75, 1.48, P.slide) * G.smooth(6, 20, P.u) + P.lock * 0.95 + Math.min(1, P.spin) * 0.65;
       const onGrass = P.surf === "grass" || P.surf === "gravel";
       const slipGain = Math.min(1, sl) * (onGrass ? 0.12 : 1);
-      set(this.tyre.g.gain, (wet ? 0.055 : 0.30) * slipGain);
+      set(this.tyre.g.gain, (wet ? 0.055 : 0.3) * slipGain);
       set(this.tyre2.g.gain, (wet ? 0.025 : 0.16) * slipGain * (0.7 + 0.5 * P.lock));
       setF(this.tyre.bq.frequency, 740 + 280 * Math.min(1.5, P.slide) + P.u * 2.2 + P.lock * 240);
       setF(this.tyre2.bq.frequency, 1460 + 420 * Math.min(1.5, P.slide) + P.lock * 480);
@@ -1336,7 +1637,10 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       /* 雨战雨点 + 轮胎排水/前车水雾声 */
       if (this.rainN) {
         const wk = dyn ? Math.min(1, R.wet * 1.5) : 1;
-        set(this.rainN.g.gain, dyn ? 0.10 * Math.min(1, R.rainLevel * 1.3) + (P.tow || 0) * 0.035 * wk : 0.042 + 0.068 * R.rainLevel + (P.tow || 0) * 0.035);
+        set(
+          this.rainN.g.gain,
+          dyn ? 0.1 * Math.min(1, R.rainLevel * 1.3) + (P.tow || 0) * 0.035 * wk : 0.042 + 0.068 * R.rainLevel + (P.tow || 0) * 0.035,
+        );
         const splashBoost = 1 + (P.tow || 0) * 0.85;
         set(this.splash.g.gain, 0.18 * Math.pow(Math.min(1.2, P.u / 58), 1.25) * (0.55 + 0.45 * R.rainLevel) * splashBoost * wk);
         setF(this.splash.bq.frequency, 720 + P.u * 14, 0.05);
@@ -1379,13 +1683,22 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       /* 先保留已绑定 ID 的槽位，避免并排超车时声源跳槽 */
       for (const slot of this.opps) {
         const hit = pick.find(x => x[1].id === slot.id);
-        if (hit) { slot._cur = hit; used.add(hit[1].id); }
-        else { slot._cur = null; slot.id = null; }
+        if (hit) {
+          slot._cur = hit;
+          used.add(hit[1].id);
+        } else {
+          slot._cur = null;
+          slot.id = null;
+        }
       }
       for (const item of pick) {
         if (used.has(item[1].id)) continue;
         const free = this.opps.find(s => !s._cur);
-        if (free) { free._cur = item; free.id = item[1].id; used.add(item[1].id); }
+        if (free) {
+          free._cur = item;
+          free.id = item[1].id;
+          used.add(item[1].id);
+        }
       }
       const tp = P.sp.tops;
       for (const slot of this.opps) {
@@ -1395,11 +1708,11 @@ registerProcessor("f1-engine-proc", F1EngineProc);
         }
         const [nd, o] = slot._cur;
         const ds = R.rel(o);
-        const rv = ds > 0 ? (o.v - P.u) : (P.u - o.v);
+        const rv = ds > 0 ? o.v - P.u : P.u - o.v;
         const dop = G.clamp(343 / Math.max(120, 343 + rv), 0.72, 1.38);
         let gi = 0;
         while (gi < tp.length - 1 && o.v > tp[gi] * 0.97) gi++;
-        const r2 = Math.max(P.sp.idle, Math.min(P.sp.red, P.sp.red * o.v / tp[gi]));
+        const r2 = Math.max(P.sp.idle, Math.min(P.sp.red, (P.sp.red * o.v) / tp[gi]));
         set(slot.s.playbackRate, G.clamp((r2 / slot.rpm) * dop, 0.3, 2.5), 0.03);
         const distGain = 0.78 / (1 + Math.pow(nd / 9.5, 1.38));
         set(slot.g.gain, (o.thr ? 1.0 : 0.42) * distGain, 0.05);
@@ -1411,7 +1724,9 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     /* 涡轮收油泄压阀喘振（pshh-tu-tu） */
     wastegateFlutter(amt) {
       if (!this.ready) return;
-      const c = this.ctx, t = c.currentTime, g0 = 0.075 * G.clamp(amt, 0.2, 1.2);
+      const c = this.ctx,
+        t = c.currentTime,
+        g0 = 0.075 * G.clamp(amt, 0.2, 1.2);
       for (let i = 0; i < 3; i++) {
         const dt = i * 0.052;
         this.burstAt(3800 - i * 420, 2.4, g0 * Math.pow(0.62, i), 0.065, "bandpass", dt);
@@ -1420,7 +1735,8 @@ registerProcessor("f1-engine-proc", F1EngineProc);
 
     burstAt(f, q, g, dur, type, delay, dest, panVal) {
       if (!this.ctx || !this.nbuf) return;
-      const c = this.ctx, t = c.currentTime + (delay || 0);
+      const c = this.ctx,
+        t = c.currentTime + (delay || 0);
       const s = c.createBufferSource();
       s.buffer = this.nbuf;
       const b = c.createBiquadFilter();
@@ -1453,7 +1769,10 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     /* 低频冲击波（碰撞底盘闷响、爆胎气压冲击波） */
     thump(f0, f1, dur, g, panVal) {
       if (!this.ready) return;
-      const c = this.ctx, t = c.currentTime, o = c.createOscillator(), v = c.createGain();
+      const c = this.ctx,
+        t = c.currentTime,
+        o = c.createOscillator(),
+        v = c.createGain();
       o.type = "sine";
       o.frequency.setValueAtTime(Math.max(25, f0), t);
       o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -1474,7 +1793,10 @@ registerProcessor("f1-engine-proc", F1EngineProc);
 
     tone(f, dur, g, when, type) {
       if (!this.ctx || !this.on) return;
-      const c = this.ctx, t = c.currentTime + (when || 0), o = c.createOscillator(), v = c.createGain();
+      const c = this.ctx,
+        t = c.currentTime + (when || 0),
+        o = c.createOscillator(),
+        v = c.createGain();
       o.type = type || "sine";
       o.frequency.value = f;
       v.gain.setValueAtTime(0, t);
@@ -1492,7 +1814,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
       this.duckBgm(0.32, 2.4);
       if (!this.ctx || !this.on) return;
       this.tone(1320, 0.048, 0.055, 0, "sine");
-      this.tone(1760, 0.052, 0.060, 0.056, "sine");
+      this.tone(1760, 0.052, 0.06, 0.056, "sine");
       this.burstAt(2100, 2.2, 0.045, 0.16, "bandpass", 0.02, this.uiBus || this.master);
     }
 
@@ -1511,8 +1833,13 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     /* 冲线看台欢呼：三频段人声共振峰调制，路由到 uiBus 避免被结算页立刻切断 */
     cheer() {
       if (!this.ctx || !this.on) return;
-      const c = this.ctx, t = c.currentTime;
-      const bands = [[520, 1.6, 0.16], [1120, 1.8, 0.18], [2350, 1.5, 0.09]];
+      const c = this.ctx,
+        t = c.currentTime;
+      const bands = [
+        [520, 1.6, 0.16],
+        [1120, 1.8, 0.18],
+        [2350, 1.5, 0.09],
+      ];
       this.cheerNodes = this.cheerNodes || [];
       for (const [f, q, peak] of bands) {
         const s = c.createBufferSource();
@@ -1539,7 +1866,8 @@ registerProcessor("f1-engine-proc", F1EngineProc);
     /* 撕掉一层头盔面罩膜：塑料撕裂高频扫频 + 瞬间迎面风压 */
     tearOff() {
       if (!this.ready) return;
-      const c = this.ctx, t = c.currentTime;
+      const c = this.ctx,
+        t = c.currentTime;
       const s = c.createBufferSource();
       s.buffer = this.nbuf;
       const b = c.createBiquadFilter();
@@ -1572,20 +1900,21 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           if (this.worklet) this.worklet.port.postMessage({ type: "down" });
           /* 降挡自动补油爆裂 + 偶发延迟排气回火 */
           this.thump(130, 55, 0.065, 0.14);
-          this.burst(680, 1.1, 0.20, 0.08);
+          this.burst(680, 1.1, 0.2, 0.08);
           if (Math.random() < (this.prof && this.prof.id === "v6_2021" ? 0.78 : 0.45)) {
             this.burstAt(540, 1.2, 0.22, 0.065, "bandpass", 0.055 + Math.random() * 0.065);
           }
           break;
         case "gun":
           /* 风炮：一阵急促的气动冲击声，四个车轮前后略错开 */
-          for (let i = 0; i < 9; i++) this.burstAt(1500 + (i % 3) * 260, 2.6, 0.34, 0.035, "bandpass", i * 0.034, this.bus, i & 1 ? 0.5 : -0.5);
+          for (let i = 0; i < 9; i++)
+            this.burstAt(1500 + (i % 3) * 260, 2.6, 0.34, 0.035, "bandpass", i * 0.034, this.bus, i & 1 ? 0.5 : -0.5);
           this.burstAt(3600, 1.4, 0.13, 0.34, "bandpass", 0, this.bus, -0.45);
           this.burstAt(3300, 1.4, 0.13, 0.34, "bandpass", 0.05, this.bus, 0.45);
           break;
         case "box":
-          this.thump(92, 46, 0.16, 0.30);
-          this.burst(900, 1.0, 0.12, 0.10);
+          this.thump(92, 46, 0.16, 0.3);
+          this.burst(900, 1.0, 0.12, 0.1);
           break;
         case "green":
           this.thump(118, 40, 0.18, 0.42);
@@ -1596,7 +1925,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           break;
         case "om":
           this.tone(740, 0.07, 0.06, 0, "sine");
-          this.tone(1110, 0.10, 0.07, 0.08, "sine");
+          this.tone(1110, 0.1, 0.07, 0.08, "sine");
           break;
         case "tear":
           this.tearOff();
@@ -1609,7 +1938,7 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           break;
         case "hit":
           this.thump(135, 42, 0.16, Math.min(0.65, 0.07 + v * 0.055));
-          this.burst(280, 0.9, Math.min(0.85, 0.10 + v * 0.065), 0.22, "lowpass");
+          this.burst(280, 0.9, Math.min(0.85, 0.1 + v * 0.065), 0.22, "lowpass");
           this.burst(2100, 1.2, Math.min(0.22, 0.05 + v * 0.03), 0.12);
           break;
         case "burst":

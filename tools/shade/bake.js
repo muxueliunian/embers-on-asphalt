@@ -7,8 +7,10 @@ const fs = require("fs"), vm = require("vm"), path = require("path"), { createCa
 const GAME = path.join(__dirname, "..", "..", "game") + path.sep;
 globalThis.THREE = require("three");
 globalThis.G = { canvas: (w, h) => createCanvas(w, h) };
-for (const f of ["core", "trackdata", "tracks", "physics", "gfx", "tyre", "cockpit", "world", "car", "fx", "view"]) {
-  vm.runInThisContext(fs.readFileSync(GAME + "js/" + f + ".js", "utf8"), { filename: f });
+// 脚本清单和顺序读自 index.html，只要画面和它下面的层
+const list = [...fs.readFileSync(GAME + "index.html", "utf8").matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
+for (const f of list.filter(f => /^js\/(core\.js$|data\/|sim\/|render\/)/.test(f))) {
+  vm.runInThisContext(fs.readFileSync(GAME + f, "utf8"), { filename: f });
 }
 const HX = 1.7, HZ = 3.7, W = 112, H = 240, TOP = 2.2, CELL = .1, N = +(process.argv[2] || 256);
 const ERAS = process.argv[3] ? [+process.argv[3]] : [2008, 2016, 2020, 2026];
