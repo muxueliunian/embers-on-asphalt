@@ -8,6 +8,7 @@
 
 ```powershell
 npm test                          # 四关用自动驾驶跑完，再查碰撞、首圈车群、帧率调节和难度
+node tests/logic/arch.js          # 分层检查：有没有越层引用、规则里有没有用 Math.random、写死的代号有没有变多
 node tests/logic/contact.js       # 各种撞法：动量、打转、归队、护墙，加 -v 看过程
 node tests/logic/field.js         # 一号弯和首圈末的间距、对手有没有重叠或卡住
 node tests/logic/pace.js          # 帧率调节：显卡慢、处理器慢、偶尔卡顿、高刷新率各种情况

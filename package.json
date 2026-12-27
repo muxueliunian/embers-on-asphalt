@@ -4,7 +4,7 @@
   "private": true,
   "description": "《胎痕未冷》离线工具和测试用的依赖。游戏本身不需要安装任何东西。",
   "scripts": {
-    "test": "node tests/logic/sim.js && node tests/logic/contact.js && node tests/logic/field.js && node tests/logic/pace.js && node tests/logic/diff.js && node tests/logic/diffui.js",
+    "test": "node tests/logic/arch.js && node tests/logic/sim.js && node tests/logic/contact.js && node tests/logic/field.js && node tests/logic/pace.js && node tests/logic/diff.js && node tests/logic/diffui.js",
     "same": "node tests/same/run.js"
   },
   "devDependencies": {
