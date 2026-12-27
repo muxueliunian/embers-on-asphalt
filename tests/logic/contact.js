@@ -1,5 +1,5 @@
 // 碰撞的无画面检查：node contact.js。造几种典型撞法，看动量、分开、打转、归队和护墙是否合理，不对就以失败退出
-const G=require('./load')(['core','trackdata','tracks','physics','pits','levels','race','contact','brain','sprint']);let fail=0;const h=1/120,V=process.argv.includes('-v');
+const G=require('./load')();let fail=0;const h=1/120,V=process.argv.includes('-v');
 const ok=(name,c,info)=>{if(!c)fail++;console.log((c?'  通过 ':'  !! ')+name+(info?'  '+info:''))};
 /* 一场只剩指定几辆车的短赛，放在直道上 */
 const mk=(n,id='sp_int',aid=1)=>{const L=G.SHORTS.find(l=>l.id===id),r=G.newRace(L,{aid,seed:3});r.t=60;r.launch=9;r.cars.length=n;r.all=[r.pl,...r.cars];r.pk=null;r.t1x=-1;return r};
