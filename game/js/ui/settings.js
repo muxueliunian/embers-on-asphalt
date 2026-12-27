@@ -262,7 +262,7 @@ G.Settings = U => {
       G.DIFF.map(d => [d.name, d.id]),
       "aid",
       () => {
-        if (U.mode === "menu") U.goTo(S.at);
+        if (U.mode === "menu") U.goTo(U.at);
       },
     );
     choice(

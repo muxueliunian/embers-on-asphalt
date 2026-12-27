@@ -5,7 +5,7 @@ G.Result = U => {
 
   /* 多圈比赛的结算：名次表和每圈数据 */
   const table = () => {
-    const A = U.race.table,
+    const A = U.race.result.rows,
       i = A.findIndex(q => q.me),
       show = new Set([0, 1, 2, i - 1, i, i + 1, i + 2].filter(k => k >= 0 && k < A.length));
     for (let k = 0; show.size < Math.min(8, A.length) && k < A.length; k++) show.add(k);
@@ -18,8 +18,8 @@ G.Result = U => {
         if (j && rows[j - 1] !== k - 1) tr.classList.add("gap");
         for (const t of [
           q.pos,
-          q.name,
-          q.down > 50 ? "退赛" : q.down ? "+" + q.down + " 圈" : k ? "+" + q.gap.toFixed(1) : G.fmtTime(q.t),
+          G.DRIVERS[q.driver].name,
+          q.status === "dnf" ? "退赛" : q.lapsDown ? "+" + q.lapsDown + " 圈" : k ? "+" + q.gap.toFixed(1) : G.fmtTime(q.time),
           q.stops + " 停",
         ]) {
           const d = document.createElement("td");
@@ -35,7 +35,7 @@ G.Result = U => {
       win = U.race.state === "win",
       P = U.race.finalPos,
       sh = !!L.short,
-      tot = (U.race.table.find(q => q.me) || U.race).t;
+      tot = U.race.result.rows.find(q => q.me).time;
     U.mode = "result";
     U.drive(false);
     audio.pause(true, win);

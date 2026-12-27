@@ -34,8 +34,9 @@ G.Menu = U => {
     if (b) goTo(+b.dataset.t ? NH : 0);
   });
   const goTo = i => {
-    S.at = i = G.clamp(i, 0, LV.length - 1);
+    U.at = i = G.clamp(i, 0, LV.length - 1);
     const L = LV[i];
+    U.store.pick(L.id);
     [...$("bg").children].forEach((e, k) => e.classList.toggle("on", k === i));
     [...$("thumbs").children].forEach((e, k) => {
       e.setAttribute("aria-pressed", k === i);
@@ -43,15 +44,16 @@ G.Menu = U => {
     });
     [...$("tabs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === (L.short ? 1 : 0)));
     $("info").innerHTML =
-      `<p class="gp">${L.short ? "短赛，2026 赛车，12 辆车" : L.year + " 年" + L.gp + "，" + L.driver + "，" + L.lapText}</p><h2>${L.title}</h2><p class="goal">${L.short ? L.about : L.goal}</p><p class="best">${bestText(cur(i))}</p><div class="row"><button class="go" type="button" data-go="1">开始</button><button type="button" data-story="1">${L.short ? "比赛规则" : "当年发生了什么"}</button></div>`;
+      `<p class="gp">${L.short ? "短赛，2026 赛车，12 辆车" : L.year + " 年" + L.gp + "，" + L.driver + "，" + L.lapText}</p><h2>${L.title}</h2><p class="goal">${L.short ? L.about : L.goal}</p><p class="best"></p><div class="row"><button class="go" type="button" data-go="1">开始</button><button type="button" data-story="1">${L.short ? "比赛规则" : "当年发生了什么"}</button></div>`;
+    $("info").querySelector(".best").textContent = bestText(cur(i)); // 成绩可能来自读入的文件，只当文字放
   };
   $("thumbs").addEventListener("click", e => {
     const b = e.target.closest("[data-i]");
     if (b) goTo(+b.dataset.i);
   });
   $("info").addEventListener("click", e => {
-    if (e.target.closest("[data-go]")) U.openBrief(S.at);
-    else if (e.target.closest("[data-story]")) openStory(S.at);
+    if (e.target.closest("[data-go]")) U.openBrief(U.at);
+    else if (e.target.closest("[data-story]")) openStory(U.at);
   });
   {
     let x0 = null;
@@ -62,7 +64,7 @@ G.Menu = U => {
       if (x0 == null) return;
       const d = U.toApp(e)[0] - x0;
       x0 = null;
-      if (Math.abs(d) > 46) goTo(S.at - Math.sign(d));
+      if (Math.abs(d) > 46) goTo(U.at - Math.sign(d));
     });
   }
 
@@ -92,5 +94,6 @@ G.Menu = U => {
     $("story").hidden = true;
     U.openBrief(U.lv);
   };
-  return { LV, NH, cur, bestKey, goTo };
+  const at = LV.findIndex(l => l.id === S.atId);
+  return { at: Math.max(0, at), LV, NH, cur, bestKey, goTo };
 };

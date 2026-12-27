@@ -188,6 +188,7 @@ G.LEVELS = [
     place: "英特拉格斯",
     title: "从最后一排追起",
     driver: "维斯塔潘",
+    me: "V26",
     lapText: "71 圈，压缩成 6 圈",
     track: "interlagos",
     spec: "v6_2026",
@@ -284,6 +285,7 @@ G.LEVELS = [
     place: "亚斯码头",
     title: "倒数第二圈",
     driver: "维斯塔潘",
+    me: "V26",
     lapText: "第 53 至 58 圈，压缩成 3 圈",
     track: "yas",
     spec: "v6_2026",
@@ -338,6 +340,7 @@ G.LEVELS = [
         short: true,
         year: 2026,
         driver: "维斯塔潘",
+        me: "V26",
         spec: "v6_2026",
         mu: 1.74,
         halo: true,
@@ -360,6 +363,9 @@ G.LEVELS = [
   G.SHORTS = Object.keys(G.TRACKS)
     .filter(id => G.TRACKS[id].short)
     .map(id => S({ track: id, place: G.TRACKS[id].name, title: G.TRACKS[id].name + "短赛", ...G.TRACKS[id].short }));
-  /* 按赛前的选择生成一份关卡：变天时换成带雨的环境 */
-  G.shortLevel = (L, o) => (o.sky === "rain" && L.rainEnv ? Object.assign({}, L, { env: L.rainEnv, wet: 1, id: L.id, sky: "rain" }) : L);
+  /* 按赛前的选择生成一份关卡：变天时换成带雨的环境；赛季里换发车顺序和各车手的快慢 */
+  G.shortLevel = (L, o) => {
+    const q = o.sky === "rain" && L.rainEnv ? Object.assign({}, L, { env: L.rainEnv, wet: 1, sky: "rain" }) : L;
+    return o.grid ? Object.assign({}, q, { sprint: Object.assign({}, q.sprint, { grid: o.grid, pace: o.pace }) }) : q;
+  };
 }

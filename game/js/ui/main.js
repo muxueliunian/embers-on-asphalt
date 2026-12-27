@@ -2,48 +2,10 @@
 "use strict";
 {
   const $ = id => document.getElementById(id),
-    app = $("app"),
-    KEY = "lastkm.v1";
-  const S = Object.assign(
-    {
-      aid: 1,
-      auto: 0,
-      sens: 1,
-      line: 1,
-      snd: 1,
-      bgm: 0.7,
-      cam: 1,
-      halo: 0,
-      fov: 1,
-      sh: 0,
-      sz: 0,
-      steer: "touch",
-      rum: 1,
-      keysSeen: 0,
-      keysPit: 0,
-      sl: 5,
-      sw: "dry",
-      st: "auto",
-      gc: 0,
-      gq: "auto",
-      fps: 0,
-      best: {},
-      seen: {},
-      at: 0,
-    },
-    (() => {
-      try {
-        return JSON.parse(localStorage.getItem(KEY)) || {};
-      } catch (e) {
-        return {};
-      }
-    })(),
-  );
-  const save = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(S));
-    } catch (e) {}
-  };
+    app = $("app");
+  const store = new G.Save.Store({ getItem: k => localStorage.getItem(k), setItem: (k, t) => localStorage.setItem(k, t) }),
+    S = store.S,
+    save = () => store.save();
   const input = new G.Input(),
     gyro = new G.Gyro(),
     pad = new G.Pad(),
@@ -76,7 +38,7 @@
   };
 
   /* 各个页面共用的对象。会变的状态用 get 和 set 读写同一份，页面之间互相调用也走这里 */
-  const U = { $, app, S, save, input, gyro, pad, audio };
+  const U = { $, app, store, S, save, input, gyro, pad, audio };
   const live = (k, get, set) => Object.defineProperty(U, k, { get, set, enumerable: true });
   live("mode", () => mode, v => (mode = v));
   live("lv", () => lv, v => (lv = v));
@@ -97,7 +59,7 @@
   const mkRace = () => {
     const L = cur(),
       d = G.diff(S.aid),
-      o = { aid: d.aid, pace: d.pace };
+      o = { aid: d.aid, pace: d.pace, diff: d.id };
     if (L.short) Object.assign(o, { laps: S.sl, sky: L.sky || "dry", tyre: S.st });
     if (L.sprint) o.seed = (Math.random() * 1e9) | 0;
     const r = G.newRace(L, o);
@@ -577,10 +539,10 @@
       sh = top();
     if (!sh) {
       if (mode !== "menu") return;
-      if (pad.nav === "left") goTo(S.at - 1);
-      else if (pad.nav === "right") goTo(S.at + 1);
-      if (h.A || h.START) openBrief(S.at);
-      else if (h.X) openStory(S.at);
+      if (pad.nav === "left") goTo(U.at - 1);
+      else if (pad.nav === "right") goTo(U.at + 1);
+      if (h.A || h.START) openBrief(U.at);
+      else if (h.X) openStory(U.at);
       else if (h.BACK) openSet();
       return;
     }
@@ -725,9 +687,9 @@
       return;
     }
     if (mode === "menu" && ["story", "brief", "settings"].every(k => $(k).hidden)) {
-      if (c === "ArrowRight") goTo(S.at + 1);
-      else if (c === "ArrowLeft") goTo(S.at - 1);
-      else if (c === "Enter" && !(document.activeElement && document.activeElement.closest("button"))) openBrief(S.at);
+      if (c === "ArrowRight") goTo(U.at + 1);
+      else if (c === "ArrowLeft") goTo(U.at - 1);
+      else if (c === "Enter" && !(document.activeElement && document.activeElement.closest("button"))) openBrief(U.at);
     }
   });
   addEventListener("keyup", e => input.key(e.code, false));
@@ -909,7 +871,7 @@
   };
   delete S.lowered;
   resize();
-  goTo(S.at || 0);
+  goTo(U.at);
   requestAnimationFrame(frame);
   audio.loadBgmManifest();
   audio.loadSavedBgm();
@@ -918,10 +880,10 @@
   /* 页面更新时保留当前关卡 */
   const hot = globalThis.claude && globalThis.claude.hot;
   const boot = d => {
-    goTo(d && d.lv != null ? d.lv : S.at || 0);
-    if (d && d.playing) openBrief(S.at);
+    goTo(d && d.lv != null ? d.lv : U.at);
+    if (d && d.playing) openBrief(U.at);
   };
-  if (hot && hot.snapshot) hot.snapshot(() => ({ lv: mode === "menu" ? S.at : lv, playing: mode !== "menu" }));
+  if (hot && hot.snapshot) hot.snapshot(() => ({ lv: mode === "menu" ? U.at : lv, playing: mode !== "menu" }));
   if (hot && hot.ready) hot.ready(boot);
   else boot(null);
   /* 上次选了陀螺仪：能直接读到就接着用；读不到的（比如 iOS 每次都要点一下）等第一次点击再开 */
@@ -938,7 +900,7 @@
         gNote("陀螺仪已打开，像握方向盘一样左右转动手机。");
         gyUI();
         if (back === "set") openSet();
-        else if (back === "brief" && mode === "menu" && $("brief").hidden) openBrief(S.at);
+        else if (back === "brief" && mode === "menu" && $("brief").hidden) openBrief(U.at);
       } else
         addEventListener(
           "click",

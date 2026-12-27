@@ -808,17 +808,20 @@
               : this.t +
                 Math.max(
                   0,
-                  ((this.done || me >= this.dist ? Math.ceil(c.s / this.T.len) * this.T.len - c.s : this.dist - c.s) / this.T.len) *
+                  (this.quit && this.mustPit && !c.stops ? 21 : 0) +
+                    ((this.done || me >= this.dist ? Math.ceil(c.s / this.T.len) * this.T.len - c.s : this.dist - c.s) / this.T.len) *
                     this.lapRef *
                     (1 + c.pace),
                 );
-        rows.push({ c, name: c.d.name, num: c.d.num, t, down, stops: c.stops, best: c.best, key: down * 1e4 + t });
+        rows.push({ c, id: c.id, name: c.d.name, num: c.d.num, t, down, stops: c.stops, best: c.best, key: down * 1e4 + t });
       }
-      const down = Math.max(0, this.laps - lapsMe);
+      const down = this.quit ? 99 : Math.max(0, this.laps - lapsMe),
+        D = G.DRIVERS[this.L.me];
       rows.push({
         me: true,
-        name: G.DRIVERS.V26.name,
-        num: "3",
+        id: this.L.me,
+        name: D.name,
+        num: D.num,
         t: this.t + add,
         down,
         stops: this.stops,
@@ -835,6 +838,7 @@
       r.gap = r.t - w.t;
       for (const q of rows) q.gap = q.t - w.t;
       this.finalPos = r.pos;
+      this.result = this.sheet(rows, lapsMe, add);
       this.margin = r.pos === 1 ? rows[1].t - r.t : -(r.t - w.t);
       this.win_ = r.pos <= this.goal;
       const nm = r.pos === 1 ? rows[1].name : w.name,
@@ -850,8 +854,42 @@
             : "落后" + nm + " " + dt.toFixed(3) + " 秒。");
       if (miss) why = (this.stops ? "两次用的是同一种干胎" : "没有进站") + "，加罚 30 秒，排在第 " + r.pos + " 名。";
       else if (this.pen) why += "已包含碰撞罚时 " + this.pen + " 秒。";
+      if (this.quit) why = "第 " + this.lap + " 圈退赛，算作没有完赛。";
       if (this.S.end) why = this.S.end(this, why) || why;
       this.end(this.win_, why);
+    }
+    /* 纯数据的成绩，结算页和积分榜都读它。只有数字和代号，能直接存成 JSON。
+       status：fin 跑到了终点或被套圈后收车，dnf 退赛。算不算完赛由积分规则按 lapsDown 决定 */
+    sheet(rows, lapsMe, add) {
+      return {
+        level: this.L.id,
+        track: this.L.track,
+        laps: this.laps,
+        sky: this.wxK.length > 1 ? "rain" : "dry",
+        diff: this.opt.diff,
+        seed: this.seed,
+        rows: rows.map(q => {
+          const out = q.down > 50;
+          return {
+            driver: q.id,
+            me: !!q.me,
+            pos: q.pos,
+            status: out ? "dnf" : "fin",
+            time: out ? null : q.t,
+            gap: out ? null : q.gap,
+            lapsDown: out ? Math.max(0, this.laps - (q.me ? lapsMe : Math.floor(q.c.s / this.T.len))) : q.down,
+            stops: q.stops,
+            best: q.best,
+            penalty: q.me ? add : 0,
+          };
+        }),
+      };
+    }
+    /* 玩家主动退赛：其他车按当前位置、剩余圈数和各自的快慢推算到终点，还没进站的加上进站时间 */
+    retire() {
+      if (this.state !== "run") return;
+      this.quit = true;
+      this.finish();
     }
     coast(dt) {
       const P = this.P;

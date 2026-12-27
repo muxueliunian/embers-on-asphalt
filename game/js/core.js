@@ -3,6 +3,7 @@
 var G = (globalThis.G = globalThis.G || {});
 G.BASE = G.BASE || ""; // 素材地址的前缀
 G.TRACKS = {}; // 赛道，每条在 data/tracks/ 里一个文件，自己登记进来
+G.SEASONS = {}; // 赛季，每个在 data/seasons/ 里一个文件
 G.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 G.lerp = (a, b, t) => a + (b - a) * t;
 G.smooth = (a, b, x) => {
