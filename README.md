@@ -79,7 +79,7 @@ main 上的 `game/` 有改动时，会自动发布到上面的网址（`.github/
 | 进阶 | 和标准一样 | 真实速度 | 真实 |
 | 硬核 | 全关 | 真实速度 | 真实 |
 
-最好成绩按难度分开记。分难度之前留下的成绩会单独显示。各档的参数在 `game/js/levels.js` 开头的 `G.DIFF`。
+最好成绩按难度分开记。分难度之前留下的成绩会单独显示。各档的参数在 `game/js/data/levels.js` 开头的 `G.DIFF`。
 
 ## 在 Windows 11 本地运行
 
@@ -118,7 +118,7 @@ npx serve -l 8080 game
 | 极高 | 中高端独立显卡 | `_hi` |
 | 极致 | 按 RTX 4070 这一级准备 | `_hi` |
 
-默认自动选择。极高和极致只在电脑上出现。帧率不够时会先降分辨率，再省后视镜、阴影和远处细节，宽裕了再升回来，结果会记住，下次进关直接用。每档的具体参数在 `game/js/gfx.js` 开头的 `G.QUALITY`，省时间的做法和测量数据见 [docs/performance.md](docs/performance.md)。阴天和雨天的明暗怎么算的见 [docs/lighting.md](docs/lighting.md)。
+默认自动选择。极高和极致只在电脑上出现。帧率不够时会先降分辨率，再省后视镜、阴影和远处细节，宽裕了再升回来，结果会记住，下次进关直接用。每档的具体参数在 `game/js/render/gfx.js` 开头的 `G.QUALITY`，省时间的做法和测量数据见 [docs/performance.md](docs/performance.md)。阴天和雨天的明暗怎么算的见 [docs/lighting.md](docs/lighting.md)。
 
 ## 目录
 
@@ -137,19 +137,22 @@ package.json        只给工具和测试用
 LICENSES.txt        第三方许可全文
 ```
 
-`game/js/` 里的主要文件：
+`game/js/` 按层分目录，哪层能用哪层见 [docs/architecture.md](docs/architecture.md)：
 
-- `levels.js` 各关的史实、文案和参数，末尾是短赛；`race.js` 单圈规则和胜负判定
-- `brain.js` 对手怎么跟车、起步、进攻和防守；`contact.js` 车与车、车与护墙的碰撞，依据和做法见 [docs/racing.md](docs/racing.md)
-- `sprint.js` 多圈规则：轮胎磨损、天气、进站、电能和主动空力、名次；`pits.js` 三条赛道的维修区路线；`pitlane.js` 维修区的画面
-- `physics.js` 自行车模型、魔术公式轮胎、下压力、载荷转移和摩擦圆
-- `trackdata.js` `tracks.js` 赛道中心线和赛道几何
-- `gfx.js` 画质档、素材加载、HDR 画面管线；`pace.js` 帧率调节
-- `cockpit.js` 座舱材质、仪表、阴影和动画；`tyre.js` 轮胎与轮毂
-- `world.js` `scenery.js` 赛道场景；`car.js` 对手车；`fx.js` 雨、水雾、面罩水珠
-- `view.js` 每帧怎么画、镜头动态、后视镜和车辆尺寸
-- `audio.js` 引擎声实时合成；`hud.js` 触屏、键盘和比赛界面；`gyro.js` 陀螺仪转向；`pad.js` 手柄和按键图
-- `main.js` 页面流程、横屏、设置、画质自动选择
+- `core.js` 数学工具和随机数
+- `data/` 内容。`levels.js` 各关的史实、文案和参数，末尾是短赛；`trackdata.js` 赛道中心线
+- `sim/` 比赛规则，能单独在 Node 里跑
+  - `tracks.js` 赛道几何；`pits.js` 三条赛道的维修区路线
+  - `physics.js` 自行车模型、魔术公式轮胎、下压力、载荷转移和摩擦圆
+  - `race.js` 单圈规则和胜负判定；`sprint.js` 多圈规则：轮胎磨损、天气、进站、电能和主动空力、名次
+  - `brain.js` 对手怎么跟车、起步、进攻和防守；`contact.js` 车与车、车与护墙的碰撞，依据和做法见 [docs/racing.md](docs/racing.md)
+- `render/` 画面
+  - `gfx.js` 画质档、素材加载、HDR 画面管线；`pace.js` 帧率调节
+  - `cockpit.js` 座舱材质、仪表、阴影和动画；`tyre.js` 轮胎与轮毂
+  - `world.js` `scenery.js` 赛道场景；`pitlane.js` 维修区；`car.js` 对手车；`fx.js` 雨、水雾、面罩水珠
+  - `view.js` 每帧怎么画、镜头动态、后视镜和车辆尺寸
+- `audio/` 引擎声实时合成
+- `ui/` 页面。`hud.js` 触屏、键盘和比赛界面；`gyro.js` 陀螺仪转向；`pad.js` 手柄和按键图；`main.js` 页面流程、横屏、设置、画质自动选择
 
 ### 座舱怎么做的
 

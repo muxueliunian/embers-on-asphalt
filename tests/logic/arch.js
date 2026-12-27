@@ -3,19 +3,12 @@
 const fs = require('fs'), path = require('path'), { GAME } = require('../paths'), load = require('./load');
 const name = f => path.basename(f, '.js');
 
-/* 文件还没移进目录时按这张表分层；移进 data/、sim/ 等目录以后看目录名，表可以删掉 */
-const FLAT = {
-  core: 'core', data: 'levels trackdata', sim: 'tracks physics pits race contact brain sprint',
-  render: 'pace gfx tyre cockpit world scenery pitlane car fx view', audio: 'audio', ui: 'hud gyro pad main'
-};
+/* 每一层可以用哪些层 */
 const USE = { core: [], data: ['core'], sim: ['core', 'data'], render: ['core', 'data', 'sim'], audio: ['core', 'data', 'sim'], ui: ['core', 'data', 'sim', 'render', 'audio'] };
-const layer = f => {
-  const d = f.split('/')[1]; if (d in USE) return d;
-  return Object.keys(FLAT).find(k => FLAT[k].split(' ').includes(name(f)));
-};
+const layer = f => { const d = f.split('/')[1]; return name(f) === 'core' ? 'core' : d in USE && d; }; // 目录名就是层名
 
 /* 还没清完的，只减不增。CROSS 是越层引用；IDS 是每个文件里写死的内容代号个数。清掉一些后把数字改小，第 6 步后都要清空 */
-const CROSS = ['audio 用了 G.BASE'];
+const CROSS = [];
 const IDS = { tracks: 6, physics: 4, pits: 3, race: 7, sprint: 2, world: 7, scenery: 22, cockpit: 4, view: 7, audio: 16, hud: 4, main: 13 };
 
 const files = load.list().filter(f => name(f) !== 'three.min'), bad = [], src = {}, own = {};

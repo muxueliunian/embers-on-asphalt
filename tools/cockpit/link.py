@@ -1,4 +1,4 @@
-"""双叉臂连杆解算。与 game/js/cockpit.js 的 SuspSolver 是同一套算式，这里用来检查间隙和裁剪看不见的面。"""
+"""双叉臂连杆解算。与 game/js/render/cockpit.js 的 SuspSolver 是同一套算式，这里用来检查间隙和裁剪看不见的面。"""
 import numpy as np, math
 from mesh import V, unit
 def rotm(k, a): x, y, z = k; c, s = math.cos(a), math.sin(a); K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return np.eye(3) + s * K + (1 - c) * K @ K

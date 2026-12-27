@@ -10,7 +10,6 @@
     { name: "极致", pr: 2, cap: 3840, ss: 1.25, msaa: 4, shadow: 6144, ssr: 44, ao: 2, grass: 46000, mb: 16, bloom: 7, aniso: 16, trees: 1.9, mirror: 1, mirW: 1536, mirBoth: true, visor: 2048, drops: 2000, rain: 2.2, spray: 2.2, hi: true }
   ];
   /* ---------- 素材 ---------- */
-  G.BASE = G.BASE || "";
   G.loadImage = G.loadImage || (url => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("素材没有下载成功：" + url)); im.src = G.BASE + url; }));
   G.loadJSON = G.loadJSON || (url => fetch(G.BASE + url).then(r => { if (!r.ok) throw new Error("素材没有下载成功：" + url); return r.json(); }));
   const cache = new Map();

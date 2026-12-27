@@ -1,6 +1,7 @@
 /* 公共工具：数学、随机数、噪声。所有脚本共用全局对象 G。 */
 "use strict";
 var G = globalThis.G = globalThis.G || {};
+G.BASE = G.BASE || ""; // 素材地址的前缀
 G.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 G.lerp = (a, b, t) => a + (b - a) * t;
 G.smooth = (a, b, x) => { const t = G.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
