@@ -1,14 +1,18 @@
-/* 选关页：历史关卡、短赛、最好成绩和关卡说明。 */
+/* 选关页：历史关卡、短赛、赛季入口、最好成绩和关卡说明。 */
 "use strict";
 G.Menu = U => {
   const { $, S } = U;
 
   const LV = [...G.LEVELS, ...G.SHORTS],
-    NH = G.LEVELS.length;
+    NH = G.LEVELS.length,
+    SE = LV.length, // 排在最后的一格是赛季
+    ROUNDS = Object.values(G.SEASONS)[0].rounds;
   /* ---------- 选关 ---------- */
   /* 选好圈数、天气之后的关卡。历史关卡就是它自己 */
   const cur = i => {
-      const L = LV[i == null ? U.lv : i];
+      if (i == null) i = U.lv;
+      if (i === SE) return U.season.cur();
+      const L = LV[i];
       return L.short ? G.shortLevel(L, { sky: S.sw }) : L;
     },
     lvKey = L => (L.short ? L.id + "_" + S.sl + (L.sky === "rain" ? "r" : "") : L.id);
@@ -25,31 +29,40 @@ G.Menu = U => {
     return out.join("。");
   };
   $("bg").innerHTML = LV.map(L => `<img src="${L.poster}" alt="">`).join("");
-  $("thumbs").innerHTML = LV.map(
-    (L, i) =>
-      `<button type="button"${L.short ? ' class="sh"' : ""} data-i="${i}" aria-label="${L.short ? "短赛，" : L.year + " 年" + L.gp + "，"}${L.title}"><img src="${L.poster}" alt=""><span>${L.short ? L.place : L.year}</span></button>`,
-  ).join("");
+  const thumb = (cls, attr, poster, text) =>
+    `<button type="button"${cls} ${attr}><img src="${poster}" alt=""><span>${text}</span></button>`;
+  $("thumbs").innerHTML = [
+    ...LV.map((L, i) => {
+      const say = (L.short ? "短赛，" : L.year + " 年" + L.gp + "，") + L.title;
+      return thumb(L.short ? ' class="sh"' : "", `data-i="${i}" aria-label="${say}"`, L.poster, L.short ? L.place : L.year);
+    }),
+    ...ROUNDS.map(r => thumb(' class="sh"', `data-r="${r.id}"`, G.SHORTS.find(l => l.track === r.track).poster, "")),
+  ].join("");
   $("tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-t]");
-    if (b) goTo(+b.dataset.t ? NH : 0);
+    if (b) goTo([0, NH, SE][b.dataset.t]);
   });
   const goTo = i => {
-    U.at = i = G.clamp(i, 0, LV.length - 1);
-    const L = LV[i];
-    U.store.pick(L.id);
-    [...$("bg").children].forEach((e, k) => e.classList.toggle("on", k === i));
+    U.at = i = G.clamp(i, 0, SE);
+    const L = LV[i],
+      kind = i < NH ? 0 : i < SE ? 1 : 2;
+    U.store.pick(L ? L.id : "season");
     [...$("thumbs").children].forEach((e, k) => {
-      e.setAttribute("aria-pressed", k === i);
-      e.hidden = !!LV[k].short !== !!L.short;
+      if (k < SE) e.setAttribute("aria-pressed", k === i);
+      e.hidden = kind !== (k < NH ? 0 : k < SE ? 1 : 2);
     });
-    [...$("tabs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === (L.short ? 1 : 0)));
+    [...$("tabs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === kind));
+    const bg = L ? i : U.season.menu();
+    [...$("bg").children].forEach((e, k) => e.classList.toggle("on", k === bg));
+    if (!L) return;
     $("info").innerHTML =
       `<p class="gp">${L.short ? "短赛，2026 赛车，12 辆车" : L.year + " 年" + L.gp + "，" + L.driver + "，" + L.lapText}</p><h2>${L.title}</h2><p class="goal">${L.short ? L.about : L.goal}</p><p class="best"></p><div class="row"><button class="go" type="button" data-go="1">开始</button><button type="button" data-story="1">${L.short ? "比赛规则" : "当年发生了什么"}</button></div>`;
     $("info").querySelector(".best").textContent = bestText(cur(i)); // 成绩可能来自读入的文件，只当文字放
   };
   $("thumbs").addEventListener("click", e => {
-    const b = e.target.closest("[data-i]");
-    if (b) goTo(+b.dataset.i);
+    const b = e.target.closest("button");
+    if (b && b.dataset.r) U.season.open(ROUNDS.find(r => r.id === b.dataset.r));
+    else if (b) goTo(+b.dataset.i);
   });
   $("info").addEventListener("click", e => {
     if (e.target.closest("[data-go]")) U.openBrief(U.at);
@@ -79,6 +92,7 @@ G.Menu = U => {
     );
   };
   const openStory = i => {
+    if (i === SE) return U.season.open();
     const L = LV[i];
     U.lv = i;
     $("sK").textContent = (L.short ? "短赛，" : L.year + " 年" + L.gp + "，") + L.place;
@@ -94,6 +108,6 @@ G.Menu = U => {
     $("story").hidden = true;
     U.openBrief(U.lv);
   };
-  const at = LV.findIndex(l => l.id === S.atId);
-  return { at: Math.max(0, at), LV, NH, cur, bestKey, goTo };
+  const at = S.atId === "season" ? SE : LV.findIndex(l => l.id === S.atId);
+  return { at: Math.max(0, at), LV, NH, SE, cur, bestKey, goTo, openStory };
 };

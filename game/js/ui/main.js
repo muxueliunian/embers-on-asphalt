@@ -54,13 +54,54 @@
   /* 竖着拿手机时，把整个界面顺时针转 90 度，始终是横屏 */
   U.toApp = e => (rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
   Object.assign(U, G.Menu(U));
-  const { LV, cur, goTo } = U;
+  const { SE, cur, goTo } = U;
+  Object.assign(U, { season: G.SeasonUI(U) }, G.Saves(U));
+  /* 进度换过之后，重画看得到的页面 */
+  U.refresh = () => {
+    if (mode === "menu") goTo(U.at);
+    U.season.draw();
+  };
+  addEventListener("storage", e => {
+    if (e.key !== G.Save.KEY || !e.newValue || !store.follow(e.newValue)) return;
+    U.refresh();
+    if (!$("saves").hidden) U.saves.redraw();
+  });
+  /* 要人确认的事。act 是点了确定做什么，不给就只是告诉一声；more 和 act2 是第二个选择 */
+  U.ask = o => {
+    const put = (id, t, f) => {
+      $(id).hidden = !t;
+      $(id).textContent = t || "";
+      $(id).onclick = () => {
+        $("ask").hidden = true;
+        if (f) f();
+      };
+    };
+    $("aT").textContent = o.title;
+    $("aX").textContent = o.text;
+    $("aC").hidden = !o.table;
+    $("aC").replaceChildren(
+      ...(o.table || []).map((r, i) => {
+        const tr = document.createElement("tr");
+        for (const t of r) {
+          const c = document.createElement(i ? "td" : "th");
+          c.textContent = t;
+          tr.append(c);
+        }
+        return tr;
+      }),
+    );
+    put("aOk", o.act && o.ok, o.act);
+    put("aMore", o.more, o.act2);
+    put("aNo", o.act ? "取消" : "知道了");
+    $("ask").hidden = false;
+    $("aNo").focus();
+  };
 
   const mkRace = () => {
     const L = cur(),
       d = G.diff(S.aid),
       o = { aid: d.aid, pace: d.pace, diff: d.id };
-    if (L.short) Object.assign(o, { laps: S.sl, sky: L.sky || "dry", tyre: S.st });
+    if (L.short) Object.assign(o, { laps: L.season ? L.season.laps : S.sl, sky: L.sky || "dry", tyre: S.st });
     if (L.sprint) o.seed = (Math.random() * 1e9) | 0;
     const r = G.newRace(L, o);
     r.diff = d;
@@ -169,7 +210,7 @@
   const prepare = async (L, on, alive) => {
     if (!renderer) mkRenderer();
     const t = tier(),
-      key = L.id + "/" + L.env + "/" + t;
+      key = [L.id, L.env, t, ...(L.sprint ? race.cars.map(c => c.id) : [])].join("/"); // 对手的车按发车顺序上色，换了顺序要重建
     if (view && viewKey === key) {
       if (view.race !== race) view.reset(race);
       on(0.9);
@@ -241,7 +282,7 @@
     $("bShort").hidden = !L.short;
     if (!L.short) return;
     const again = () => openBrief(lv),
-      W = LV[lv].rainEnv,
+      W = !L.season && L.rainEnv,
       rain = L.sky === "rain";
     choice(
       "fLaps",
@@ -252,6 +293,7 @@
       "sl",
       again,
     );
+    $("fLaps").hidden = !!L.season;
     $("fSky").hidden = !W;
     if (W)
       choice(
@@ -279,12 +321,15 @@
       : "软胎最快但最不耐用，硬胎相反。自动会给你中性胎。";
   };
   const openBrief = async i => {
+    if (i === SE && !U.season.ready()) return;
     lv = i;
     const L = cur(),
       my = ++loading;
     audio.unlock();
     $("err").hidden = true;
-    $("bK").textContent = L.short ? "短赛，" + L.place : L.year + " 年" + L.gp + "，" + L.lapText;
+    $("bK").textContent = L.season
+      ? L.tag
+      : L.short ? "短赛，" + L.place : L.year + " 年" + L.gp + "，" + L.lapText;
     shortUI(L);
     $("bT").textContent = L.title;
     $("bG").textContent = L.goal;
@@ -354,7 +399,7 @@
   };
   const depart = () => {
     audio.unlock();
-    if (input.mode !== "touch" && (!S.keysSeen || (LV[lv].pit && !S.keysPit))) {
+    if (input.mode !== "touch" && (!S.keysSeen || (cur().pit && !S.keysPit))) {
       openKeys(depart, "开始比赛");
       return;
     }
@@ -371,7 +416,8 @@
       $(k).hidden = true;
     });
     input.clear();
-    audio.setBgmScene(LV[lv].id);
+    audio.setBgmScene(cur().id);
+    if (cur().season) U.season.start();
     audio.start(race);
     audio.pause(false);
     mode = "count";
@@ -417,7 +463,9 @@
     input.clear();
     audio.pause(true);
     $("count").hidden = true;
-    $("pNote").textContent = "";
+    const sn = !!cur().season;
+    $("pNote").textContent = sn ? "重新开始会记一次重开。回到选关的话，这一站不算，下次从头跑。" : "";
+    $("pQuit").hidden = !sn;
     $("pause").hidden = false;
     if (!phone) $("pGo").focus();
   };
@@ -439,6 +487,18 @@
   };
   $("pRe").onclick = restart;
   $("pMenu").onclick = toMenu;
+  $("pQuit").onclick = () =>
+    U.ask({
+      title: "这一站退赛？",
+      text: "你这一站没有积分，其他车按现在的位置推算到终点。退赛后不能重跑。",
+      ok: "退赛",
+      act: () => {
+        $("pause").hidden = true;
+        race.retire();
+        U.season.settle();
+        U.finish();
+      },
+    });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
   });
@@ -524,7 +584,7 @@
       $("pNote").textContent = phone ? "手柄断开了。接回来再继续，或者改用触屏。" : "手柄断开了。接回来再继续，或者改用键盘。";
     }
   };
-  const top = () => ["err", "keys", "settings", "story", "result", "pause", "brief"].map($).find(e => e.id !== "err" && !e.hidden);
+  const top = () => ["err", "ask", "keys", "saves", "season", "settings", "story", "result", "pause", "brief"].map($).find(e => e.id !== "err" && !e.hidden);
   /* 手柄操作菜单：摇杆或方向键把焦点移到最近的按钮，确定键按下，返回键退出 */
   const padFocus = e => {
     app.querySelectorAll(".pf").forEach(q => q.classList.remove("pf"));
@@ -542,7 +602,7 @@
       if (pad.nav === "left") goTo(U.at - 1);
       else if (pad.nav === "right") goTo(U.at + 1);
       if (h.A || h.START) openBrief(U.at);
-      else if (h.X) openStory(U.at);
+      else if (h.X) U.openStory(U.at);
       else if (h.BACK) openSet();
       return;
     }
@@ -581,6 +641,9 @@
       else if (sh.id === "result") $("rM").click();
       else
         ({
+          ask: () => $("aNo").click(),
+          saves: () => $("vOk").click(),
+          season: () => $("zX").click(),
           keys: () => $("kOk").click(),
           settings: () => $("setOk").click(),
           story: () => $("sBack").click(),
@@ -672,12 +735,18 @@
       }
       return;
     }
-    if (mode === "pause" && $("settings").hidden) {
+    if (mode === "pause" && ["settings", "ask", "saves"].every(k => $(k).hidden)) {
       if ((c === "Escape" || c === "KeyP") && !e.repeat) $("pGo").click();
       else if (c === "KeyR") restart();
       return;
     }
     if (c === "Escape") {
+      for (const [k, b] of [
+        ["ask", "aNo"],
+        ["saves", "vOk"],
+        ["season", "zX"],
+      ])
+        if (!$(k).hidden) return $(b).click();
       for (const k of ["settings", "story"])
         if (!$(k).hidden && !busy) {
           $(k).hidden = true;
@@ -686,7 +755,7 @@
       if (!$("brief").hidden) $("bBack").click();
       return;
     }
-    if (mode === "menu" && ["story", "brief", "settings"].every(k => $(k).hidden)) {
+    if (mode === "menu" && ["story", "brief", "settings", "season", "saves", "ask"].every(k => $(k).hidden)) {
       if (c === "ArrowRight") goTo(U.at + 1);
       else if (c === "ArrowLeft") goTo(U.at - 1);
       else if (c === "Enter" && !(document.activeElement && document.activeElement.closest("button"))) openBrief(U.at);
@@ -856,6 +925,7 @@
       }
       if (mode === "run" && race.state !== "run") {
         mode = "end";
+        if (race.L.season) U.season.settle();
         endT = race.state === "win" ? 2.6 : 1.5;
         input.clear();
       } else if (mode === "end") {

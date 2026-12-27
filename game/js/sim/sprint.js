@@ -800,7 +800,8 @@
       this.miss = miss;
       const lapsMe = Math.floor(me / this.T.len + 1e-6);
       for (const c of this.cars) {
-        const down = c.out ? 99 : Math.max(0, this.laps - Math.floor((c.fin ? c.finS : c.s) / this.T.len + 1e-6) - (c.fin ? 0 : 1)),
+        // 玩家退赛时别人还在跑，推算的是他们跑到终点的样子，不是现在少几圈
+        const down = c.out ? 99 : this.quit && !this.done ? 0 : Math.max(0, this.laps - Math.floor((c.fin ? c.finS : c.s) / this.T.len + 1e-6) - (c.fin ? 0 : 1)),
           t = c.out
             ? 1e6
             : c.fin != null
@@ -877,10 +878,10 @@
             status: out ? "dnf" : "fin",
             time: out ? null : q.t,
             gap: out ? null : q.gap,
-            lapsDown: out ? Math.max(0, this.laps - (q.me ? lapsMe : Math.floor(q.c.s / this.T.len))) : q.down,
+            lapsDown: out ? this.laps - G.clamp(q.me ? lapsMe : Math.floor(q.c.s / this.T.len), 0, this.laps) : q.down,
             stops: q.stops,
             best: q.best,
-            penalty: q.me ? add : 0,
+            penalty: q.me && !out ? add : 0,
           };
         }),
       };

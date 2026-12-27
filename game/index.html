@@ -24,7 +24,7 @@
     <div class="tools"><button id="btnFull" type="button">全屏</button><button id="btnSet" type="button">设置</button></div>
   </header>
   <div id="info" aria-live="polite"></div>
-  <div id="pick"><div id="tabs" role="group" aria-label="玩法"><button type="button" data-t="0">历史时刻</button><button type="button" data-t="1">短赛</button></div><nav id="thumbs" aria-label="选择关卡"></nav></div>
+  <div id="pick"><div id="tabs" role="group" aria-label="玩法"><button type="button" data-t="0">历史时刻</button><button type="button" data-t="1">短赛</button><button type="button" data-t="2">赛季</button></div><nav id="thumbs" aria-label="选择关卡"></nav></div>
 </main>
 
 <section id="brief" class="sheet" hidden>
@@ -53,7 +53,7 @@
 </section>
 
 <section id="pause" class="sheet" hidden>
-  <div class="card small"><h2>已暂停</h2><p class="note" id="pNote" aria-live="polite"></p><div class="grid2"><button class="go" id="pGo" type="button">继续</button><button id="pRe" type="button">重新开始</button><button id="pSet" type="button">设置</button><button id="pCal" type="button" hidden>校准陀螺仪</button><button id="pKeys" class="desk" type="button">按键说明</button><button id="pMenu" type="button">回到选关</button></div></div>
+  <div class="card small"><h2>已暂停</h2><p class="note" id="pNote" aria-live="polite"></p><div class="grid2"><button class="go" id="pGo" type="button">继续</button><button id="pRe" type="button">重新开始</button><button id="pSet" type="button">设置</button><button id="pCal" type="button" hidden>校准陀螺仪</button><button id="pKeys" class="desk" type="button">按键说明</button><button id="pQuit" type="button" hidden>退赛</button><button id="pMenu" type="button">回到选关</button></div></div>
 </section>
 
 <section id="keys" class="sheet" hidden>
@@ -68,7 +68,7 @@
 
 <section id="result" class="sheet" hidden>
   <div class="card two">
-    <div><p class="k" id="rK"></p><h2 id="rT"></h2><p class="goal" id="rR"></p><p id="rH"></p><table id="rTab" hidden aria-label="名次表"></table></div>
+    <div><p class="k" id="rK"></p><h2 id="rT"></h2><p class="goal" id="rR"></p><p id="rH"></p><table id="rTab" class="rank" hidden aria-label="名次表"></table></div>
     <div><dl id="rS"></dl>
       <div class="row"><button class="go" id="rA" type="button"></button><button id="rB" type="button"></button><button id="rM" type="button">选关</button></div>
       <button id="rEasy" type="button" hidden>换成“新手”难度再试一次</button></div>
@@ -90,7 +90,7 @@
         <fieldset id="fSnd"><legend>音效</legend></fieldset>
         <fieldset id="fBgm"><legend>背景音乐</legend></fieldset>
         <div class="bgmRow"><button id="bgmPick" type="button">选择本地音乐</button><button id="bgmClr" type="button" hidden>恢复默认</button><input id="bgmFile" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.mp4" hidden></div><p class="note" id="bgmNote"></p>
-        <div class="row desk"><button id="sKeys" type="button">按键说明</button></div>
+        <div class="row"><button id="setSaves" type="button">存档</button><button id="sKeys" class="desk" type="button">按键说明</button></div>
       </div>
       <div>
         <fieldset id="fQ"><legend>画质</legend></fieldset><p class="note" id="qNote"></p>
@@ -104,6 +104,34 @@
       </div>
     </div>
   </div>
+</section>
+
+<section id="season" class="sheet" hidden>
+  <div class="card wide">
+    <div class="shead"><h2 id="zT"></h2><div class="row"><button class="go" id="zGo" type="button"></button><button id="zX" type="button">关闭</button></div></div>
+    <div class="two">
+      <div><div id="zR" role="group" aria-label="赛程"></div><p class="note" id="zN" aria-live="polite"></p><p class="note" id="zP"></p>
+        <div class="row"><button id="zSave" type="button">存档</button><button id="zNew" type="button">重新开始赛季</button></div></div>
+      <div><div id="zK" class="seg" role="group" aria-label="积分榜"><button type="button" data-k="d">车手</button><button type="button" data-k="t">车队</button></div><table id="zTab" class="rank"></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="saves" class="sheet" hidden>
+  <div class="card wide">
+    <div class="shead"><h2>存档</h2><button class="go" id="vOk" type="button">完成</button></div>
+    <p class="note" id="vN" aria-live="polite"></p>
+    <div class="two">
+      <div><h3>浏览器里</h3><p class="note" id="vB"></p><dl id="vNow"></dl><div class="row"><button id="vBack" type="button" hidden>换回之前的进度</button></div></div>
+      <div><h3>本地文件</h3><p class="note">文件里有赛季和最好成绩，没有画质、转向这些设置。换设备时，在旧设备存成文件，再到新设备读取。</p>
+        <div class="row"><button id="vOut" type="button">存成文件</button><button id="vIn" type="button">读取文件</button><input id="vFile" type="file" hidden></div>
+        <div id="vAuto" hidden><p class="note" id="vAN" aria-live="polite"></p><div class="row"><button id="vA" type="button"></button><button id="vAX" type="button">停止自动更新</button></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="ask" class="sheet" hidden>
+  <div class="card mid"><h2 id="aT"></h2><p id="aX"></p><table id="aC" class="rank" hidden></table><div class="row"><button id="aOk" type="button"></button><button id="aMore" type="button"></button><button id="aNo" type="button">取消</button></div></div>
 </section>
 
 <div id="count" hidden></div>
@@ -143,6 +171,9 @@
 <script src="js/ui/settings.js"></script>
 <script src="js/ui/menu.js"></script>
 <script src="js/ui/result.js"></script>
+<script src="js/ui/season.js"></script>
+<script src="js/ui/autofile.js"></script>
+<script src="js/ui/saves.js"></script>
 <script src="js/ui/main.js"></script>
 </body>
 </html>

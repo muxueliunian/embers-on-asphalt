@@ -182,6 +182,7 @@
     if (!Number.isInteger(o.v) || o.v < 1) return no("damaged");
     if (o.v > VER) return no("newer");
     try {
+      need(plain(o.data) && plain(o.data.best) && o.data.season !== undefined);
       const at = Number.isFinite(o.savedAt) && Math.abs(o.savedAt) < 8e15 ? o.savedAt : null;
       return { data: cleanProgress(upgrade(Object.assign({}, o.data, { v: o.v }))), savedAt: at, stamp: typeof o.stamp === "string" ? o.stamp.slice(0, 60) : "" };
     } catch (e) {

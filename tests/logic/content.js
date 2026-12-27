@@ -67,5 +67,21 @@ for (const l of all) {
     if (G.ENVS[l.env]) e(has(`tex/sky_${G.ENVS[l.env].sky}_${q}.webp`), `没有天空 ${G.ENVS[l.env].sky}`);
   }
 }
-console.log(bad.length ? bad.map(t => '   !! ' + t).join('\n') : `内容检查通过，${Object.keys(G.TRACKS).length} 条赛道，${all.length} 关`);
+
+// 赛季。分站代号、车手和发车名单发布后不能改，玩家的积分靠它们认
+const OLDS = { s26: 'r1 r2 r3 r4 r5 r6|ALO ANT H26 HAD LAW LEC LIN NOR PIA RUS STR V26' };
+for (const [id, was] of Object.entries(OLDS)) {
+  const s = G.SEASONS[id]; if (no(s, '已发布的赛季 ' + id + ' 不见了')) no(s.rounds.map(r => r.id).join(' ') + '|' + [...s.grid].sort().join(' ') === was, `已发布的赛季 ${id} 改了分站或车手，玩家的积分会乱`);
+}
+for (const [id, s] of Object.entries(G.SEASONS)) {
+  const e = (ok, t) => no(ok, `赛季 ${id}：${t}`), all = s.teams.flatMap(t => t.drivers);
+  e(list.includes(`js/data/seasons/${id}.js`), '文件名要和代号一样');
+  e(s.name && s.points.every(Number.isInteger) && s.full > 0 && s.full <= 1 && s.flip <= s.grid.length, '缺 name、points、full 或 flip');
+  e(s.grid.every(d => G.DRIVERS[d]) && new Set(s.grid).size === s.grid.length && s.grid.includes(s.me), '发车名单有不认识的、重复的，或者没有玩家');
+  e([...all].sort().join() === [...s.grid].sort().join(), '车队里的车手要正好是发车名单上的人');
+  e(s.grid.every(d => d === s.me || num(s.pace[d])), '有车手没写 pace');
+  e(new Set(s.rounds.map(r => r.id)).size === s.rounds.length, '分站代号重复');
+  for (const r of s.rounds) { const t = G.TRACKS[r.track]; e(t && t.short && r.laps >= 3 && (r.sky === 'dry' || r.sky === 'rain' && t.short.rainEnv), r.id + ' 的赛道、圈数或天气不对'); }
+}
+console.log(bad.length ? bad.map(t => '   !! ' + t).join('\n') : `内容检查通过，${Object.keys(G.TRACKS).length} 条赛道，${all.length} 关，${Object.keys(G.SEASONS).length} 个赛季`);
 process.exit(bad.length ? 1 : 0);

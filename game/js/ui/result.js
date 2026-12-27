@@ -35,38 +35,58 @@ G.Result = U => {
       win = U.race.state === "win",
       P = U.race.finalPos,
       sh = !!L.short,
+      sn = L.season && U.season.result(),
       tot = U.race.result.rows.find(q => q.me).time;
     U.mode = "result";
     U.drive(false);
     audio.pause(true, win);
-    $("rK").textContent = sh ? "短赛，" + L.place + "，" + U.race.laps + " 圈" : L.year + " 年" + L.gp;
-    $("rT").textContent = win
+    $("rK").textContent = sn ? L.tag : sh ? "短赛，" + L.place + "，" + U.race.laps + " 圈" : L.year + " 年" + L.gp;
+    const title = win
       ? { br26: "从最后一排追到领奖台", ad26: "收官战是你的" }[L.id] || (P === 1 ? "第一个冲线" : "站上领奖台")
       : P <= 3
         ? "差一点"
         : "第 " + P + " 名完赛";
+    $("rT").textContent = (sn && (sn.title || (U.race.quit && "退赛"))) || title;
     $("rR").textContent = U.race.reason;
     const rows = [
-      ["名次", "第 " + P + " 名"],
-      ["总用时", G.fmtTime(tot)],
+      ["名次", U.race.quit ? "退赛" : "第 " + P + " 名"],
+      ["总用时", tot == null ? "没有完赛" : G.fmtTime(tot)],
     ];
+    if (sn) rows.unshift(...sn.rows);
     if (U.race.lapTs.length) rows.push(["最快一圈", G.fmtTime(U.race.best)]);
     if (U.race.pit) rows.push(["进站", U.race.stops + " 次"]);
     rows.push(["碰撞", U.race.contact + " 次"], ["难度", U.race.diff.name]);
     fillS(rows);
     table();
     $("rTab").hidden = false;
-    $("rH").textContent = win && !sh ? L.story[L.story.length - 1] : sh ? L.goal : L.how;
+    $("rH").textContent = sn ? sn.text : win && !sh ? L.story[L.story.length - 1] : sh ? L.goal : L.how;
+    if (sn) return seasonTail();
     const k = U.bestKey(L, U.race.diff.id),
       score = -P * 1e4 - tot,
       b = S.best[k];
     if ((sh || win) && (!b || score > b.score)) {
       S.best[k] = { score, text: "第 " + P + " 名，" + G.fmtTime(tot) };
       save();
+      U.saves.sync();
     }
     if (win) U.losses = 0;
     else U.losses++;
     tail(win);
+  };
+  const show = () => {
+    $("result").hidden = false;
+    $("result").scrollTop = 0;
+    if (!U.phone) $("rA").focus();
+  };
+  /* 赛季里冲线后成绩就定了，所以没有“再试一次” */
+  const seasonTail = () => {
+    $("rA").textContent = "看积分榜";
+    $("rA").onclick = () => {
+      U.toMenu();
+      U.season.open();
+    };
+    $("rB").hidden = $("rEasy").hidden = true;
+    show();
   };
   const fillS = rows =>
     $("rS").replaceChildren(
@@ -91,9 +111,7 @@ G.Result = U => {
     $("rB").textContent = "再开一次";
     $("rB").onclick = U.restart;
     $("rEasy").hidden = win || S.aid === 2 || U.losses < 2;
-    $("result").hidden = false;
-    $("result").scrollTop = 0;
-    if (!U.phone) $("rA").focus();
+    show();
   };
   const finish = () => {
     if (U.race.L.sprint) return finishS();
@@ -129,6 +147,7 @@ G.Result = U => {
           text: L.id === "br16" ? "第 3 名，" + G.fmtTime(U.race.t) : (mg >= 0 ? "领先 " : "落后 ") + Math.abs(mg).toFixed(2) + " 秒",
         };
         save();
+        U.saves.sync();
       }
     } else U.losses++;
     tail(win);
