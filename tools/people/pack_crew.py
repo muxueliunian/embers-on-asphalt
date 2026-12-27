@@ -1,6 +1,6 @@
 # 把 crew 的原始数据打成 game/geo/crew.json（骨架和三档网格）和 game/tex/crew_{n,m}_{hi,lo}.webp
 import sys, json, base64, struct, numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 src, game = sys.argv[1], sys.argv[2]
 b = open(src + '/crew.bin', 'rb').read(); nb = struct.unpack_from('i', b)[0]; at = 4
 bind = np.frombuffer(b, '<f4', nb * 12, at).round(5); at += nb * 48
@@ -29,5 +29,7 @@ def grow(a):  # 空白处用旁边的颜色填满，缩小时接缝处不渗黑
 for k, blank in (('n', (128, 128, 255)), ('m', (0, 0, 0))):
     a = np.fromfile(f'{src}/crew_{k}.raw', np.uint8); T = int((a.size // 4) ** .5); a = a.reshape(T, T, 4)
     c = grow(a)
+    if k == 'm':  # 布褶里偶尔有几个点取到别处的颜色，中值滤波去掉
+        c = np.asarray(Image.fromarray(np.clip(c + .5, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(7))).astype(np.float32)
     for tag, size, q in (('hi', 1024 if k == 'n' else 512, 86), ('lo', 512 if k == 'n' else 256, 84)):
         s = T // size; Image.fromarray(np.clip(c.reshape(size, s, size, s, 3).mean((1, 3)) + .5, 0, 255).astype(np.uint8)).save(f'{game}/tex/crew_{k}_{tag}.webp', quality=q, method=6)

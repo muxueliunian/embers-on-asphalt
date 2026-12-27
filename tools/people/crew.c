@@ -38,6 +38,7 @@ static float torsoD(V3 p, float o) {
   d = smin(d, ell(sub(s, v3(0, .055f, .004f)), v3(.142f + o, .160f, .108f + o)), .08f);
   d = smin(d, ell(sub(h, v3(0, -.015f, .010f)), v3(.160f + o, .135f + o, .122f + o)), .08f);
   d = smin(d, cone(c, v3(-.150f, .165f, .004f), v3(.150f, .165f, .004f), .056f + o, .056f + o), .07f);
+  d = smin(d, cone(v3(fabsf(c.x), c.y, c.z), v3(.030f, .212f, .010f), v3(.150f, .168f, .006f), .046f + o, .052f + o), .04f); /* 斜方肌：脖子到肩头是一道斜坡 */
   d = smin(d, cone(c, v3(0, .19f, .012f), v3(0, .275f, 0), .066f + o * .3f, .060f + o * .2f), .05f);
   return d;
 }
@@ -250,41 +251,43 @@ static float part_ray(int kind, int side, V3 o, V3 d) { /* 只看这一部分自
 static int vert(Me *m, Vt v) { m->v = realloc(m->v, (m->nv + 1) * sizeof(Vt)); m->v[m->nv] = v; return m->nv++; }
 static void face(Me *m, int a, int b, int c) { m->t = realloc(m->t, (m->nt + 1) * 12); int q[3] = {a, b, c}; memcpy(m->t + m->nt * 3, q, 12); m->nt++; }
 static void quads(Me *m, int base, int seg, int ring, int flip) { for (int r = 0; r < ring; r++) for (int s = 0; s < seg; s++) { int a = base + r * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1; if (flip) face(m, a, c, b), face(m, b, c, d); else face(m, a, b, c), face(m, b, d, c); } }
+static V3 dirAt(V3 X, V3 Z, V3 Y, float an, float el) { return norm(add(mul(add(mul(X, sinf(an)), mul(Z, cosf(an))), cosf(el)), mul(Y, sinf(el)))); }
+#define CAP .075f /* 上臂根部是以肩关节为圆心的球面，胳膊怎么抬都和躯干接得上 */
+#define CAPT .15f
 /* 布料管子。kind 0 躯干 1 手臂 2 腿 */
 static void tube(Me *m, int kind, int side, int seg, int ring) {
   Rc R = kind == 0 ? RT : kind == 1 ? RA[side] : RL[side]; int base = m->nv, a0 = kind == 1 ? (side ? RUA : LUA) : side ? RTH : LTH;
   for (int r = 0; r <= ring; r++) {
-    float t = (float)r / ring, yy = 9; V3 o, X, Z; int b0, b1; float w;
+    float t = (float)r / ring, yy = 9, el = 0; V3 o, X, Z, Y = B[CHE].y; int b0, b1; float w;
     if (kind == 0) {
       /* 从裆部到领口，沿盆骨、脊柱、胸三段 */
-      float y = mixf(-.155f, .52f, t); /* 相对盆骨原点沿脊柱的长度 */
+      float y = mixf(-.155f, .37f, fminf(1, t / .60f)); /* 相对盆骨原点沿脊柱的长度 */
+      el = fmaxf(0, t - .60f) / .40f * 1.17f; /* 胸口以上圆心不再上移，射线逐圈抬高，肩膀才有足够的点 */
       float q = y < .11f ? 0 : y < .28f ? 1 : 2; const Fr *f = &B[(int)q]; o = q < 1 ? toW(&B[PEL], v3(0, y, .005f)) : q < 2 ? toW(&B[SPI], v3(0, y - .11f, .005f)) : toW(&B[CHE], v3(0, y - .28f, .008f));
       float k0 = sst(.02f, .18f, y), k1 = sst(.19f, .37f, y); X = f->x; Z = norm(mix3(mix3(B[PEL].z, B[SPI].z, k0), B[CHE].z, k1));
       if (y < .20f) b0 = PEL, b1 = SPI, w = k0; else b0 = SPI, b1 = CHE, w = k1;
     } else {
-      float L1 = kind == 1 ? UPA : THI, L2 = kind == 1 ? FOA : SHI, y = mixf(kind == 1 ? -.035f : -.02f, L1 + L2 - (kind == 1 ? .012f : .02f), t); /* 关节附近圈加密 */
-      float c = L1, s = (L1 + L2) * .5f; { float z = y - c; y = c + z * (.70f + .30f * fminf(1, fabsf(z) / s)); if (y < -.035f) y = -.035f; } if (r == ring) y = L1 + L2 - .012f; if (r == 0) y = kind == 1 ? -.035f : -.02f; yy = y;
+      float L1 = kind == 1 ? UPA : THI, L2 = kind == 1 ? FOA : SHI, y = kind == 1 ? mixf(0, L1 + L2 - .012f, fmaxf(0, t - CAPT) / (1 - CAPT)) : mixf(-.02f, L1 + L2 - .02f, t); /* 关节附近圈加密 */
+      float c = L1, s = (L1 + L2) * .5f; { float z = y - c; y = c + z * (.70f + .30f * fminf(1, fabsf(z) / s)); if (kind == 1) y = fmaxf(y, 0); } if (r == ring) y = L1 + L2 - .012f; if (kind == 1 && t < CAPT) y = -CAP * cosf(t / CAPT * PI / 2); if (kind == 2 && r == 0) y = -.02f; yy = y;
       const Fr *f0 = &B[a0], *f1 = &B[a0 + 1]; float k = sst(L1 - .075f, L1 + .075f, y);
       V3 pa = toW(f0, v3(0, -y, 0)), pb = toW(f1, v3(0, -(y - L1), 0)); o = y < L1 ? pa : pb; o = mix3(o, mix3(pa, pb, k), .35f * (1 - fabsf(2 * k - 1)));
       X = norm(mix3(f0->x, f1->x, k)); Z = norm(mix3(f0->z, f1->z, k)); b0 = a0; b1 = a0 + 1; w = k;
-      if (y < .10f && kind == 1) { b0 = CHE; b1 = a0; w = sst(-.05f, .085f, y); }
       if (y < .14f && kind == 2) { b0 = PEL; b1 = a0; w = sst(-.03f, .13f, y); }
     }
     for (int s = 0; s <= seg; s++) {
-      float u = (float)s / seg, an = (u + (kind == 0 ? 0 : 0)) * 2 * PI; V3 d = add(mul(X, sinf(an)), mul(Z, cosf(an))); /* u=0 在背后 */
+      float u = (float)s / seg, an = (u + (kind == 0 ? 0 : 0)) * 2 * PI; V3 d = dirAt(X, Z, Y, an, el); /* u=0 在背后 */
       float own = part_ray(kind, side, o, d), lim = own + .030f, sum = 0; int n = 0;
-      for (int k = -1; k <= 1; k++) { float a2 = an + k * PI / seg * .5f; V3 e = add(mul(X, sinf(a2)), mul(Z, cosf(a2))); float h = hit(add(o, mul(e, lim + .02f)), mul(e, -1), lim, 1, 0, 0, 0); if (h > 0) { float rr = lim + .02f - h; if (rr < lim) sum += rr * (k ? 1 : 2), n += k ? 1 : 2; } }
+      for (int k = -1; k <= 1; k++) { float a2 = an + k * PI / seg * .5f; V3 e = dirAt(X, Z, Y, a2, el); float h = hit(add(o, mul(e, lim + .02f)), mul(e, -1), lim, 1, 0, 0, 0); if (h > 0) { float rr = lim + .02f - h; if (rr < lim) sum += rr * (k ? 1 : 2), n += k ? 1 : 2; } }
       float rad = n ? sum / n : lim - .032f; if (rad < lim - .055f) rad = lim - .034f;
-      if (kind && yy < .07f) rad = fminf(rad, own * mixf(.62f, 1, sst(-.03f, .05f, yy))); /* 根部藏在躯干里，别跟着躯干的布鼓出去 */
+      if (kind == 2 && yy < .07f) rad = fminf(rad, own * mixf(.62f, 1, sst(-.03f, .05f, yy))); /* 根部藏在躯干里，别跟着躯干的布鼓出去 */
+      if (kind == 1 && yy < .10f) rad = mixf(yy < 0 ? sqrtf(fmaxf(0, CAP * CAP - yy * yy)) : CAP, fminf(rad, own), sst(.02f, .10f, yy));
       if (kind == 1 && yy < .26f) rad = fminf(rad, own * 1.10f); /* 腋下的布别拉成一片翅膀 */
       if (kind == 0 && r == 0) rad *= .25f;
-      int c0 = b0, c1 = b1; float cw = w;
-      if (kind == 0) { /* 肩头跟着上臂走一半，抬手时不会支出一个尖角 */
-        V3 g = toL(&B[CHE], add(o, mul(d, rad))); float k = sst(.150f, .225f, fabsf(g.x)) * sst(.085f, .13f, g.y);
-        if (fabsf(g.x) > .222f && g.y > .10f) rad *= .222f / fabsf(g.x);
-        if (k > .01f && w > .9f) c0 = CHE, c1 = g.x > 0 ? RUA : LUA, cw = k * .6f;
+            if (kind == 0) { /* 袖窿：侧面收进上臂根部的球里 */
+        V3 g = toL(&B[CHE], add(o, mul(d, rad))); float k = mixf(.30f, .182f, sst(-.02f, .08f, g.y)) - .022f * sst(.19f, .24f, g.y);
+        if (fabsf(g.x) > k) rad *= k / fabsf(g.x);
       }
-      Vt v = {add(o, mul(d, rad)), d, R.x + PAD + u * (R.w - 2 * PAD), R.y + PAD + t * (R.h - 2 * PAD), c0, c1, cw}; vert(m, v);
+      Vt v = {add(o, mul(d, rad)), d, R.x + PAD + u * (R.w - 2 * PAD), R.y + PAD + t * (R.h - 2 * PAD), b0, b1, w}; vert(m, v);
     }
   }
   quads(m, base, seg, ring, kind != 0);
@@ -340,7 +343,7 @@ static void normals(Me *m) {
   for (int i = 0; i < m->nv; i++) m->v[i].n = norm(m->v[i].n);
 }
 static void model(Me *m, int lod) {
-  static const int S[3][8] = {{20, 17, 12, 15, 14, 17, 26, 18}, {12, 9, 8, 8, 8, 9, 14, 9}, {8, 5, 5, 5, 5, 5, 8, 6}}; const int *q = S[lod];
+  static const int S[3][8] = {{20, 20, 12, 17, 14, 17, 26, 18}, {12, 10, 8, 9, 8, 9, 14, 9}, {8, 6, 5, 6, 5, 5, 8, 6}}; const int *q = S[lod];
   tube(m, 0, 0, q[0], q[1]); for (int e = 0; e < 2; e++) tube(m, 1, e, q[2], q[3]), tube(m, 2, e, q[4], q[5]), hand(m, e, lod), shoe(m, e, lod == 0 ? 12 : lod == 1 ? 7 : 5, lod == 0 ? 9 : lod == 1 ? 5 : 3);
   helmet(m, q[6], q[7]); neck(m, lod == 0 ? 12 : 6);
   normals(m);
@@ -365,7 +368,7 @@ static void suit(V3 q, int kind, int side, float *r, float *g, float *h, float *
   } else if (kind == 1) {
     int a = side ? RUA : LUA; V3 u = toL(&B[a], q), f = toL(&B[a + 1], q); int lo = along(q, J[a], J[a + 1]) > 1; V3 l = lo ? f : u; float out = (side ? 1 : -1) * l.x; float y = lo ? UPA - f.y : -u.y;
     float an = atan2f(l.z, out); /* 0 朝外 */
-    *r = fmaxf(sst(.36f, .33f, fabsf(an)), sst(.070f, .066f, y)); *h -= .0010f * (seam((fabsf(an) - .345f) * .055f));
+    *r = fmaxf(sst(.36f, .33f, fabsf(an)), sst(.070f, .066f, y)); *h -= .0010f * sst(.05f, .07f, y) * (seam((fabsf(an) - .345f) * .055f));
     if (lo && y > UPA + FOA * .86f) *g = sst(UPA + FOA * .855f, UPA + FOA * .865f, y), *h += .0012f;
     float el = lo ? f.y : 9; (void)el; if (l.z > 0 && fabsf(y - UPA) < .075f) { float e = sqrtf((y - UPA) * (y - UPA) / .0056f + l.x * l.x / .0014f); *h += .0010f * sst(1.03f, .97f, e); *h -= .0010f * seam((e - 1) * .04f); } /* 肘部加固 */
   } else {
@@ -381,7 +384,7 @@ static float hOf(int ti, float bu, float bv, int kind, int side, float *r, float
 static void texel(int x, int y, const int *q, float a, float b, float c, int kind, int side) {
   Vt *v0 = &M0.v[q[0]], *v1 = &M0.v[q[1]], *v2 = &M0.v[q[2]]; V3 p = add(add(mul(v0->p, a), mul(v1->p, b)), mul(v2->p, c)), n = norm(add(add(mul(v0->n, a), mul(v1->n, b)), mul(v2->n, c)));
   float du1 = v1->u - v0->u, dv1 = v1->v - v0->v, du2 = v2->u - v0->u, dv2 = v2->v - v0->v, det = du1 * dv2 - du2 * dv1; V3 e1 = sub(v1->p, v0->p), e2 = sub(v2->p, v0->p);
-  if (fabsf(det) < 1e-12f) return;
+  if (fabsf(det) < 1e-12f || len(cross(e1, e2)) < 1e-9f) return; /* 极点处压扁的三角形没有切线，留给打包时填 */
   V3 T = mul(sub(mul(e1, dv2), mul(e2, dv1)), 1 / det), Bt = mul(sub(mul(e2, du1), mul(e1, du2)), 1 / det); T = norm(sub(T, mul(n, dot(T, n)))); Bt = norm(sub(Bt, mul(n, dot(Bt, n))));
   V3 hn = n, hp = p; float r = 0, g = 0, gl = 0, ao = 1;
   if (kind <= 2) {
@@ -395,6 +398,10 @@ static void texel(int x, int y, const int *q, float a, float b, float c, int kin
       if (fmaxf(h0 - hx, h0 - hy) < -.0005f) ao *= .8f;
     } else { float h; suit(p, kind, side, &r, &g, &h, &gl); }
     int N = 40, k = 0; for (int i = 0; i < N; i++) { V3 dd = hemi(hn, i, N); float t = hit(add(hp, mul(hn, .003f)), dd, .16f, 0, 0, 0, 0); if (t < 0) k += 4; else k += t > .08f ? 2 : t > .03f ? 1 : 0; } ao *= mixf(.18f, 1, k / (4.f * N));
+    if (kind == 1) { /* 上臂根部朝里的一侧静止时贴着躯干，抬手才露出来，不留下挤在一起的褶和黑影 */
+      const Fr *f = &B[side ? RUA : LUA]; V3 l = toL(f, p); float w = sst(.15f, .06f, -l.y) * sst(.45f, -.25f, (side ? 1 : -1) * l.x / (sqrtf(l.x * l.x + l.z * l.z) + 1e-6f));
+      w = fmaxf(w, sst(.01f, -.02f, -l.y)); hn = norm(mix3(hn, n, w)); ao = mixf(ao, .80f, w);
+    }
   } else {
     const Fr *f = kind == 3 || kind == 6 ? &B[HEA] : kind == 4 ? &B[side ? RHA : LHA] : &B[side ? RFO : LFO]; V3 l = toL(f, p), ln = v3(dot(n, f->x), dot(n, f->y), dot(n, f->z)); int mir = kind == 4 && !side; if (mir) l.x = -l.x, ln.x = -ln.x;
 #define SD(q) (kind == 3 ? helmD(q, 0) : kind == 4 ? handD(q) : kind == 5 ? shoeD(q) : neckD(q))
@@ -429,7 +436,7 @@ int main(int c, char **v) {
   if (getenv("OBJ")) { snprintf(f, 512, "%s/cloth.obj", v[1]); o = fopen(f, "w"); for (int i = 0; i < nP; i++) fprintf(o, "v %.4f %.4f %.4f\n", P[i].x, P[i].y, P[i].z); for (int t = 0; t < nT; t++) fprintf(o, "f %d %d %d\n", T3[t * 3] + 1, T3[t * 3 + 1] + 1, T3[t * 3 + 2] + 1); fclose(o); }
   /* 最细一档，同时记下每段三角形属于哪个部件 */
 #define SEG(k, s, call) { call; range[nR][0] = M0.nt; range[nR][1] = k; range[nR][2] = s; nR++; }
-  SEG(0, 0, tube(&M0, 0, 0, 20, 17)) for (int e = 0; e < 2; e++) { SEG(1, e, tube(&M0, 1, e, 12, 15)) SEG(2, e, tube(&M0, 2, e, 14, 17)) SEG(4, e, hand(&M0, e, 0)) SEG(5, e, shoe(&M0, e, 12, 9)) }
+  SEG(0, 0, tube(&M0, 0, 0, 20, 20)) for (int e = 0; e < 2; e++) { SEG(1, e, tube(&M0, 1, e, 12, 17)) SEG(2, e, tube(&M0, 2, e, 14, 17)) SEG(4, e, hand(&M0, e, 0)) SEG(5, e, shoe(&M0, e, 12, 9)) }
   SEG(3, 0, helmet(&M0, 26, 18)) SEG(6, 0, neck(&M0, 12)) normals(&M0);
   snprintf(f, 512, "%s/crew.bin", v[1]); o = fopen(f, "wb");
   int nb = NB; fwrite(&nb, 4, 1, o); for (int i = 0; i < NB; i++) fwrite(&B[i], sizeof(Fr), 1, o);

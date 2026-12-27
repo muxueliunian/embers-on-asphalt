@@ -100,7 +100,7 @@
         w: pick(C.rain),
       });
       if (kind === K.cheer && R() < 0.3)
-        (C.flags = C.flags || []).push([wx, e[13] + y + 1.55, wz, face, pick(C.fan), pick(C.cloth), R()]);
+        (C.flags = C.flags || []).push([wx, e[13] + y + 1.55, wz, face, pick(C.fan), pick(C.cloth), R(), oc]);
     }
     // 椅背：一排一条，图案在着色器里画
     const g = new THREE.PlaneGeometry(ROW * PITCH, 0.44);
@@ -233,7 +233,7 @@ diffuseColor=vec4(mix(cr.rgb,cr.rgb*2.*vT,cn.b)*.92,ca);`,
       n = L.length,
       p = new Float32Array(n * 4),
       a = new Float32Array(n * 4),
-      b = new Float32Array(n * 3);
+      b = new Float32Array(n * 4);
     g.index = g0.index;
     g.setAttribute("position", g0.attributes.position);
     g.setAttribute("normal", g0.attributes.normal);
@@ -241,17 +241,17 @@ diffuseColor=vec4(mix(cr.rgb,cr.rgb*2.*vT,cn.b)*.92,ca);`,
     L.forEach((f, i) => {
       p.set(f.slice(0, 4), i * 4);
       a.set([...f[4], f[6]], i * 4);
-      b.set(f[5], i * 3);
+      b.set([...f[5], f[7]], i * 4);
     });
     g.setAttribute("iP", new THREE.InstancedBufferAttribute(p, 4));
     g.setAttribute("iA", new THREE.InstancedBufferAttribute(a, 4));
-    g.setAttribute("iB", new THREE.InstancedBufferAttribute(b, 3));
+    g.setAttribute("iB", new THREE.InstancedBufferAttribute(b, 4));
     g.instanceCount = n;
     const m = this.std(
       { roughness: 0.8, side: THREE.DoubleSide },
       s => {
         s.vertexShader = s.vertexShader
-          .replace(VC, VC + "\nattribute vec4 iP,iA;attribute vec3 iB;uniform float uTime;varying vec2 vK;varying vec3 vA,vB2;varying float vS;")
+          .replace(VC, VC + "\nattribute vec4 iP,iA,iB;uniform float uTime;varying vec2 vK;varying vec3 vA,vB2;varying float vS;")
           .replace(
             "#include <beginnormal_vertex>",
             `float ph=iA.w*30.,tt=uTime*(4.5+2.*iA.w);float w=uv.x;float an=iP.w+1.1+iA.w*.9+.45*sin(uTime*1.1+ph);vec3 ax=vec3(cos(an),0.,-sin(an)),nn=vec3(sin(an),0.,cos(an));
@@ -259,7 +259,7 @@ float th=w*7.-tt+ph+uv.y*1.3;float dz=cos(th)*.62*w;vec3 objectNormal=normalize(
           )
           .replace(
             BV,
-            "vK=uv;vA=iA.rgb;vB2=iB;vS=iA.w;vec3 transformed=iP.xyz+ax*(w*1.08+.02)+nn*(sin(th)*.09*w)+vec3(0.,uv.y*.72-.16*w*w,0.);",
+            "vK=uv;vA=iA.rgb;vB2=iB.rgb;vS=iA.w;vOc=iB.a;vec3 transformed=iP.xyz+ax*(w*1.08+.02)+nn*(sin(th)*.09*w)+vec3(0.,uv.y*.72-.16*w*w,0.);",
           );
         s.fragmentShader = s.fragmentShader
           .replace(VC, VC + "\n" + G.GLSL + "uniform float uNight;varying vec2 vK;varying vec3 vA,vB2;varying float vS;")
