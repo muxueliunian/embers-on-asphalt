@@ -11,7 +11,7 @@ const step=()=>{R.step(h,input());for(const e of R.ev)V.event(e);R.ev.length=0;a
 const CAMS=(env.CAM||'').split(';').map(c=>c.split(',').map(Number));let ci=0;
 if(env.CAM){const c=V.cam,o=r.render.bind(r),M=new THREE.Matrix4(),e=new THREE.Euler(0,0,0,'YXZ');r.render=(s,k)=>{if(k!==c)return o(s,k);const [x,y,z,a,b,f]=CAMS[ci];e.set(b*Math.PI/180||0,a*Math.PI/180||0,0);V.cp.g.visible=false;V.self.g.visible=true;M.makeRotationFromEuler(e).setPosition(x,y,z);const F=c.fov;c.fov=f||50;c.updateProjectionMatrix();c.matrixWorld.multiplyMatrices(V.carG.matrixWorld,M);c.matrixWorldInverse.copy(c.matrixWorld).invert();o(s,k);c.fov=F}}
 // 直接把车放到维修区入口，省得跑一圈
-const toPit=(c,z)=>{if(c){c.s=T.len+z;c.v=22;R.enter(c,z);c.pit.to='S';return}R.pAbs=T.len+z;R.req='S';R.P.u=22;R.enter(R.pl,z)};
+const toPit=(c,z)=>{if(c){c.s=T.len+z;c.n=R.pit.n(z);c.v=22;R.enter(c,z);c.pit.to='S';return}R.pAbs=T.len+z;R.req='S';R.P.u=22;R.enter(R.pl,z)};
 let mode='';for(const n of ts.split(',')){const k=n[0],v=+n.slice(1);let ok;
 if(n==='grid')ok=()=>1;else if(isFinite(n))ok=()=>R.t>=+n;else{while(R.t<6)step();const q=R.pit,p=()=>R.pl.pit;
 if(k==='r'){if(mode!=='r'){mode='r';const b=+(env.TEAM||1),c=R.cars.find(c=>c.team===b);console.log('对手车队',c.id,b);toPit(null,q.box(b)-(+env.GAP||80));toPit(c,q.box(b)-30);c.v=15}const c=R.cars.find(c=>c.pit);ok=()=>c.pit&&c.pit.st===2&&c.pit.t>=v}

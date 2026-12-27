@@ -349,7 +349,7 @@ void main(){float r=dot(u,u);if(r>1.)discard;float a=(1.-r)*(1.-r);gl_FragColor=
       this.t = [0, 0, 0];
       this.q = [0, 0, 0];
       this.b = [0, 0, 0];
-      this.near = q.hi ? [8, 26] : q.msaa ? [4.5, 16] : [2.6, 10];
+      this.near = q.hi ? [8, 26] : q.msaa ? [3.4, 12] : [2.6, 10];
     }
     /* 衣服颜色和受遮挡的程度，只在换人时写 */
     paint(i, team, oc) {

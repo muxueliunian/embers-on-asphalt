@@ -14,14 +14,7 @@ pack('tree_interlagos',[v('euc_5'),v('oak_4'),v('euc_8'),v('bush_4')],768,1024,1
 pack('tuft',[v('tufts_1')],2048,512,1,.5,1.5)
 C,A,N,D=load(v("ground_1"));from numpy import stack,clip,uint8,vstack,dstack
 c=srgb(C*2.0);Image.fromarray((c*255).clip(0,255).astype(uint8)).save('out/tex/grass_c_hi.webp',quality=88);Image.fromarray((c*255).clip(0,255).astype(uint8)).resize((512,512),Image.LANCZOS).save('out/tex/grass_c_lo.webp',quality=84);n=stack([N[...,0]*.5+.5,N[...,1]*.5+.5,clip(C.mean(-1)/.12,0,1)],-1);I=Image.fromarray((n*255).clip(0,255).astype(uint8));I.save('out/tex/grass_n_hi.webp',quality=82);I.resize((512,512),Image.LANCZOS).save('out/tex/grass_n_lo.webp',quality=80);print('grass',(C*1.35).mean((0,1)))
-# 观众：两行一张
-for k,fs in(('dry',['crowd_dry1','crowd_dry2']),('wet',['crowd_wet3'])):
-    R=[]
-    for f in fs:
-        a,A,n=cell(v(f),gain=1.5);R.append((dstack([a,A])*255).clip(0,255).astype(uint8))
-    I=Image.fromarray(vstack(R));I.save(f'out/tex/crowd_{k}_hi.webp',quality=82,alpha_quality=85,exact=True);I.resize((I.width//2,I.height//2),Image.LANCZOS).save(f'out/tex/crowd_{k}_lo.webp',quality=80,exact=True)
-W=Image.new('RGB',(2480,2000),(150,165,180))
-y=0
-for f in('crowd_dry_hi','crowd_wet_hi','tree_interlagos_c_lo','tree_silverstone_c_lo','tree_yas_c_lo'):
-    I=Image.open(f'out/tex/{f}.webp').convert('RGBA');W.paste(I,(0 if y<1488 else (y-1488)*0+ {'tree_interlagos_c_lo':0,'tree_silverstone_c_lo':1240,'tree_yas_c_lo':0}[f],min(y,1488)),I);y+=I.height if y<1488 else 0
-W.resize((1240,1000)).save('out/m.jpg')
+W=Image.new('RGB',(2480,900),(150,165,180))
+for f,x,y in(('tree_interlagos_c_lo',0,0),('tree_silverstone_c_lo',1240,0),('tree_yas_c_lo',0,430)):
+    I=Image.open(f'out/tex/{f}.webp').convert('RGBA');W.paste(I,(x,y),I)
+W.resize((1240,450)).save('out/m.jpg')

@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | `data/` | `levels.js`，拆完就删；`tracks/*.js`；`seasons/*.js` | `levels/*.js`、`drivers.js`、`cars.js`、`engines.js`、`tyres.js`、`weather.js`、`aids.js` |
 | `sim/` | `tracks` `physics` `pits` `race` `contact` `brain` `sprint` `season` | |
-| `render/` | `pace` `gfx` `tyre` `cockpit` `world` `scenery` `pitlane` `car` `fx` `view` | |
+| `render/` | `pace` `gfx` `tyre` `cockpit` `world` `scenery` `crowd` `people` `pitcrew` `pitlane` `car` `fx` `view` | |
 | `audio/` | `audio` | |
 | `ui/` | `hud` `gyro` `pad` `save` `settings` `menu` `result` `season` `autofile` `saves` `main` | `input`（从 `hud` 拆） |
 

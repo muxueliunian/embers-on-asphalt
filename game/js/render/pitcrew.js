@@ -33,6 +33,7 @@
       this.row = row;
       this.n = n;
       this.dm = dm;
+      this.roles = ROLES;
       this.box = -1;
       this.out = 0; // 出场了几成
       this.gone = 9; // 放行后过了几秒
@@ -183,7 +184,7 @@
         m = rise;
       } else if (o.k === "off") {
         x = s * (wx + 0.34 + 0.12 * K.away);
-        z = z0 - 0.8 - 0.36 * K.away;
+        z = z0 - 0.8 - (o.r ? 0.28 : 0.33) * K.away; // 别退到扶车和调前翼的人身上
         yaw = Math.PI + s * 0.32 * (1 - K.away) + s * 0.1;
         yaw = Math.PI - s * 0.32 * (1 - K.away) - s * 0.05;
         A = POSE.squat;
@@ -205,16 +206,16 @@
         m = 0.35 * smooth(0.95, 0.75, J.pit) * 0;
       } else if (o.k === "hold") {
         const k = st === 0 ? smooth(0.3, 3.5, this.see) : st === 3 ? smooth(0, 0.35, go) : 0;
-        x = s * (1.32 + 0.34 * k);
-        z = 0.02 + this.dz + 0.1 * k;
+        x = s * (1.32 + (st === 3 ? 0.3 : 0.58) * k);
+        z = (s > 0 ? 0.1 : 0.02) + this.dz + (st === 3 ? -0.22 : 0.16) * k;
         yaw = (s * Math.PI) / 2;
         A = POSE.brace;
         m = k * 0.8;
       } else if (o.k === "wing") {
         // 右边那位干完就起身退到车库一侧，把路让给前千斤顶
         const w = s > 0 ? smooth(this.d - 0.5, this.d + 0.35, st === 2 ? this.t : st === 3 ? 9 : -1) : 0;
-        x = s * (1.36 + 0.42 * smooth(0, 0.3, go) + 0.95 * w);
-        z = -3.56 + this.dz + 0.55 * w;
+        x = s * (1.36 + 0.3 * smooth(0, 0.3, go) + 0.95 * w);
+        z = -3.6 + this.dz + 0.19 * w;
         yaw = s * (2.5 - 0.5 * smooth(0, 0.6, go));
         A = POSE.wing;
         m = Math.max(rise, w);

@@ -220,7 +220,7 @@ LICENSES.txt        第三方许可全文
 
 除界面字体从 Google Fonts 加载外，素材都在仓库里，不从外部加载。
 
-- 天空、路面、草地、砾石、混凝土、树、观众、座舱外观、对手车：自己建模，用 Blender（Cycles）离线生成，或用程序生成，没有使用照片和现成模型库。
+- 天空、路面、草地、砾石、混凝土、树、座舱外观、对手车、进站人员和观众：自己建模，用 Blender（Cycles）或自己写的程序离线生成，没有使用照片和现成模型库。
 - 引擎声、风噪和胎噪：用 Web Audio 实时合成，没有录音素材。
 - 手套下的手部基础网格：[@webxr-input-profiles/assets](https://www.npmjs.com/package/@webxr-input-profiles/assets) 的 generic-hand，MIT，Copyright (c) 2019 Amazon。手套、袖子和姿势是另做的。
 - 赛道中心线：[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)，MIT，Copyright (c) 2019-2025 Tomislav Bacinger。

@@ -39,7 +39,6 @@ python fonts.py        # 从 npm 包取出 Inter 字体，给方向盘小字用
 
 - `asph.py`：柏油、混凝土、砾石等可平铺贴图
 - `veg.py 种类 种子 采样数`：树、草；`allveg.sh` 一次渲染全部树
-- `crowd.py dry|wet 编号 采样数`：看台观众
 - `vegfin.py`、`vegpack.py`：把渲染结果打包成贴图；`vegm.py` 看效果
 
 **选关页标题**
@@ -75,6 +74,22 @@ python3 build.py --check    # 只检查各种行程和转角下，杆件到轮�
 手机档的手和袖子也在这一步换成电脑档的网格，所以要先有同一关的 `_hi` 文件。
 
 它要在 `pack.py` 之后跑，因为 `pack.py` 会写回旧的悬挂和后视镜。同一份几何可以重复运行。改了头枕这类大件的外形，要先重新 `pack.py`，或取回 `git checkout cbef544 -- game/geo`，再跑一次。
+
+**进站人员和看台观众**（`tools/people/`，不需要 Blender）
+
+只用一个 C 编译器、`numpy` 和 `Pillow`。在 `tools/people/` 里运行，中间产物放在自己指定的空目录：
+
+```bash
+mkdir -p /tmp/people
+gcc -O3 -march=native -ffast-math crew.c -o /tmp/people/crew -lm -lpthread
+/tmp/people/crew /tmp/people && python3 pack_crew.py /tmp/people ../../game      # 约 15 秒
+gcc -O3 -march=native -ffast-math crowd.c -o /tmp/people/crowd -lm -lpthread
+/tmp/people/crowd /tmp/people && python3 pack_crowd.py /tmp/people ../../game
+```
+
+- `crew.c`：进站人员。先做身体，套上赛服做布料模拟，再把褶皱、头盔、手套和鞋烘到三档低面数网格上，写进 `geo/crew.json` 和 `tex/crew_*.webp`。骨架顺序和 `people.js` 一致，改一处要改两处
+- `crowd.c`：看台观众，每人三个朝向的小图。体型、姿势、衣着写在 `crowd_list.h`，写进 `geo/crowd.json` 和 `tex/crowd_*.webp`
+- `body.h`：两者共用的数学和人体公式
 
 **旧座舱，已不用**
 
