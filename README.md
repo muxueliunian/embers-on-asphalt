@@ -120,6 +120,7 @@ game/               游戏本体，部署时只需要这个文件夹
   poster-*.jpg      选关页的背景图
 tools/              离线建模和素材生成脚本，说明见 tools/README.md
 tests/              测试脚本，说明见 tests/README.md
+docs/architecture.md  怎么分层，怎么加赛道、关卡和赛季
 docs/screenshots/   截图，“旧座舱”里是重做之前的样子，“第二阶段”“第三阶段”开头的左边是改动前、右边是改动后
 package.json        只给工具和测试用
 LICENSES.txt        第三方许可全文
