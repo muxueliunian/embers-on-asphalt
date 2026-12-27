@@ -1,7 +1,6 @@
 /* 比赛逻辑：对手 AI、四关各自的规则、胜负判定。不依赖画面，可以单独在 Node 里跑测试。 */
 "use strict";
 (() => {
-  const CAR_L = 5.3, CAR_W = 1.95;
   G.newRace = (L, o) => L.sprint ? new G.Sprint(L, o) : new G.Race(L, o);
   class Race {
     constructor(level, opt) {
@@ -9,12 +8,12 @@
       this.ev = []; this.t = 0; this.state = "run"; this.P = new G.Car(T, sp, level.mu * [1, 1.06, 1.1][opt && opt.aid != null ? opt.aid : 1]); this.cars = []; this.msgs = []; this.said = {}; this.contact = 0; this.heavy = 0; this.battery = 1; this.rainLevel = level.wet; this.pos0 = 1; this.lineArr = T[level.line]; this.lineK = T[level.line + "K"];
       this.prof = G.speedProfile(T, G.profParams(sp, level.mu * .97 * (this.aid === 2 ? 1.02 : 1)), this.lineK); this.aiProf = G.speedProfile(T, G.profParams(sp, level.mu * .97), T.lineK);
       const kk = [.92, .85, .80][this.aid]; this.ref = G.speedProfile(T, G.profParams(sp, level.mu * .97 * kk * kk), this.lineK); // 该辅助等级下的参考圈速，用来定对手节奏
-      this.env = { aid: this.aid, line: this.lineArr, tarmac: level.track !== "interlagos", mu: () => 1 }; this.sp = sp; this.best = 99; this.passed = 0; this.offT = 0; this.maxSlide = 0;
+      this.carBody(); this.env = { hw: this.hwCar, aid: this.aid, line: this.lineArr, tarmac: level.track !== "interlagos", mu: () => 1 }; this.sp = sp; this.best = 99; this.passed = 0; this.offT = 0; this.maxSlide = 0;
       SETUP[level.sprint ? "sprint" : level.id].init(this); const u = this.startU; let s0 = this.start; this.P.place(s0, this.gridN != null ? this.gridN : T.at(this.lineArr, s0) * (level.id === "ad21" ? .3 : 1), u); this.pAbs = s0; this._ls = this.P.loc.s; this.position = this.calcPos(); this.startPos = this.position;
     }
     say(key, who, text, dur) { if (this.said[key]) return; this.said[key] = 1; this.msgs.push({ who, text, dur: dur || 3.6 }); }
     emit(type, v) { this.ev.push({ type, v }); }
-    addCar(id, s, f, o) { const T = this.T, c = Object.assign({ id, d: G.DRIVERS[id], s, f, bias: 0, side: 0, v: 0, n: 0, nv: 0, brk: 0, thr: 1, psi: 0, wheel: 0, passed: false, steer: 0 }, o || {}); c.n = T.at(T.line, s); c.v = T.at(this.aiProf.v, s) * (typeof f === "function" ? f(s) : f); this.cars.push(c); return c; }
+    addCar(id, s, f, o) { const T = this.T, c = Object.assign({ id, d: G.DRIVERS[id], s, f, bias: 0, side: 0, v: 0, n: 0, nv: 0, brk: 0, thr: 1, psi: 0, wheel: 0, passed: false, steer: 0 }, o || {}); c.n = T.at(T.line, s); c.v = T.at(this.aiProf.v, s) * (typeof f === "function" ? f(s) : f); this.fresh(c); this.cars.push(c); return c; }
     calcPos() { let p = this.pos0; for (const c of this.cars) if (c.s > this.pAbs) p++; return p; }
     timeAt(abs, prof) { prof = prof || this.aiProf; const T = this.T, laps = Math.floor(abs / T.len), r = abs - laps * T.len, u = r / T.ds, i = Math.min(T.N - 1, Math.floor(u)); return laps * prof.lap + prof.t[i] + (prof.t[i + 1] - prof.t[i]) * (u - i); }
     step(dt, inp) {
@@ -27,40 +26,19 @@
       let d = P.loc.s - this._ls; if (d < -T.len / 2) d += T.len; else if (d > T.len / 2) d -= T.len; this.pAbs += d; this._ls = P.loc.s;
       const off = Math.abs(P.loc.n) - T.hw[P.loc.i]; if (off > 1.4) { this.offT += dt; if (P.surf === "runoff") P.u -= 3.2 * dt; }
       this.maxSlide = Math.max(this.maxSlide, Math.abs(P.beta || 0));
-      for (const c of this.cars) this.stepAI(c, dt);
+      this.selfAs(this.pack()[0]); for (const c of this.cars) this.stepAI(c, dt);
       this.collide(dt);
       const p = this.calcPos(); if (p < this.position) { this.passed++; this.emit("pass", p); } else if (p > this.position) this.emit("lost", p); this.position = p;
       S.tick(this, dt); if (this.state === "run" && this.pAbs >= T.len) S.finish(this);
     }
+    /* 把玩家的车写成和对手一样的赛道坐标 */
+    selfAs(e) { const P = this.P, a = G.wrapPi(P.psi - P.loc.psi); e.s = this.pAbs; e.n = P.loc.n; e.v = P.u * Math.cos(a) - P.v * Math.sin(a); e.nv = P.u * Math.sin(a) + P.v * Math.cos(a); e.yaw = a; }
     /* 单独试跑对手，解出速度系数，使其在目标时刻冲线 */
-    calib(c, target, mk) { const keep = { s: c.s, v: c.v, n: c.n }, cars = this.cars, pa = this.pAbs, L = this.T.len; this.cars = [c]; this.pAbs = -9999; let a = .4, b = 1.4; for (let i = 0; i < 11; i++) { const m = (a + b) / 2; Object.assign(c, keep, { nv: 0 }); c.f = mk(m); let t = 0; while (c.s < L && t < 200) { this.stepAI(c, 1 / 30); t += 1 / 30; } if (t > target) a = m; else b = m; } Object.assign(c, keep, { nv: 0, wheel: 0 }); this.cars = cars; this.pAbs = pa; return mk((a + b) / 2); }
+    calib(c, target, mk) { const keep = { s: c.s, v: c.v, n: c.n }, cars = this.cars, pa = this.pAbs, L = this.T.len; this.cars = [c]; this.pAbs = -9999; let a = .4, b = 1.4; for (let i = 0; i < 11; i++) { const m = (a + b) / 2; Object.assign(c, keep, { nv: 0, yaw: 0, yr: 0, look: 0 }); c.f = mk(m); let t = 0; while (c.s < L && t < 200) { this.stepAI(c, 1 / 30); t += 1 / 30; } if (t > target) a = m; else b = m; } Object.assign(c, keep, { nv: 0, wheel: 0, yaw: 0, yr: 0, look: 0 }); this.cars = cars; this.pAbs = pa; return mk((a + b) / 2); }
     /* 冲线后的滑行画面：由自动驾驶接手，不再判定胜负 */
-    coast(dt) { const P = this.P, i = G.autopilot(P, this.prof, this.lineArr, .8, { k: this.lineK, tc: this.aid === 0 }); this.t += dt; P.step(dt, i, Object.assign({}, this.env, { aid: 1 }), () => {}); let d = P.loc.s - this._ls; if (d < -this.T.len / 2) d += this.T.len; this.pAbs += d; this._ls = P.loc.s; for (const c of this.cars) this.stepAI(c, dt); }
+    coast(dt) { const P = this.P, i = G.autopilot(P, this.prof, this.lineArr, .8, { k: this.lineK, tc: this.aid === 0 }); this.t += dt; P.step(dt, i, Object.assign({}, this.env, { aid: 1 }), () => {}); let d = P.loc.s - this._ls; if (d < -this.T.len / 2) d += this.T.len; this.pAbs += d; this._ls = P.loc.s; this.selfAs(this.pack()[0]); for (const c of this.cars) this.stepAI(c, dt); this.collide(dt); }
     end(win, reason) { this.state = win ? "win" : "lose"; this.reason = reason; this.emit(win ? "win" : "lose"); }
-    stepAI(c, dt) {
-      const T = this.T, P = this.P, f = typeof c.f === "function" ? c.f(c.s) : c.f, ds = this.pAbs - c.s; let vt = T.at(this.aiProf.v, c.s + c.v * .05) * f * (1 + (c.push || 0));
-      let nt = T.at(T.line, c.s + c.v * .3) + c.bias; const lim = T.hw[T.w(Math.floor(((c.s % T.len) + T.len) % T.len / T.ds))] - 1.25;
-      // 与玩家并排时让出一个车位；玩家在前且同线时跟车或变线
-      if (Math.abs(ds) < 7.5) { const side = P.loc.n > c.n ? 1 : -1; const room = P.loc.n - side * 2.55; if (side > 0 ? nt > room : nt < room) nt = room; }
-      else if (ds > 0 && ds < 38 && c.v > P.u - 3) {
-        if (Math.abs(P.loc.n - nt) < 2.3) { if (c.attack) { const want = c.sideWant || 0; nt = P.loc.n + want * 2.7; } if (Math.abs(P.loc.n - c.n) < 2.0) vt = Math.min(vt, P.u + (ds - 9) * .5); }
-      }
-      for (const o of this.cars) if (o !== c) { const q = o.s - c.s; if (q > 0 && q < 26 && Math.abs(o.n - c.n) < 2.1) { vt = Math.min(vt, o.v + (q - 9) * .35); } }
-      nt = G.clamp(nt, -lim, lim);
-      const pw = Math.min(16, this.sp.power / Math.max(c.v, 10)) - this.sp.drag * c.v * c.v * (c.towed ? .72 : 1); const a = G.clamp((vt - c.v) * 5, -44 * Math.min(1, this.L.mu / 1.5), Math.max(1.5, pw)); c.v = Math.max(4, c.v + a * dt); c.brk = G.damp(c.brk, a < -7 ? 1 : 0, 12, dt); c.thr = a > .5 ? 1 : 0;
-      const mv = G.clamp((nt - c.n) * 2.2, -5.2, 5.2) * Math.min(1, c.v / 25); c.nv = G.damp(c.nv, mv, 6, dt); c.n += c.nv * dt; c.s += c.v * dt / (1 - T.at(T.k, c.s) * c.n); c.wheel += c.v * dt / .33; c.steer = G.damp(c.steer, T.at(T.k, c.s) * 3.4 + c.nv * .02, 8, dt);
-    }
-    collide(dt) {
-      const P = this.P, T = this.T;
-      for (const c of this.cars) {
-        const ds = c.s - this.pAbs, dn = c.n - P.loc.n; if (Math.abs(ds) >= CAR_L || Math.abs(dn) >= CAR_W) continue;
-        const ox = CAR_L - Math.abs(ds), oy = CAR_W - Math.abs(dn), rel = P.u - c.v; let force = 0;
-        if (ox < oy * 2.2) { // 追尾
-          const sg = Math.sign(ds) || 1; force = Math.max(0, rel * sg); const m = (P.u + c.v) / 2; P.u = m - sg * 1.0 - (force > 4 ? force * .25 : 0); c.v = m + sg * 1.0; c.s += sg * ox * .6; const q = P.sp; P.x -= Math.sin(P.psi) * sg * ox * .4; P.z += Math.cos(P.psi) * sg * ox * .4; if (force > 7 && sg > 0) { P.damage = Math.min(1, P.damage + force * .02); }
-        } else { const sg = Math.sign(dn) || 1, side = Math.cos(P.loc.psi), sz = Math.sin(P.loc.psi); force = Math.abs(P.v - c.nv) * .8 + .5; c.n += sg * oy * .55; c.nv = sg * 1.2; P.x -= side * sg * oy * .5; P.z -= sz * sg * oy * .5; P.v = P.v * .4 - sg * .6; P.u *= 1 - .25 * dt; }
-        if (this.t - (c.hitT || -9) > .7) { c.hitT = this.t; this.contact++; if (force > 7) this.heavy++; this.emit("hit", force); }
-      }
-    }
+    /* 对手的驾驶 stepAI 在 brain.js，碰撞 collide 在 contact.js */
     /* 仪表上的旗语：重启后的绿旗；前方 400 米内有车几乎停下，或自己停在赛道上，出黄旗 */
     flag() { if (this.L.id === "ad21" && this.t < 4) return "green"; if (this.t < 5) return null; if (this.P.u < 6 && this.state === "run") return "yellow"; for (const c of this.cars) { const d = c.s - this.pAbs; if (d > 0 && d < 400 && c.v < 10) return "yellow"; } return null; }
     gapTo(c) { return this.timeAt(c.s) - this.timeAt(this.pAbs); }

@@ -1608,9 +1608,9 @@ registerProcessor("f1-engine-proc", F1EngineProc);
           this.burst(2600, 1.1, Math.min(0.45, 0.18 + v * 0.025), 0.22);
           break;
         case "hit":
-          this.thump(135, 42, 0.16, Math.min(0.65, 0.24 + v * 0.035));
-          this.burst(280, 0.9, Math.min(0.85, 0.26 + v * 0.05), 0.22, "lowpass");
-          this.burst(2100, 1.2, 0.20, 0.12);
+          this.thump(135, 42, 0.16, Math.min(0.65, 0.07 + v * 0.055));
+          this.burst(280, 0.9, Math.min(0.85, 0.10 + v * 0.065), 0.22, "lowpass");
+          this.burst(2100, 1.2, Math.min(0.22, 0.05 + v * 0.03), 0.12);
           break;
         case "burst":
           /* 2020 银石左前胎爆胎：高压气体爆响 + 碳纤轮拱冲击（偏左声像） */

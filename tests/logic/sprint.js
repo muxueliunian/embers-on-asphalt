@@ -1,5 +1,5 @@
 // 多圈比赛的无画面检查：node sprint.js [关卡 辅助 水平 圈数 天气 种子]。不带参数时把短赛和两场 2026 关卡各跑一遍，规则不对就以失败退出
-const G=require('./load')(['core','trackdata','tracks','physics','pits','levels','race','sprint']);const h=1/120;
+const G=require('./load')(['core','trackdata','tracks','physics','pits','levels','race','contact','brain','sprint']);const h=1/120;
 const find=id=>[...G.LEVELS,...G.SHORTS].find(l=>l.id===id);
 /* 会超车、会按天气和磨损进站的自动驾驶 */
 G.botInput=(r,skill,B)=>{const P=r.P,T=r.T;let bias=0,near=null,nd=1e9;for(const c of r.cars){if(c.pit||c.out)continue;const d=r.rel(c),ln=T.at(r.lineArr,P.loc.s);if(d>-6&&d<34&&Math.abs(c.n-ln)<2.7&&Math.abs(d)<nd){nd=Math.abs(d);near=c}}

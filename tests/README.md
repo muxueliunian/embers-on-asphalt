@@ -7,7 +7,9 @@
 有 Node.js 就能跑，Windows 也可以。只跑物理和规则，不出画面。
 
 ```powershell
-npm test                          # 等于 node tests/logic/sim.js，四关用自动驾驶跑完
+npm test                          # 四关用自动驾驶跑完，再查碰撞和首圈车群
+node tests/logic/contact.js       # 各种撞法：动量、打转、归队、护墙，加 -v 看过程
+node tests/logic/field.js         # 一号弯和首圈末的间距、对手有没有重叠或卡住
 node tests/logic/sim2.js br08     # 各辅助档位在不同水平下的胜负
 node tests/logic/human.js br08    # 模拟有反应延迟和抖动的手机玩家
 node tests/logic/sprint.js         # 多圈比赛：三条短赛、两场变天、2026 两关，规则不对会以失败退出
@@ -18,7 +20,7 @@ node tests/logic/aud.js           # 引擎合成声的频谱和接缝
 
 `t2.js`、`t3.js`、`t4.js` 是调物理时用的单项检查。`t1.js` 画赛道图，需要先 `npm install`。
 
-除了 `sprint.js`，这些脚本只打印数据，不会自动判断对错。
+`sprint.js`、`contact.js` 和 `field.js` 不对就以失败退出，其余脚本只打印数据。
 
 ## subpath.py：子路径检查
 

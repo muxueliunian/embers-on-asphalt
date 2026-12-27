@@ -17,7 +17,7 @@
       this.T = T; this.sp = spec; this.mu = mu; this.x = this.z = this.psi = 0; this.u = 0; this.v = 0; this.r = 0; this.delta = 0; this.steer = 0;
       this.ax = 0; this.ay = 0; this.thr = 0; this.brk = 0; this.gear = 1; this.rpm = 8000; this.shiftT = 0; this.loc = { i: 0, s: 0, n: 0, psi: 0 };
       this.spin = 0; this.lock = 0; this.slide = 0; this.surf = "road"; this.pitch = 0; this.roll = 0; this.heave = 0; this.pv = this.rv = this.hv = 0; this.wheel = 0; this.wheelR = 0;
-      this.flat = 0; this.tow = 0; this.boost = 0; this.stuck = 0; this.y = 0; this.gripNow = mu; this.damage = 0; this.time = 0; this.reset = 0; this.aero = 0;
+      this.flat = 0; this.tow = 0; this.boost = 0; this.stuck = 0; this.y = 0; this.gripNow = mu; this.damage = 0; this.time = 0; this.reset = 0; this.aero = 0; this.tap = 0;
     }
     place(s, n, u) { const q = this.T.pos(s, n); this.x = q.x; this.z = q.z; this.psi = q.psi; this.u = u; this.v = 0; this.r = 0; this.steer = 0; this.delta = 0; this.T.locate(q.x, q.z, null, this.loc); this.y = q.y; this.gear = 1; while (this.gear < this.sp.tops.length && u > this.sp.tops[this.gear - 1] * .97) this.gear++; this.rpm = this.sp.red * u / this.sp.tops[this.gear - 1]; }
     /* env: {mu(s,n)->倍率, aid:0|1|2, line:Float32Array} */
@@ -59,7 +59,7 @@
       if (this.shiftT > 0) this.shiftT -= dt;
       const pw = sp.power * (1 + this.boost * .17) * (1 - .25 * this.damage); let drive = this.shiftT > 0 ? 0 : this.thr * Math.min(pw / Math.max(u, 9), 17.5);
       if (this.thr < .05) drive -= 1.6 * Math.min(1, u / 30);
-      const capF = muF * Nf, capR = mu * Nr * 1.07;
+      const capF = muF * Nf, capR = mu * Nr * 1.07 * (1 - this.tap); if (this.tap > 0) this.tap = Math.max(0, this.tap - dt * .5);
       // 制动力按前后轴载荷分配，后轴略少，避免带刹车入弯甩尾
       const req = this.brk * 58, sf = G.clamp(Nf / (Nf + Nr) + .05, .5, .8); let bf = req * sf, br = req * (1 - sf);
       // 辅助限制空转与抱死；关闭辅助时超限会真的打滑
@@ -87,12 +87,12 @@
       this.x += (sn * this.u + cs * this.v) * dt; this.z += (-cs * this.u + sn * this.v) * dt;
       this.wheel += this.u * dt / .33 * (1 - this.lock * (lockF > .3 ? .9 : 0)); this.wheelR += this.u * dt / .33 * (1 + this.spin * .6);
       T.locate(this.x, this.z, loc.i, loc);
-      // 护墙
-      const side = loc.n > 0 ? 1 : -1, wall = (side > 0 ? T.wr[loc.i] : T.wl[loc.i]) - 1.05;
-      if (Math.abs(loc.n) > wall) {
-        const q = T.pos(loc.s, side * wall), rel = G.wrapPi(this.psi - q.psi), vn = (this.u * Math.sin(rel) + this.v * Math.cos(rel)) * side;
-        this.x = q.x; this.z = q.z; loc.n = side * wall;
-        if (vn > 0) { let vt = this.u * Math.cos(rel) - this.v * Math.sin(rel); vt *= Math.max(.25, 1 - vn * .035 - .012); const vo = -side * Math.min(3, vn * .22); this.psi = q.psi - side * .03; this.u = Math.max(1, vt); this.v = vo; this.r = 0; if (vn > 3) { this.damage = Math.min(1, this.damage + vn * .018); ev && ev("wall", vn); } }
+      // 护墙：按车的四个角算撞击（contact.js），斜着蹭会被带正，正着撞会停住，撞到一头会把车打横
+      const wl = T.wl[loc.i], wr = T.wr[loc.i], hwc = env.hw || .95;
+      if (loc.n > wr - 3.2 || loc.n < -wl + 3.2) {
+        const q = T.pos(loc.s, 0, this._w || (this._w = {})), rel = G.wrapPi(this.psi - q.psi), cr = Math.cos(rel), sr = Math.sin(rel), W = G.WALL, vn = G.wallHit(loc.n, rel, this.u * cr - this.v * sr, this.u * sr + this.v * cr, this.r, sp.inertia, hwc, wl, wr);
+        if (W.dn) { this.x += Math.cos(q.psi) * W.dn; this.z += Math.sin(q.psi) * W.dn; loc.n += W.dn; }
+        if (vn > 0) { this.u = Math.max(.3, W.vt * cr + W.vn * sr); this.v = W.vn * cr - W.vt * sr; this.r = W.w * (env.aid ? .75 : 1); if (vn > 3) { this.damage = Math.min(1, this.damage + vn * .018); ev && ev("wall", vn); } }
       }
       // 换挡与转速
       const top = sp.tops[this.gear - 1]; let rpm = sp.red * this.u / top * (1 + this.spin * .12);
