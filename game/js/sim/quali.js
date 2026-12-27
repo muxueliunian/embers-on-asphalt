@@ -23,7 +23,6 @@
       this.solo();
       this.rivals = this.times();
       this.mine = [];
-      this.best = Infinity;
       this.voids = 0;
       this.enter(0, Object.keys(this.rivals));
     }
