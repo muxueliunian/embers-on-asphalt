@@ -64,7 +64,12 @@
       gravN: n("grav_n", D()),
       grassC: n("grass_c", S()),
       grassN: n("grass_n", D()),
-      crowd: n("crowd_" + (L.wet ? "wet" : "dry"), S()),
+      crowdC: n("crowd_c", S(C)),
+      crowdN: n("crowd_n", D(C)),
+      crewG: L.sprint ? () => G.loadJSON("geo/crew.json") : () => null,
+      crewN: L.sprint ? n("crew_n", D(C)) : () => null,
+      crewM: L.sprint ? n("crew_m", D(C)) : () => null,
+      crowdV: () => G.loadJSON("geo/crowd.json"),
       treeC: n(tree + "_c", S(C)),
       treeN: n(tree + "_n", D(C)),
       tuftC: desert ? () => null : n("tuft_c", S(C)),
@@ -394,7 +399,7 @@
     still() {
       const S = this.w.scene,
         mv = new Set([this.carG, this.under, ...this.cars]);
-      if (this.w.pit) mv.add(this.w.box).add(this.w.crewFar);
+      if (this.w.pit) mv.add(this.w.box);
       S.updateMatrixWorld(true);
       S.matrixWorldAutoUpdate = false;
       const go = o => {
@@ -503,16 +508,18 @@ void main(){float v=texture2D(t,u).r;v=.03+.97*v*v;gl_FragColor=vec4(0.,0.,0.,k*
     /* 多圈比赛每帧：对手换过胎就换外观；自己停在车位时，把车轮卸下、换新、装回 */
     dress(R, now) {
       R.cars.forEach((c, i) => {
-        if (this.tyN[i] === c.ty) return;
-        this.tyN[i] = c.ty;
-        const y = tyOf(R, c);
+        const ty = c.pit && c.pit.st === 2 && c.pit.t > 0.9 && c.pit.to ? c.pit.to : c.ty;
+        if (this.tyN[i] === ty) return;
+        this.tyN[i] = ty;
+        const y = ty === c.ty ? tyOf(R, c) : TY[CK[ty]];
         this.tyK[i] = y.kind;
         this.rivals[i].setTyre(y, this.tg[y.kind]);
       });
       const p = R.pl.pit,
         st = p && p.st === 2,
         t = st ? p.t : 0,
-        a = st ? G.smooth(0.34, 0.72, t) - G.smooth(p.dur - 0.95, p.dur - 0.5, t) : 0,
+        k = (this.stK = G.stopAt(st ? t : -1, st ? p.dur : 2, this.stK || {})),
+        a = st ? k.out - k.on : 0,
         want = st && t > 0.9 ? p.to : R.pl.ty;
       if (want !== this.tyMe) {
         this.tyMe = want;
@@ -522,55 +529,74 @@ void main(){float v=texture2D(t,u).r;v=.03+.97*v*v;gl_FragColor=vec4(0.,0.,0.,k*
         this.dry0 = 0;
       }
       if (this.w.pit) {
-        this.w.pitTick(R, R.wrap(this.w.pit.box(3) - this.w.pit.z(R.pAbs)));
-        this.held(st, t, p);
+        this.w.pitTick(R, R.wrap(this.w.pit.box(3) - this.w.pit.z(R.pAbs)), this.dtc || 0, this.cg0 || this.tmp);
+        this.held(p);
       }
       this.wOff = now ? 0 : a;
+      // 车轮往外拉到头，就换成人手里抱着的那一只
+      const off = st && k.away > 0.001 && k.on < 0.001;
       for (let i = 0; i < 2; i++) {
         const w = this.cp.wheels[i].w;
-        w.position.x = (i ? 1 : -1) * a * 0.5;
-        w.visible = !(st && t > 0.78 && t < p.dur - 0.95);
+        w.position.x = (i ? 1 : -1) * a * 0.44;
+        w.visible = !off;
       }
+      if (this.w.pit) this.dressR(R);
     }
-    /* 技工抱着的轮胎：新胎装上前在外侧那位手里，旧胎卸下后换到另一位手里 */
-    held(st, t, p) {
+    /* 对手停在车位里时，把他的轮子拉出来、换掉、推回去 */
+    dressR(R) {
+      const o = (this.stR = this.stR || {});
+      R.cars.forEach((c, i) => {
+        const on = c.pit && c.pit.st === 2,
+          v = this.rivals[i];
+        if (!on && !v.pitting) return;
+        v.pitting = on;
+        const k = G.stopAt(on ? c.pit.t : -1, on ? c.pit.dur : 2, o),
+          off = on && k.away > 0.001 && k.on < 0.001;
+        v.wheels.forEach((q, j) => {
+          q.w.position.x = (j & 1 ? 1 : -1) * (on ? k.out - k.on : 0) * (j > 1 ? 0.47 : 0.44);
+          q.w.visible = !off;
+        });
+      });
+    }
+    /* 自己车位上，技工抱着的轮胎。位置由 pitcrew.js 算：旧轮从轴头拉出来放到一旁，新轮从车尾一侧送上去 */
+    held(p) {
       const w = this.w,
         dm = this.dim;
-      if (!w.box.visible) return;
+      if (!w.crewG.visible) return;
       const H = (this.hd2 =
           this.hd2 ||
           (() => {
             const A = [];
-            for (const s of [-1, 1])
-              for (const [z, f] of [
-                [-1.72, 1],
-                [dm.rz || 1.62, 0],
-              ])
-                for (const k of [0, 1]) {
-                  const m = new THREE.Mesh(f ? this.tg.slick.f : this.tg.slick.r, null);
-                  m.position.set(s * (dm.fx + dm.fw / 2 + 0.72), 0.92, z + (k ? 0.92 : -0.92));
-                  m.scale.setScalar(0.985);
-                  m.scale.x *= -s;
-                  m.castShadow = true;
-                  const rm = new THREE.Mesh(f ? this.rg.f : this.rg.r, this.self.rim);
-                  m.add(rm);
-                  w.box.add(m);
-                  A.push({ m, f, k });
-                }
+            for (let c = 0; c < 4; c++)
+              for (const k of [0, 1]) {
+                const f = c < 2,
+                  m = new THREE.Mesh(f ? this.tg.slick.f : this.tg.slick.r, null);
+                m.scale.x = c & 1 ? -1 : 1;
+                m.castShadow = true;
+                m.add(new THREE.Mesh(f ? this.rg.f : this.rg.r, this.self.rim));
+                w.box.add(m);
+                A.push({ m, f, k, c });
+              }
             return A;
           })()),
         R = this.race,
+        S = w.sqMe,
+        st = p && p.st === 2,
         nw = st ? p.to : R.req || R.pl.ty,
-        old = (this.heldT = !p ? R.pl.ty : st && t < 0.1 ? R.pl.ty : this.heldT || R.pl.ty);
-      for (const { m, f, k } of H) {
+        old = (this.heldT = !p ? R.pl.ty : st && p.t < 0.1 ? R.pl.ty : this.heldT || R.pl.ty);
+      for (const { m, f, k, c } of H) {
+        const q = S.tyre[c],
+          pos = k ? q.old : q.nu;
+        m.visible = S.out > 0.93 && (k ? q.showOld : q.showNew);
+        if (!m.visible) continue;
         const y = TY[CK[k ? old : nw]],
           T0 = (this.hM = this.hM || {}),
-          q =
+          e =
             T0[k ? old : nw] ||
             (T0[k ? old : nw] = G.tyreMat(this.X, Object.assign({ wet: 0, mask: 0.25, ao: 0, U: {}, r: dm.fr, size: dm.sr }, y)));
-        m.material = q;
+        m.material = e;
         m.geometry = (this.tg[y.kind] || this.tg.slick)[f ? "f" : "r"];
-        m.visible = k ? !!p && (st ? t > 0.82 : p.st === 3) : !p || p.st < 2 || (st && t < p.dur - 1.0);
+        m.position.set(pos[0], pos[1], pos[2]);
       }
     }
     /* 开场头两帧把别的花纹各画一次，让显卡先编译好 */
@@ -754,6 +780,9 @@ void main(){float v=texture2D(t,u).r;v=.03+.97*v*v;gl_FragColor=vec4(0.,0.,0.,k*
         rl = R.rainLevel;
       this.fr++;
       if (dyn) {
+        this.dtc = Math.min(dt, 0.1);
+        this.cg0 = this.cg0 || new THREE.Vector3();
+        this.cg0.set(P.x, P.y + this.eye.y, P.z);
         this.dress(R);
         this.warm(R);
       }
@@ -1029,6 +1058,7 @@ void main(){float v=texture2D(t,u).r;v=.03+.97*v*v;gl_FragColor=vec4(0.,0.,0.,k*
       U.uPS.value = P.loc.s;
       U.uPV.value = P.u;
       U.uTime.value = R.t % 100;
+      w.crowdTick(dt, dyn ? rl : R.rainLevel, wet);
       U.uWet.value = dyn ? wet : w.wet ? G.lerp(w.wet, Math.max(w.wet, R.rainLevel), 0.8) : 0;
       w.follow(P.x, P.y, P.z, P.psi);
       this.dt += dt;
