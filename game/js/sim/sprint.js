@@ -77,7 +77,7 @@
         [0.075, 0.045],
         [0.075, 0.05],
       ][this.pace];
-      this.env.tarmac = L.track !== "interlagos";
+      this.env.tarmac = this.T.def.runoffType !== "grass";
       // 天气：按领先者跑过的圈数插值 [圈, 路面湿度, 雨量]
       this.wxK = S.wx ? S.wx : o.sky === "rain" ? this.makeSky(rn) : [[0, 0, 0]];
       this.prog = 0;
@@ -262,8 +262,8 @@
       if (w > 0.02) {
         const d = Math.abs(n - T.at(T.line, s));
         w = G.clamp(w * (this.wetUp ? 1 : d < 1.9 ? 0.8 : 1.16), 0, 1);
-        if (w > 0.4 && T.id === "interlagos")
-          for (const p of G.PUDDLES) {
+        if (w > 0.4)
+          for (const p of T.puddles) {
             const q = ((s - p[0] + T.len * 1.5) % T.len) - T.len / 2;
             if (Math.abs(q) < p[2] && Math.abs(n - p[1]) < p[3]) m *= COMP[pl.ty].slick ? 0.72 : 0.88;
           }

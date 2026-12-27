@@ -2,11 +2,11 @@
 
 目标是加内容时只加文件，不改引擎，同时不引入用不上的东西。优先为更多赛道、赛程和赛季留位置。联机不做，只保留几个顺手的习惯。
 
-状态：第 1 到 3 步完成，正在做第 4 步，进度记在“迁移顺序”里。
+状态：第 1 到 4 步完成，**下一步从第 5 步开始**。仓库主人说继续才往下做。进度记在“迁移顺序”里。
 
 ## 现在的问题
 
-- **内容写死在代码里。** 关卡、赛道、赛车的代号散在 12 个脚本里，出现一百多次。
+- **内容写死在代码里。** 关卡和赛车的代号还散在 7 个脚本里。赛道的已经清掉。
 - **代码太挤。** 已解决：原来约 270 行超过 400 个字符，现在只剩着色器和文案里有长行。
 - **`main.js` 管太多事。** 选关、设置、存档、结算、画质和主循环都在里面。
 
@@ -18,7 +18,7 @@
 
 | 目录 | 现在的文件 | 整理时新建的 |
 | --- | --- | --- |
-| `data/` | `levels.js`、`trackdata.js`，拆完就删 | `tracks/*.js`、`levels/*.js`、`drivers.js`、`cars.js`、`engines.js`、`tyres.js`、`weather.js`、`aids.js` |
+| `data/` | `levels.js`，拆完就删；`tracks/*.js` | `levels/*.js`、`drivers.js`、`cars.js`、`engines.js`、`tyres.js`、`weather.js`、`aids.js` |
 | `sim/` | `tracks` `physics` `pits` `race` `contact` `brain` `sprint` | |
 | `render/` | `pace` `gfx` `tyre` `cockpit` `world` `scenery` `pitlane` `car` `fx` `view` | |
 | `audio/` | `audio` | |
@@ -56,16 +56,25 @@ ES 模块能得到显式的 `import`，但是文件要一层层下载才知道�
 
 代号发布后不能改，存档靠它认。`tests/logic/content.js` 检查引用是否存在、素材文件是否齐全、必填字段有没有漏。
 
-**赛道** `data/tracks/代号.js`
+**赛道** `data/tracks/代号.js`，已经做完。文件里写 `G.TRACKS.代号 = { … }`。
 
-| 组 | 字段 | 现在写死在 |
-| --- | --- | --- |
-| 几何 | `pts` `length` `name` `width` `elev` `corners` `kerb` `runoff`；`startAt` 起终点坐标（银石）；`banked` 倾斜弯（亚斯 9 号弯） | `trackdata.js`、`tracks.js` |
-| 路边 | `runoffType` 草地、铺装或混合；`gravel` 砂石；`puddles` 积水 | `race.js`、`sprint.js`、`world.js`、`view.js` |
-| 维修区 | `pit`：进出口、限速段、汇入路线 | `pits.js` |
-| 地貌 | `ground`：沙地、草的干燥度、地形起伏 | `world.js` |
-| 场景 | `treeSet` 用哪套树、`treeHeights`、树和建筑的密度、`skyline` 远处城市、`landmark` 地标、`stands` 看台、`pitBuilding` 位置和屋顶、`boards` 广告牌 | `scenery.js`、`view.js` |
-| 短赛 | `short`：`id`、天气、变天用的天气、海报、简介 | `levels.js` |
+| 组 | 字段 |
+| --- | --- |
+| 几何 | `pts` 中心线，一圈的 x、y，单位米，x 向东、y 向北；`name`；`width` 路宽；`elev` 高程 `[进度, 米]`；`kerb` 路肩两色；`runoff` 护墙离路边多远 `[直道, 弯道外侧]`。可选：`startAt` 起终点附近的 `[x, z]`，z 向南，中心线不从起终点开始时才写；`banked` 倾斜弯 |
+| 路边 | `runoffType` 是 `grass`、`mixed`（只有弯外侧铺装）或 `paved`。可选：`gravel` 弯外侧有砂石；`puddles` 积水 |
+| 维修区 | `pit`：离开赛道、限速开始和结束、出口途中的点、汇入，都是到起终点线的米数；`pitBuilding` 位置、长度、屋顶 |
+| 地貌 | `ground`：`desert` 沙地；`dry` 草有多干，0 到 1；`hills` 远处起伏的米数 |
+| 场景 | `trees`：用哪套贴图、每种树的高度、出现比例、棵数、离护墙多远、`woods` 是否成片；`roof` 屋顶颜色；`stands` 看台 `[位置, 左 -1 右 1, 长, 排数, 有没有顶棚]`，位置小于 1 是整圈的比例，其余是米；`boards` 正好五条横幅 `[文字, 底色, 字色]`；`boardWalls` 每五段护墙里几段挂横幅。可选：`skyline` 远处楼房；`landmark` 地标，现在只有 `hotel` |
+| 短赛 | `short`：`id`、天气 `env`、变天用的 `rainEnv`（没有就只能干地）、海报、主色、简介。不写 `short` 就不出短赛 |
+
+**加一条赛道：**
+
+1. 复制一个现有的赛道文件，换掉 `pts` 和各字段，约 60 到 85 行。
+2. 在 `index.html` 的赛道那几行后面加一行。选关页里短赛的顺序就是这里的顺序。
+3. 放一张 `poster-短赛代号.jpg`。
+4. 跑 `npm test` 和 `node tests/logic/sprint.js 短赛代号`。
+
+树可以先借用现有的一套。用临时的第四条赛道试过：引擎一行没改，对手能跑、能进站、能完赛，页面能进关。没有看过实际画面。
 
 - `short.id` **必须写明，不从赛道代号拼**。现有三条固定为 `sp_int`、`sp_sil`、`sp_yas`，成绩键（如 `sp_int_8r`）和海报名都不变。
 - 维修区继续统一在主直道右侧、11 个车位，这是已写进 README 的简化。限速段要有约 300 米，`content.js` 会检查。真要加放不下的赛道时再改。
@@ -86,7 +95,7 @@ ES 模块能得到显式的 `import`，但是文件要一层层下载才知道�
 
 现在只备好三样，因为越晚改越麻烦：
 
-1. **短赛由“赛道 + 选项”生成。** 圈数、天气、发车顺序都由调用的人给。
+1. **短赛由“赛道 + 选项”生成。** 已做。圈数、天气、发车顺序都由调用的人给。
 2. **比赛结束给出一份纯数据的成绩**，结算页和以后的积分榜读同一份：
 
    ```text
@@ -129,7 +138,7 @@ ES 模块能得到显式的 `import`，但是文件要一层层下载才知道�
 - [x] **1. 比对检查和种子。** `npm run same` 已经在 main 里，四档难度都覆盖。`sim` 不再用 `Math.random`，种子在 `race.seed`。
 - [x] **2. 先改测试，再移动文件。** 测试从 `index.html` 读脚本清单，`tests/subpath.py` 递归扫描。文件按层移进目录，`arch.js` 按目录名分层，越层的已经清空。
 - [x] **3. 超长行自动换行。** 用 Prettier，宽 140、`--arrow-parens avoid`，只用这一次，不进仓库。它按语法树排版，着色器的模板字符串原样保留。那个提交记在 `.git-blame-ignore-revs` 里，用 `git config blame.ignoreRevsFile .git-blame-ignore-revs` 让追溯跳过它。
-- [ ] **4. 赛道**收进 `data/tracks/`，短赛由赛道生成。新建 `content.js`，接入 `npm test`。
+- [x] **4. 赛道**收进 `data/tracks/`，短赛由赛道生成。`tests/logic/content.js` 检查字段、引用和素材，已接入 `npm test`。没人用的弯名表和 `start` 字段删掉了。
 - [ ] **5. 赛车、声音、轮胎、天气、车手、难度**收进 `data/`。
 - [ ] **6. 关卡**的规则、界面、仪表和结算去掉代号，收进 `data/levels/`。`arch.js` 的例外名单清空。
 - [ ] **7. 拆 `main.js`**，加上 `save.js` 和成绩数据。用真实格式的旧存档测升级。

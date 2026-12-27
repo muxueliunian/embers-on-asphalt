@@ -1,34 +1,7 @@
 /* 赛道场景（下）：护栏、横幅、围网、轮胎墙、树、草丛、看台、维修区、酒店、灯柱、起点。 */
 "use strict";
 (() => {
-  const PAL = {
-    interlagos: [
-      ["#16513f", "#e9e6da"],
-      ["#e7e4da", "#1d5a45"],
-      ["#c9a01c", "#17191b"],
-      ["#2a4a66", "#e9e9e4"],
-      ["#e7e4da", "#33383c"],
-    ],
-    silverstone: [
-      ["#eef0ee", "#15324d"],
-      ["#15324d", "#eef0ee"],
-      ["#a92b22", "#f0eeea"],
-      ["#d9dcdc", "#2b3338"],
-      ["#24523f", "#eceeea"],
-    ],
-    yas: [
-      ["#101a34", "#dfe6ee"],
-      ["#e4e7ea", "#132243"],
-      ["#17707c", "#eef2f2"],
-      ["#c86a22", "#101318"],
-      ["#2b2f36", "#e6e8ea"],
-    ],
-  };
-  const WORD = {
-    interlagos: ["INTERLAGOS", "SÃO PAULO", "GP DO BRASIL", "INTERLAGOS", "SÃO PAULO"],
-    silverstone: ["SILVERSTONE", "BRITISH GP", "SILVERSTONE", "NORTHAMPTONSHIRE", "BRITISH GP"],
-    yas: ["YAS MARINA", "ABU DHABI", "YAS ISLAND", "ABU DHABI GP", "YAS MARINA"],
-  };
+  const LANDMARK = { hotel: "buildHotel" }; // 赛道数据里 landmark.kind 能用的值
   const P0 = G.World.prototype,
     VC = "#include <common>",
     BV = "#include <begin_vertex>",
@@ -121,24 +94,24 @@
   };
   P0.buildWalls = function () {
     const T = this.T,
-      id = this.level.track,
+      def = T.def,
       X = this.X,
       q = this.q,
       night = !!this.E.night,
       grp = (this.wallG = new THREE.Group());
     // 横幅：只有赛道与地名，没有赞助商
-    const P = PAL[id],
+    const P = def.boards,
       c = G.canvas(2048, 640),
       g = c.getContext("2d");
     P.forEach((p, i) => {
       const y = i * 128;
-      g.fillStyle = p[0];
-      g.fillRect(0, y, 2048, 128);
       g.fillStyle = p[1];
+      g.fillRect(0, y, 2048, 128);
+      g.fillStyle = p[2];
       g.font = "700 84px " + FONT;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      for (let k = 0; k < 2; k++) g.fillText(WORD[id][i], 512 + k * 1024, y + 60);
+      for (let k = 0; k < 2; k++) g.fillText(p[0], 512 + k * 1024, y + 60);
       g.globalAlpha = 0.85;
       for (let k = 0; k < 2; k++) g.fillRect(k * 1024 + 8, y + 108, 1008, 7);
       g.globalAlpha = 1;
@@ -275,7 +248,7 @@
       const h = Math.floor(a / 24) * 7 + (s > 0 ? 3 : 0),
         n = Math.min(a, T.N - a);
       if (n < 70) return 1;
-      return h % 5 < (id === "yas" ? 4 : 2) ? 1 : 0;
+      return h % 5 < def.boardWalls ? 1 : 0;
     };
     const post = [],
       o = {};
@@ -387,7 +360,7 @@
       },
       "belt",
     );
-    const bc = [new THREE.Color(P[0][0]).convertSRGBToLinear(), new THREE.Color(0xd8d8d2).convertSRGBToLinear()];
+    const bc = [new THREE.Color(P[0][1]).convertSRGBToLinear(), new THREE.Color(0xd8d8d2).convertSRGBToLinear()];
     this.chunks(16, (a, b) => {
       const A = [];
       for (let i = a; i < b; i++) {
@@ -539,14 +512,13 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
   P0.buildScenery = function () {
     const T = this.T,
       E = this.E,
-      id = this.level.track,
+      def = T.def,
       R = this.rnd,
       o = {},
       X = this.X,
       q = this.q,
       grp = (this.sceneryG = new THREE.Group()),
-      night = !!E.night,
-      yas = id === "yas";
+      night = !!E.night;
     const M = new THREE.Matrix4(),
       Q = new THREE.Quaternion(),
       Y = new THREE.Vector3(0, 1, 0),
@@ -565,34 +537,35 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       return true;
     };
     // 树
-    const HT = { interlagos: [16.8, 13.7, 18.5, 5.4], silverstone: [12.4, 12.9, 13.5, 5.6], yas: [8.35, 8.4, 8.2] }[id],
-      tm = this.foliage(X.treeC, X.treeN, { cells: yas ? 3 : 4, amb: skyA, bend: 0.1, bill: true }),
+    const TR = def.trees,
+      HT = TR.heights,
+      tm = this.foliage(X.treeC, X.treeN, { cells: HT.length, amb: skyA, bend: 0.1, bill: true }),
       A = [];
-    const pick = () => (yas ? (R() * 3) | 0 : [0, 0, 1, 1, 2, 3][(R() * 6) | 0]),
+    const pick = () => TR.mix[(R() * TR.mix.length) | 0],
       put = (x, z, k, s) => {
         const h = HT[k] * s;
         A.push([x, this.height(x, z) - 0.15, z, h * 0.75 * (0.82 + R() * 0.5), 0, h, k, R() < 0.5 ? 1 : 0]);
-        if (!yas && k < 3 && R() < 0.55) {
+        if (HT[3] && k < 3 && R() < 0.55) {
           const b = HT[3] * (0.6 + R() * 0.6),
             bx = x + (R() - 0.5) * 7,
             bz = z + (R() - 0.5) * 7;
           if (this.clear(bx, bz, 24)) A.push([bx, this.height(bx, bz) - 0.3, bz, b * 0.95, 0, b, 3, R() < 0.5 ? 1 : 0]);
         }
       };
-    const cnt = Math.round((yas ? 460 : 2100) * q.trees);
+    const cnt = Math.round(TR.count * q.trees);
     for (let n = 0, tr = 0; n < cnt && tr < cnt * 5; tr++) {
       const i = (R() * T.N) | 0,
         s = R() < 0.5 ? -1 : 1,
         W = s < 0 ? T.wl : T.wr,
-        d = W[i] + 10 + Math.pow(R(), 1.7) * (yas ? 40 : 230),
+        d = W[i] + 10 + Math.pow(R(), 1.7) * TR.spread,
         x = T.x[i] - T.tz[i] * s * d,
         z = T.z[i] + T.tx[i] * s * d;
-      if (!yas && G.noise.n2(x / 60 + 90, z / 60 + 90, 512, 512) < 0.4) continue;
+      if (TR.woods && G.noise.n2(x / 60 + 90, z / 60 + 90, 512, 512) < 0.4) continue;
       if (!this.clear(x, z, 25) || !free(x, z)) continue;
       put(x, z, pick(), 0.7 + R() * 0.55);
       n++;
     }
-    if (!yas) {
+    if (TR.woods) {
       const B = this.bounds,
         far = Math.round(1500 * q.trees);
       for (let n = 0; n < far; n++) {
@@ -604,7 +577,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
     }
     for (const m of this.cards(tm, A, 240, quad)) grp.add(m);
     // 路边草丛
-    if (!yas && q.grass) {
+    if (!def.ground.desert && q.grass) {
       const B = [],
         per = Math.max(1, Math.round(q.grass / 26)),
         gm = this.foliage(X.tuftC, X.tuftN, { cells: 4, amb: skyA.map(v => v * 1.05), bend: 0.03, gain: 1.75, tuft: true });
@@ -618,7 +591,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
             sp = W[i] - d0;
           if (sp < 1) continue;
           const e = R() < 0.3 ? sp - R() * 0.5 : Math.pow(R(), 1.6) * sp * 0.98;
-          if (id === "interlagos" && T.corner[i] > 0.6 && e > 2.6 && e < sp - 0.6) continue;
+          if (def.gravel && T.corner[i] > 0.6 && e > 2.6 && e < sp - 0.6) continue;
           T.pos((i + R()) * T.ds, s * (d0 + e), o);
           const tall = e > sp - 0.7,
             c = tall ? 2 : R() < 0.6 ? 0 : R() < 0.7 ? 3 : 1,
@@ -633,7 +606,8 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       }
     }
     // 城市与远处建筑
-    if (id !== "silverstone") {
+    const SK = def.skyline;
+    if (SK) {
       const wc = G.canvas(512, 512),
         wg = wc.getContext("2d"),
         r2 = G.rng(21);
@@ -670,15 +644,15 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
           null,
           "bld" + (night ? 1 : 0),
         )),
-        n = yas ? 130 : 420,
+        n = SK.count,
         B = this.bounds,
         cx = (B.x0 + B.x1) / 2,
         cz = (B.z0 + B.z1) / 2,
         im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), twin(bm), n);
       for (let i = 0; i < n; i++) {
         const a = R() * 6.283,
-          d = (yas ? 980 : 760) + R() * 700,
-          h = 12 + Math.pow(R(), 2.6) * (yas ? 170 : 105),
+          d = SK.dist + R() * 700,
+          h = 12 + Math.pow(R(), 2.6) * SK.height,
           w = 11 + R() * 15;
         Q.setFromAxisAngle(Y, R() * 3);
         M.compose(P.set(cx + Math.cos(a) * d, h / 2 - 14, cz + Math.sin(a) * d * 1.15), Q, S.set(w, h, w * (0.6 + R() * 0.8)));
@@ -689,7 +663,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       im.frustumCulled = false;
       grp.add(im);
     }
-    if (yas) this.buildHotel(grp);
+    if (def.landmark) this[LANDMARK[def.landmark.kind]](grp, def.landmark.at);
     if (night) this.buildLamps(grp);
     this.scene.add(grp);
     this.buildBoards();
@@ -717,7 +691,6 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
   };
   P0.buildStands = function (grp) {
     const T = this.T,
-      id = this.level.track,
       L = T.len,
       X = this.X,
       wet = this.level.wet > 0,
@@ -743,11 +716,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       },
       "crowd",
     );
-    const roof = (this.roofM = this.std(
-        { color: id === "silverstone" ? 0xc9cdd0 : 0xa8adb0, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide },
-        null,
-        "met",
-      )),
+    const roof = (this.roofM = this.std({ color: T.def.roof, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide }, null, "met")),
       parts = {};
     const ocs = {},
       stand = (s0, side, len, rowN, cov) => {
@@ -811,35 +780,9 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
           }
         }
       };
-    const SR = {
-      interlagos: [
-        [-230, -1, 420, 15, 1],
-        [0.1 * L, 1, 90, 10, 0],
-        [0.3 * L, 1, 130, 12, 0],
-        [0.745 * L, 1, 80, 11, 0],
-        [0.86 * L, -1, 260, 12, 1],
-      ],
-      silverstone: [
-        [-150, -1, 260, 13, 1],
-        [60, -1, 220, 13, 1],
-        [0.335 * L, -1, 110, 12, 0],
-        [0.375 * L, -1, 130, 12, 1],
-        [0.515 * L, -1, 180, 14, 1],
-        [0.65 * L, -1, 140, 11, 0],
-        [0.845 * L, -1, 170, 14, 1],
-        [0.935 * L, -1, 90, 12, 1],
-        [0.965 * L, -1, 120, 13, 1],
-      ],
-      yas: [
-        [-230, -1, 420, 14, 1],
-        [0.045 * L, 1, 90, 12, 1],
-        [0.235 * L, 1, 190, 15, 1],
-        [0.47 * L, -1, 120, 13, 1],
-        [0.655 * L, 1, 170, 14, 1],
-        [0.8 * L, -1, 70, 11, 1],
-      ],
-    }[id];
-    for (const a of SR) {
+    for (const [at, ...b] of T.def.stands) {
+      // 小于 1 的是整圈的比例，其余是到起终点线的米数
+      const a = [Math.abs(at) < 1 ? at * L : at, ...b];
       stand(...a);
       const h = 1.7 + a[3] * 0.46 + (a[4] ? 4.6 : 2),
         off = 5.5 + (a[4] ? 0 : a[3] * 0.85);
@@ -855,7 +798,6 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
 
   P0.buildPits = function (grp) {
     const T = this.T,
-      id = this.level.track,
       night = !!this.E.night,
       o = {},
       conc = this.conc,
@@ -909,9 +851,9 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       ),
       parts = { g: { m: gm, l: [] }, c: { m: conc, l: [] }, r: { m: this.roofM, l: [] }, m: { m: metal, l: [] } };
     // 截面：楼面、阳台、挑出的屋顶。站在下面能看到多少天空，决定车库门口和窗户有多暗
-    const sil = id === "silverstone",
-      ra = sil ? 0.16 : 0,
-      ry = sil ? 11.4 : 9.4,
+    const PB = T.def.pitBuilding,
+      ra = PB.tilt,
+      ry = PB.roofY,
       pv = (this.pitVis = G.skyVis(
         [
           [0, 0, 0, 9],
@@ -950,15 +892,13 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
         add(pl, "g", 0, 4.5, 0);
         add(new THREE.BoxGeometry(24, 9, 12), "c", 0, 4.5, -6.05);
         add(new THREE.BoxGeometry(24, 0.3, 2.4, 1, 1, 3), "c", 0, 4.55, 1.1);
-        add(new THREE.BoxGeometry(24, 0.35, 17, 1, 1, 8), "r", 0, id === "silverstone" ? 11.4 : 9.4, -4, id === "silverstone" ? 0.16 : 0);
+        add(new THREE.BoxGeometry(24, 0.35, 17, 1, 1, 8), "r", 0, ry, -4, ra);
         add(new THREE.PlaneGeometry(24, 13, 1, 8), "c", 0, 0.06, 6.5, -Math.PI / 2);
         for (let x = -12; x < 12; x += 1.5) add(new THREE.BoxGeometry(0.05, 1, 0.05), "m", x, 5.2, 2.2);
         add(new THREE.BoxGeometry(24, 0.06, 0.06), "m", 0, 5.7, 2.2);
       }
     };
-    if (id === "interlagos") pit(-150, 1, 300);
-    else if (id === "silverstone") pit(-120, 1, 312);
-    else pit(-170, 1, 336);
+    pit(PB.from, 1, PB.len);
     for (const k in parts)
       if (parts[k].l.length) {
         const m = new THREE.Mesh(merge(parts[k].l), parts[k].m);
@@ -968,9 +908,9 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       }
   };
 
-  P0.buildHotel = function (grp) {
+  P0.buildHotel = function (grp, at0) {
     const T = this.T,
-      i0 = T.w(Math.round((0.862 * T.len) / T.ds)),
+      i0 = T.w(Math.round((at0 * T.len) / T.ds)),
       ps = Math.atan2(T.tx[i0], -T.tz[i0]),
       g = new THREE.Group();
     g.position.set(T.x[i0], T.y[i0], T.z[i0]);

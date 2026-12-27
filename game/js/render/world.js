@@ -483,9 +483,8 @@ float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);r
       const T = this.T,
         L = this.level,
         sc = this.scene,
-        id = L.track,
         X = this.X,
-        desert = id === "yas";
+        { ground, gravel, runoffType } = T.def;
       const U = {
         tGC: { value: X.grassC },
         tGN: { value: X.grassN },
@@ -493,8 +492,8 @@ float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);r
         tVN: { value: X.gravN },
         tAC: { value: X.aspC },
         tAN: { value: X.aspN },
-        uDes: { value: desert ? 1 : 0 },
-        uDry: { value: id === "silverstone" ? 0.2 : 0.1 },
+        uDes: { value: ground.desert ? 1 : 0 },
+        uDry: { value: ground.dry },
       };
       const inj = verge => s => {
         Object.assign(s.uniforms, this.U, U);
@@ -552,9 +551,9 @@ diffuseColor.rgb=gr;`,
         grp = new THREE.Group();
       const run = (this.runAt = i => {
           const c = T.corner[i];
-          return id === "interlagos" ? 0 : id === "yas" ? 1 : G.smooth(0.25, 0.6, c);
+          return runoffType === "grass" ? 0 : runoffType === "paved" ? 1 : G.smooth(0.25, 0.6, c);
         }),
-        bed = (i, d) => (id === "interlagos" ? G.smooth(0.55, 0.8, T.corner[i]) * G.smooth(3.5, 5, d) : 0);
+        bed = (i, d) => (gravel ? G.smooth(0.55, 0.8, T.corner[i]) * G.smooth(3.5, 5, d) : 0);
       this.chunks(48, (a, b) => {
         for (const s of [-1, 1]) {
           const W = s < 0 ? T.wl : T.wr;
@@ -619,7 +618,7 @@ diffuseColor.rgb=gr;`,
           w += q;
         }
         const d = Math.sqrt(md),
-          amp = id === "interlagos" ? 15 : id === "yas" ? 0 : 5;
+          amp = ground.hills;
         return (
           s / w -
           0.55 -

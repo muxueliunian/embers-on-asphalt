@@ -321,7 +321,7 @@ G.LEVELS = [
     },
   },
 ];
-/* 短赛：三条赛道，2026 赛车，12 辆车，必须进站一次。圈数、起步胎和天气在赛前选 */
+/* 短赛：每条赛道一场，2026 赛车，12 辆车，必须进站一次。圈数、起步胎和天气在赛前选 */
 {
   const G12 = ["NOR", "ANT", "PIA", "RUS", "HAD", "LEC", "H26", "me", "LAW", "ALO", "GAS", "HU2"],
     V = { num: "3", gloss: 0.8, c1: 0x16295e, c2: 0xb8302a, helmet: 0xe08a3a },
@@ -356,40 +356,10 @@ G.LEVELS = [
       },
       o,
     );
-  G.SHORTS = [
-    S({
-      id: "sp_int",
-      track: "interlagos",
-      env: "sun26",
-      place: "英特拉格斯",
-      title: "英特拉格斯短赛",
-      poster: "poster-sp_int.jpg",
-      tint: "#4d7d6a",
-      rainEnv: "mixed26",
-      about: "4.3 公里，逆时针，起伏大。长长的上坡主直道是超车机会，内侧接 1 号弯。",
-    }),
-    S({
-      id: "sp_sil",
-      track: "silverstone",
-      env: "sun26s",
-      place: "银石",
-      title: "银石短赛",
-      poster: "poster-sp_sil.jpg",
-      tint: "#3f7fa6",
-      rainEnv: "mixed26",
-      about: "5.9 公里，高速弯多，最费轮胎。机库直道尽头的斯托弯是主要超车点。",
-    }),
-    S({
-      id: "sp_yas",
-      track: "yas",
-      env: "night21",
-      place: "亚斯码头",
-      title: "亚斯码头短赛",
-      poster: "poster-sp_yas.jpg",
-      tint: "#3b3f78",
-      about: "5.3 公里，夜间。两条长直道后面都是重刹区，5 号弯和 9 号弯都能超车。",
-    }),
-  ];
+  // 每条写了 short 的赛道生成一场短赛，顺序就是赛道文件在 index.html 里的顺序
+  G.SHORTS = Object.keys(G.TRACKS)
+    .filter(id => G.TRACKS[id].short)
+    .map(id => S({ track: id, place: G.TRACKS[id].name, title: G.TRACKS[id].name + "短赛", ...G.TRACKS[id].short }));
   /* 按赛前的选择生成一份关卡：变天时换成带雨的环境 */
   G.shortLevel = (L, o) => (o.sky === "rain" && L.rainEnv ? Object.assign({}, L, { env: L.rainEnv, wet: 1, id: L.id, sky: "rain" }) : L);
 }

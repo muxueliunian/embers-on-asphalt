@@ -696,7 +696,7 @@
             (L.geo && k.includes(L.geo)) ||
             (L.glove && k.includes(L.glove)) ||
             k.includes(E.sky) ||
-            k.includes(L.track) ||
+            k.includes("tree_" + G.TRACKS[L.track].trees.set) ||
             /\/(asp|macro|conc|grav|grass)/.test(k)),
       );
       try {

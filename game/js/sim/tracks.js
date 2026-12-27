@@ -2,88 +2,6 @@
    坐标：x 向东，z 向南，y 向上；横向偏移 n 以向右为正；曲率 k 以右弯为正。 */
 "use strict";
 (() => {
-  const DEF = {
-    /* 高程为手工近似（控制点：赛道进度 0..1 → 米），不是测绘数据 */
-    interlagos: {
-      name: "英特拉格斯",
-      width: 12.5,
-      start: 0,
-      runoff: [9, 24],
-      kerb: ["#d9b21c", "#1f6f58"],
-      elev: [
-        [0, 0],
-        [0.05, -2],
-        [0.085, -9],
-        [0.12, -14],
-        [0.2, -19],
-        [0.29, -27],
-        [0.335, -29],
-        [0.4, -20],
-        [0.47, -13],
-        [0.52, -16],
-        [0.57, -20],
-        [0.62, -14],
-        [0.66, -12],
-        [0.7, -16],
-        [0.75, -27],
-        [0.8, -29],
-        [0.85, -20],
-        [0.92, -7],
-        [0.97, -1],
-      ],
-      corners: [
-        [0.075, "塞纳 S 弯"],
-        [0.17, "太阳弯"],
-        [0.33, "湖畔下坡弯"],
-        [0.45, "费拉杜拉"],
-        [0.57, "小松树弯"],
-        [0.63, "鸭嘴弯"],
-        [0.7, "俯冲弯"],
-        [0.77, "容克奥弯"],
-      ],
-    },
-    silverstone: {
-      name: "银石",
-      width: 13.5,
-      start: null,
-      runoff: [11, 38],
-      kerb: ["#c8262c", "#eceae4"],
-      elev: [
-        [0, 0],
-        [0.06, -1],
-        [0.12, -3],
-        [0.2, -1],
-        [0.3, 1],
-        [0.38, 5],
-        [0.45, 7],
-        [0.52, 5],
-        [0.6, 3],
-        [0.7, 1],
-        [0.78, -2],
-        [0.86, -5],
-        [0.93, -4],
-      ],
-      corners: [],
-    },
-    yas: {
-      name: "亚斯码头",
-      width: 13.5,
-      start: 0,
-      runoff: [10, 26],
-      kerb: ["#2a63b8", "#e9ecef"],
-      elev: [
-        [0, 0],
-        [0.06, 1],
-        [0.12, 4],
-        [0.2, 3],
-        [0.3, 0],
-        [0.5, -1],
-        [0.7, 1],
-        [0.85, 0],
-      ],
-      corners: [],
-    },
-  };
   const cr = (p0, p1, p2, p3, t) => {
     // 向心 Catmull-Rom
     const d = (a, b) => Math.max(1e-3, Math.pow(Math.hypot(a[0] - b[0], a[1] - b[1]), 0.5));
@@ -100,10 +18,9 @@
   };
   const DS = 4;
   function build(id) {
-    const def = DEF[id],
-      raw = G.TRACK_DATA[id],
+    const def = G.TRACKS[id],
       P = [];
-    for (let i = 0; i < raw.pts.length; i += 2) P.push([raw.pts[i], -raw.pts[i + 1]]);
+    for (let i = 0; i < def.pts.length; i += 2) P.push([def.pts[i], -def.pts[i + 1]]);
     const M = P.length;
     // 密采样后等距重采样
     let fine = [];
@@ -151,12 +68,11 @@
     }
     R = resample(pts);
     pts = R.out;
-    if (id === "silverstone") {
-      // 起终点移到 Club 弯之后的汉密尔顿直道
+    if (def.startAt) {
+      // 从离这一点最近的地方开始算圈
       let best = 0,
         bd = 1e9;
-      const tx = -540,
-        tz = 1145;
+      const [tx, tz] = def.startAt;
       pts.forEach((p, i) => {
         const d = Math.hypot(p[0] - tx, p[1] - tz);
         if (d < bd) {
@@ -174,6 +90,7 @@
       id,
       name: def.name,
       def,
+      puddles: def.puddles || [],
       N,
       len,
       ds,
@@ -233,11 +150,12 @@
     }
     blur(T.y, 9, 3);
     for (let i = 0; i < N; i++) T.slope[i] = (T.y[w(i + 1)] - T.y[w(i - 1)]) / (2 * ds);
-    // 倾角：路面在弯道略向内倾；亚斯码头 9 号弯按 2021 年改造后的倾斜弯处理
+    // 倾角：路面在弯道略向内倾；banked 是专门做成倾斜的弯
+    const B = def.banked;
     for (let i = 0; i < N; i++) {
       const s = i / N,
-        t9 = id === "yas" ? G.smooth(0.655, 0.665, s) * G.smooth(0.722, 0.71, s) : 0;
-      T.bank[i] = G.lerp(G.clamp(T.k[i] * 1.6, -0.035, 0.035), (Math.sign(T.k[i]) || -1) * 0.087, t9);
+        t = B ? G.smooth(B.at[0], B.at[1], s) * G.smooth(B.at[3], B.at[2], s) : 0;
+      T.bank[i] = G.lerp(G.clamp(T.k[i] * 1.6, -0.035, 0.035), (Math.sign(T.k[i]) || -1) * (B ? B.angle : 0), t);
     }
     // 弯道外侧缓冲区宽度
     const cn = f();
@@ -256,7 +174,7 @@
         }
     }
     T.gravel = new Uint8Array(N);
-    if (id === "interlagos") for (let i = 0; i < N; i++) if (cn[i] > 0.55) T.gravel[i] = 1;
+    if (def.gravel) for (let i = 0; i < N; i++) if (cn[i] > 0.55) T.gravel[i] = 1;
     const sg = f();
     for (let i = 0; i < N; i++) sg[i] = G.clamp(T.k[i] * 90, -1, 1);
     blur(sg, 10, 3);

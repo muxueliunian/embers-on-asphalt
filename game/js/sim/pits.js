@@ -1,32 +1,9 @@
-/* 维修区通道：每条赛道一条固定路线，画面、规则和对手都用它。
+/* 维修区通道：每条赛道一条固定路线，画面、规则和对手都用它。路线的数字在 data/tracks/ 的 pit 里：
+   in 离开赛道，a 限速开始，b 限速结束，ex 出口途中的点 [z, n]，out 汇入赛道。
    z 是到起终点线的有符号距离（米），n 是到赛道中线的横向偏移（右为正）。维修楼在主直道右侧，和场景里的位置一致；
    真实的英特拉格斯和亚斯码头在左侧，这里跟着已有场景走。 */
 "use strict";
 (() => {
-  const D = {
-    /*          in 离开赛道   a 限速开始   b 限速结束   out 汇入赛道   fast 快车道比护墙多出的距离 */
-    interlagos: {
-      in: -315,
-      a: -172,
-      b: 150,
-      ex: [
-        [222, 14.2],
-        [300, 13.2],
-      ],
-      out: 388,
-    },
-    silverstone: { in: -268, a: -146, b: 194, ex: [], out: 330 },
-    yas: {
-      in: -238,
-      a: -150,
-      b: 168,
-      ex: [
-        [238, 14.0],
-        [300, 13.0],
-      ],
-      out: 392,
-    },
-  };
   const LIM = 80 / 3.6,
     FAST = 5.2,
     BOX = 9.0,
@@ -34,7 +11,7 @@
   G.pitLane = id => {
     const T = G.getTrack(id);
     if (T.pit) return T.pit;
-    const d = D[id],
+    const d = G.TRACKS[id].pit,
       P = (T.pit = Object.assign({ lim: LIM, half: HALF }, d));
     P.z = s => {
       let q = s % T.len;

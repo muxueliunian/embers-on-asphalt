@@ -140,9 +140,9 @@ LICENSES.txt        第三方许可全文
 `game/js/` 按层分目录，哪层能用哪层见 [docs/architecture.md](docs/architecture.md)：
 
 - `core.js` 数学工具和随机数
-- `data/` 内容。`levels.js` 各关的史实、文案和参数，末尾是短赛；`trackdata.js` 赛道中心线
+- `data/` 内容。`levels.js` 各关的史实、文案和参数，末尾是短赛；`tracks/` 每条赛道一个文件：中心线、高程、维修区、场景和短赛
 - `sim/` 比赛规则，能单独在 Node 里跑
-  - `tracks.js` 赛道几何；`pits.js` 三条赛道的维修区路线
+  - `tracks.js` 赛道几何；`pits.js` 维修区路线
   - `physics.js` 自行车模型、魔术公式轮胎、下压力、载荷转移和摩擦圆
   - `race.js` 单圈规则和胜负判定；`sprint.js` 多圈规则：轮胎磨损、天气、进站、电能和主动空力、名次
   - `brain.js` 对手怎么跟车、起步、进攻和防守；`contact.js` 车与车、车与护墙的碰撞，依据和做法见 [docs/racing.md](docs/racing.md)

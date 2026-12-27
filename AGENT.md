@@ -24,7 +24,7 @@
 ## 推送前
 
 ```
-npm test                          分层、规则、碰撞、首圈、帧率调节、难度
+npm test                          分层、内容、规则、碰撞、首圈、帧率调节、难度
 node tests/logic/sprint.js        改了多圈规则、进站或天气时
 npm run same                      只整理代码、不改玩法和画面时，必须全部一致
 ```

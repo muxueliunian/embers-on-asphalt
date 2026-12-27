@@ -9,7 +9,7 @@ const layer = f => { const d = f.split('/')[1]; return name(f) === 'core' ? 'cor
 
 /* 还没清完的，只减不增。CROSS 是越层引用；IDS 是每个文件里写死的内容代号个数。清掉一些后把数字改小，第 6 步后都要清空 */
 const CROSS = [];
-const IDS = { tracks: 6, physics: 4, pits: 3, race: 7, sprint: 2, world: 7, scenery: 22, cockpit: 4, view: 7, audio: 16, hud: 4, main: 13 };
+const IDS = { physics: 4, race: 6, cockpit: 4, view: 5, audio: 16, hud: 4, main: 13 };
 
 const files = load.list().filter(f => name(f) !== 'three.min'), bad = [], src = {}, own = {};
 for (const f of files) {
@@ -17,7 +17,7 @@ for (const f of files) {
   src[f] = fs.readFileSync(GAME + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'\\])\/\/[^\n]*/g, '$1');
   for (const m of src[f].matchAll(/\bG\.([A-Za-z_]\w*)\s*=(?!=)/g)) own[m[1]] = own[m[1]] || f;
 }
-const G = load(), ids = [G.LEVELS, G.SHORTS].flatMap(a => a.map(l => l.id)).concat(Object.keys(G.TRACK_DATA), Object.keys(G.SPEC));
+const G = load(), ids = [G.LEVELS, G.SHORTS].flatMap(a => a.map(l => l.id)).concat(Object.keys(G.TRACKS), Object.keys(G.SPEC));
 const idRe = new RegExp('["\'](' + ids.join('|') + ')["\']|\\b(' + ids.join('|') + ')\\s*:', 'g');
 for (const f of files) {
   const me = layer(f), n = name(f);

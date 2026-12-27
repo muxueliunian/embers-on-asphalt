@@ -43,11 +43,12 @@
   G.loadLevel = async (L, q, onp) => {
     const t = q.hi ? "hi" : "lo",
       E = G.ENVS[L.env],
-      tk = L.track,
+      def = G.TRACKS[L.track],
       an = q.aniso,
       id = L.id,
       era = L.year < 2009 ? 2008 : L.year < 2017 ? 2016 : L.year < 2026 ? 2020 : 2026,
-      yas = tk === "yas";
+      tree = "tree_" + def.trees.set,
+      desert = def.ground.desert;
     const n = (f, o) => () => G.tex("tex/" + f + "_" + t + ".webp", o),
       S = o => Object.assign({ srgb: true, aniso: an }, o),
       D = o => Object.assign({ aniso: an }, o),
@@ -64,10 +65,10 @@
       grassC: n("grass_c", S()),
       grassN: n("grass_n", D()),
       crowd: n("crowd_" + (L.wet ? "wet" : "dry"), S()),
-      treeC: n("tree_" + tk + "_c", S(C)),
-      treeN: n("tree_" + tk + "_n", D(C)),
-      tuftC: yas ? () => null : n("tuft_c", S(C)),
-      tuftN: yas ? () => null : n("tuft_n", D(C)),
+      treeC: n(tree + "_c", S(C)),
+      treeN: n(tree + "_n", D(C)),
+      tuftC: desert ? () => null : n("tuft_c", S(C)),
+      tuftN: desert ? () => null : n("tuft_n", D(C)),
       whl: n((L.glove || id) + "_whl", D(C)),
       gloveC: n((L.glove || id) + "_glove_c", D(C)),
       gloveN: n("glove_n", D(C)),
@@ -1160,11 +1161,10 @@ void main(){float v=texture2D(t,u).r;v=.03+.97*v*v;gl_FragColor=vec4(0.,0.,0.,k*
         b =
           (this.sp ? R.wet * (0.62 + 0.38 * R.rainLevel) : this.w.wet * (0.5 + 0.5 * R.rainLevel)) * (0.92 + 0.22 * this.noise(s / 85, 51));
       let k = 0;
-      if (this.L.track === "interlagos")
-        for (const p of G.PUDDLES) {
-          const q = ((s - p[0] + T.len * 1.5) % T.len) - T.len / 2;
-          k = Math.max(k, G.smooth(p[2] + 12, p[2], Math.abs(q)) * G.smooth(p[3] + 1.6, p[3], Math.abs(n - p[1])));
-        }
+      for (const p of T.puddles) {
+        const q = ((s - p[0] + T.len * 1.5) % T.len) - T.len / 2;
+        k = Math.max(k, G.smooth(p[2] + 12, p[2], Math.abs(q)) * G.smooth(p[3] + 1.6, p[3], Math.abs(n - p[1])));
+      }
       return G.clamp(b * (1 + 0.55 * k), 0, 1.4);
     }
     /* 把最近几辆车的水雾写进雾函数：近处一团又浓又窄，远处一团拉长、变宽、变淡，沿车辆刚走过的路线弯 */

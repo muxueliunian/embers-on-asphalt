@@ -32,7 +32,7 @@
       const kk = [0.92, 0.85, 0.8][this.pace];
       this.ref = G.speedProfile(T, G.profParams(sp, level.mu * 0.97 * kk * kk), this.lineK); // 该节奏等级下的参考圈速，用来定对手节奏
       this.carBody();
-      this.env = { hw: this.hwCar, aid: this.aid, line: this.lineArr, tarmac: level.track !== "interlagos", mu: () => 1 };
+      this.env = { hw: this.hwCar, aid: this.aid, line: this.lineArr, tarmac: T.def.runoffType !== "grass", mu: () => 1 };
       this.sp = sp;
       this.best = 99;
       this.passed = 0;
@@ -373,7 +373,7 @@
         let m = G.lerp(0.8, 1.06, G.smooth(1.4, 3.4, d));
         const st = T.at(T.corner, s);
         m = G.lerp(0.97, m, G.clamp(st * 1.3 + 0.25, 0, 1));
-        for (const p of PUDDLES) {
+        for (const p of T.puddles) {
           const q = ((s - p[0] + T.len * 1.5) % T.len) - T.len / 2;
           if (Math.abs(q) < p[2] && Math.abs(n - p[1]) < p[3]) m *= 0.72;
         }
@@ -474,19 +474,6 @@
       },
     },
   };
-  const PUDDLES = (G.PUDDLES = [
-    [300, 3.5, 14, 2.2],
-    [520, -4.5, 22, 1.8],
-    [880, 1.0, 16, 2.4],
-    [1300, -1.5, 14, 2.4],
-    [1640, 3.8, 20, 1.8],
-    [2100, -3.2, 16, 2.0],
-    [2560, 0, 14, 2.4],
-    [2960, 3.6, 18, 2.0],
-    [3180, -4.2, 14, 1.6],
-    [3560, 1.6, 26, 2.2],
-    [3980, -2.6, 22, 2.4],
-  ]);
   /* 与某辆车的前后距离（米，正为在前）。单圈关卡直接相减，多圈时由 Sprint 改写成最近的一侧 */
   Race.prototype.rel = function (c) {
     return c.s - this.pAbs;

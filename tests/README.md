@@ -7,8 +7,9 @@
 有 Node.js 就能跑，Windows 也可以。只跑物理和规则，不出画面。
 
 ```powershell
-npm test                          # 四关用自动驾驶跑完，再查碰撞、首圈车群、帧率调节和难度
+npm test                          # 先查分层和内容，四关用自动驾驶跑完，再查碰撞、首圈车群、帧率调节和难度
 node tests/logic/arch.js          # 分层检查：有没有越层引用、规则里有没有用 Math.random、写死的代号有没有变多
+node tests/logic/content.js       # 内容检查：赛道和关卡的字段、引用、素材齐不齐，加了内容先跑它
 node tests/logic/contact.js       # 各种撞法：动量、打转、归队、护墙，加 -v 看过程
 node tests/logic/field.js         # 一号弯和首圈末的间距、对手有没有重叠或卡住
 node tests/logic/pace.js          # 帧率调节：显卡慢、处理器慢、偶尔卡顿、高刷新率各种情况
@@ -16,7 +17,7 @@ node tests/logic/diff.js          # 四档难度：配置没配错，九关里�
 node tests/logic/diffui.js        # 难度在设置、比赛、结算和最好成绩里对不对，不画画面
 node tests/logic/sim2.js br08     # 各档难度在不同水平下的胜负
 node tests/logic/human.js br08    # 模拟有反应延迟和抖动的手机玩家
-node tests/logic/sprint.js         # 多圈比赛：三条短赛、两场变天、2026 两关，规则不对会以失败退出
+node tests/logic/sprint.js         # 多圈比赛：每条短赛、两场变天、2026 两关，规则不对会以失败退出
 node tests/logic/sprint.js br26 1 .85  # 只跑一场：关卡 辅助 水平 圈数 天气 种子
 node tests/logic/sprinthuman.js sp_int # 模拟手机玩家跑多圈，关卡 天气 圈数
 node tests/logic/aud.js           # 引擎合成声的频谱和接缝
@@ -24,7 +25,7 @@ node tests/logic/aud.js           # 引擎合成声的频谱和接缝
 
 `t2.js`、`t3.js`、`t4.js` 是调物理时用的单项检查。`t1.js` 画赛道图，需要先 `npm install`。
 
-`sprint.js`、`contact.js`、`field.js`、`pace.js`、`diff.js` 和 `diffui.js` 不对就以失败退出，其余脚本只打印数据。
+`arch.js`、`content.js`、`sprint.js`、`contact.js`、`field.js`、`pace.js`、`diff.js` 和 `diffui.js` 不对就以失败退出，其余脚本只打印数据。
 
 ## same：整理代码前后是不是完全一样
 
