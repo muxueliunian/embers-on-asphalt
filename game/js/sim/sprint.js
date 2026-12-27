@@ -46,7 +46,8 @@
       const sm = (this.sm = new Uint8Array(T.N));
       {
         let i = 0;
-        const ok = j => Math.abs(T.lineK[T.w(j)]) < 0.0032;
+        const fast = T.def.fastBends || [], // 全油门过的快弯，不许放平前后翼
+          ok = j => Math.abs(T.lineK[T.w(j)]) < 0.0032 && !fast.some(q => T.w(j) >= q[0] * T.N && T.w(j) <= q[1] * T.N);
         let s0 = 0;
         while (s0 < T.N && ok(s0)) s0++;
         for (i = 0; i < T.N;) {

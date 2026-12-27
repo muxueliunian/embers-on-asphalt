@@ -2,9 +2,13 @@
 "use strict";
 G.TRACKS.suzuka = {
   name: "铃鹿",
-  width: 11.5,
+  width: 12.5,
   grade: true, // 对手也受上下坡影响
   crossing: { under: 0.4, over: 0.808 }, // 8 字形：前半圈从桥下过，后半圈从桥上过，写的是大约在哪
+  fastBends: [
+    [0.53, 0.58], // 汤匙弯前的长右弯
+    [0.795, 0.845], // 130R
+  ],
   runoff: [8, 27],
   runoffType: "grass",
   gravel: true,

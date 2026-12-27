@@ -22,6 +22,7 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
   e(t.pts?.length > 60 && t.pts.length % 2 === 0 && num(...t.pts), 'pts 要是成对的数字');
   e(!t.startAt || num(...t.startAt) && t.startAt.length === 2, 'startAt 要是 [x, z]');
   e(!t.banked || t.banked.at.length === 4 && num(t.banked.angle, ...t.banked.at), 'banked 要有四个位置和角度');
+  e((t.fastBends || []).every(q => q.length === 2 && num(...q) && q[0] < q[1] && q[0] >= 0 && q[1] <= 1), 'fastBends 每条是两个进度，先小后大');
   e((t.puddles || []).every(p => p.length === 4 && num(...p)), 'puddles 每条是四个数字');
   const p = t.pit;
   if (e(p && num(p.in, p.a, p.b, p.out) && Array.isArray(p.ex), '缺 pit，或者里面少了 in、a、b、ex、out')) {

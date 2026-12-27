@@ -2,8 +2,12 @@
 "use strict";
 G.TRACKS.spa = {
   name: "斯帕",
-  width: 12.5,
+  width: 13.5,
   grade: true, // 对手也受上下坡影响
+  fastBends: [
+    [0.112, 0.19], // 红水河弯到坡顶
+    [0.8, 0.875], // 布朗希蒙弯
+  ],
   runoff: [8, 34],
   runoffType: "mixed",
   gravel: true,
