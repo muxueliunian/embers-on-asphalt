@@ -35,7 +35,20 @@
         keep = [this.cars, this.all, this.t],
         ty = this.pl.ty;
       this.cars = [];
-      const c = this.addCar(this.L.sprint.rivals[0], this.start, 1, { y: CALM, ty, life: 1, used: {}, stops: 0, tac: 0, tn: 0, cool: 0, lift: 0, errT: 0, off: 0, lap: 0 });
+      const c = this.addCar(this.L.sprint.rivals[0], this.start, 1, {
+        y: CALM,
+        ty,
+        life: 1,
+        used: {},
+        stops: 0,
+        tac: 0,
+        tn: 0,
+        cool: 0,
+        lift: 0,
+        errT: 0,
+        off: 0,
+        lap: 0,
+      });
       c.v = this.startU;
       this.all = this.cars;
       let t = 0,
@@ -151,11 +164,19 @@
       if (this.Q.out[k] && p <= this.cut) {
         this.enter(k + 1, this.field.slice(0, this.cut - 1));
         this.tell(head + "，晋级", 1);
-        this.say("in" + this.seg, "车队", this.seg === 2 ? "进 Q3 了。这一圈争杆位，全力跑。" : "晋级 Q2，前 " + this.cut + " 名进 Q3。接着跑。");
+        this.say(
+          "in" + this.seg,
+          "车队",
+          this.seg === 2 ? "进 Q3 了。这一圈争杆位，全力跑。" : "晋级 Q2，前 " + this.cut + " 名进 Q3。接着跑。",
+        );
       } else if (this.spare && p > 1) {
         this.spare--;
         this.tell(head + "，再跑一圈", 0);
-        this.say("again", "车队", k === 2 ? "补跑那圈还在，再来一次，只算快的。" : "还差一点。补跑只有这一圈，进前 " + this.cut + " 名就晋级。");
+        this.say(
+          "again",
+          "车队",
+          k === 2 ? "补跑那圈还在，再来一次，只算快的。" : "还差一点。补跑只有这一圈，进前 " + this.cut + " 名就晋级。",
+        );
       } else this.finish();
     }
     /* 作废或放弃。还有补跑就放回起跑点马上再来，不用慢慢开完这一圈 */
@@ -179,7 +200,8 @@
       this.emit("quali", { text, good });
     }
     radio() {
-      if (this.t > 0.6) this.say("go", "车队", (this.wet > 0.2 ? "路面是湿的，换了半雨胎。" : "软胎。") + "前 " + this.cut + " 名晋级，过线开始计时。");
+      if (this.t > 0.6)
+        this.say("go", "车队", (this.wet > 0.2 ? "路面是湿的，换了半雨胎。" : "软胎。") + "前 " + this.cut + " 名晋级，过线开始计时。");
     }
     /* 收尾：没跑到的几节也替对手排完，得出全部人的名次 */
     finish(why) {
@@ -212,17 +234,25 @@
         pole = rows[0],
         form = isFinite(this.best) ? ms(this.best / this.trace[this.T.N] - 1) : null; // 比那辆空跑的车慢几成，下一站的对手照它迁就
       this.position = this.finalPos = r.pos;
-      this.result = { level: this.L.id, track: this.L.track, sky: this.wet > 0.2 ? "wet" : "dry", diff: this.opt.diff, seed: this.seed, form, rows };
+      this.result = {
+        level: this.L.id,
+        track: this.L.track,
+        sky: this.wet > 0.2 ? "wet" : "dry",
+        diff: this.opt.diff,
+        seed: this.seed,
+        form,
+        rows,
+      };
       const text =
         t == null
           ? (why ? why + "。" : "") + NAME[last] + " 没有有效成绩，排在这一节最后。"
           : r.pos === 1
-            ? "杆位，" + G.fmtLap(t) + "，比第 2 名快 " + (rows[1].q[2] - t).toFixed(3) + " 秒。"
+            ? G.fmtLap(t) + "，比第 2 名快 " + (rows[1].q[2] - t).toFixed(3) + " 秒。"
             : last === 2
               ? G.fmtLap(t) + "，离杆位 " + (t - pole.q[2]).toFixed(3) + " 秒。"
               : NAME[last] + " 差 " + (t - this.target).toFixed(3) + " 秒晋级。";
       this.win_ = last === 2;
-      this.end(this.win_, text + "第 " + r.pos + " 位发车。");
+      this.end(this.win_, text);
     }
     /* 不跑：没有成绩，对手照常比完 */
     skip() {

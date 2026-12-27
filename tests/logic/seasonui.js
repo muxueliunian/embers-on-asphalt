@@ -10,7 +10,8 @@ const tap = (p, id) => { const b = typeof id === 'string' ? p.$(id) : id; ok(b &
 const brief = async p => { for (let k = 0; k < 200 && p.$('bGo').disabled; k++) await sleep(10); ok(!p.$('bGo').disabled, '说明页没准备好：' + T(p, 'err')); };
 const go = async p => { await brief(p); tap(p, 'bGo'); if (seen(p, 'keys')) tap(p, 'kOk'); p.run(330); eq(p.app.mode, 'run', '没有开跑'); };
 /* 让玩家以第 pos 名冲线。down 是被套圈数 */
-const cross = (p, pos, down = 0) => { const r = p.app.race, no = p.G.SEASONS.s26.grid, rows = r.cars.map(c => ({ driver: c.id, me: false })).sort((a, b) => no.indexOf(a.driver) - no.indexOf(b.driver)); rows.splice(pos - 1, 0, { driver: 'V26', me: true });
+const cross = (p, pos, down = 0) => {
+  const r = p.app.race, no = p.G.SEASONS.s26.grid, rows = r.cars.map(c => ({ driver: c.id, me: false })).sort((a, b) => no.indexOf(a.driver) - no.indexOf(b.driver)); for (let k = 0; k < r.L.season.round[1] - 1; k++) rows.push(rows.shift()); /* 每站换个人领先 */ rows.splice(pos - 1, 0, { driver: 'V26', me: true });
   r.result = { level: r.L.id, track: r.L.track, laps: r.laps, sky: 'dry', diff: r.opt.diff, seed: 1, rows: rows.map((q, i) => ({ ...q, pos: i + 1, status: 'fin', time: 400 + i, gap: i, lapsDown: q.me ? down : 0, stops: 1, best: 80, penalty: 0 })) };
   r.finalPos = pos; r.end(pos <= 3, '测试'); p.run(2); ok(p.saved().season.res['r' + Object.keys(p.saved().season.res).length], '冲线当下没有存'); p.run(180); eq(p.app.mode, 'result', '没到结算页'); };
 /* 排位赛页面上：跳过，留在正赛的说明页 */

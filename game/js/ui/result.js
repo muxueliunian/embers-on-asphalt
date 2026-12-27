@@ -45,7 +45,11 @@ G.Result = U => {
     $("rR").textContent = U.race.reason;
     $("rTab").replaceChildren(...U.season.qualiRows(A));
     $("rTab").hidden = false;
-    fillS([...me.q.map((t, k) => ["Q" + (k + 1), t == null ? "没有成绩" : G.fmtLap(t)]), ["作废", U.race.voids + " 圈"], ["难度", U.race.diff.name]]);
+    fillS([
+      ...me.q.map((t, k) => ["Q" + (k + 1), t == null ? "没有成绩" : G.fmtLap(t)]),
+      ["作废", U.race.voids + " 圈"],
+      ["难度", U.race.diff.name],
+    ]);
     $("rH").textContent = sn.text;
     $("rA").textContent = "去正赛";
     $("rA").onclick = () => {

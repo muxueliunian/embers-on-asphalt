@@ -18,5 +18,5 @@
 5. 跑 `npm test`、`python3 tests/subpath.py`、`npm run same -- --sim`，都通过再合进 main。
 
 ## 还没定
-- **赛季发车顺序**：现在第 2 站起按积分榜倒过来。也可以改成按上一站名次，或者加一节排位赛。
+- **赛季发车顺序**：仓库主人定了按真实世界来。每站加了排位赛，在分支 `claude/season-qualifying-gmls47`，还没有合进 main。
 - **没试过**：真手机、真显卡的帧率、手柄。

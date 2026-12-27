@@ -43,5 +43,5 @@ module.exports = (saved, phone, before) => {
   let now = 0;
   const run = (n, ms) => { for (let i = 0; i < n; i++) { now += ms || 16; for (const f of frames.splice(0)) f(now); } };
   const press = b => { pad.buttons[b] = { pressed: true, value: 1 }; run(2); pad.buttons[b] = { pressed: false, value: 0 }; run(2); };
-  return { w, G, $, run, press, app: G.app, saved: () => JSON.parse(w.localStorage.getItem('lastkm.v1')) };
+  return { w, G, $, run, press, pad, app: G.app, saved: () => JSON.parse(w.localStorage.getItem('lastkm.v1')) };
 };

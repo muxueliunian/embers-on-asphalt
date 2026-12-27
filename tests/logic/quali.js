@@ -15,7 +15,7 @@ const full = q => { eq(q.result.rows.map(r => r.pos), se.grid.map((_, i) => i + 
   const q = make(fresh(), r1, '标准'); eq([q.cars.length, q.pit, q.pl.ty, q.cut, q.field.length, q.spare], [0, null, 'S', 9, 11, 1], '开场');
   const t9 = q.target; eq(q.field.filter(id => q.rivals[id][0] <= t9).length, 9, '晋级线是第 9 快的对手'); eq([q.place(t9), q.place(t9 - .001)], [10, 9], '同样的时间，先跑出来的在前');
   laps(q, t9 - .001); eq([q.seg, q.cut, q.field.length, q.spare], [1, 6, 8, 1], '进 Q2'); laps(q, q.target - .001); eq([q.seg, q.cut, q.field.length], [2, 1, 5], '进 Q3');
-  laps(q, q.target - .5); const me = full(q); eq([q.state, me.pos, me.q.length, q.finalPos], ['win', 1, 3, 1], '比谁都快就是杆位，不再补跑'); ok(/杆位/.test(q.reason), q.reason);
+  laps(q, q.target - .5); const me = full(q); eq([q.state, me.pos, me.q.length, q.finalPos], ['win', 1, 3, 1], '比谁都快就是杆位，不再补跑'); ok(/比第 2 名快/.test(q.reason), q.reason);
   const Q3 = q.result.rows.slice(0, 6).map(r => r.q[2]), Q2 = q.result.rows.slice(6, 9).map(r => r.q[1]), Q1 = q.result.rows.slice(9).map(r => r.q[0]), up = A => A.every((t, i) => !i || t >= A[i - 1]); ok(up(Q3) && up(Q2) && up(Q1), '同一节里没有按快慢排');
 }
 { // 差一点没晋级：自动用掉补跑，第二次还不行就淘汰

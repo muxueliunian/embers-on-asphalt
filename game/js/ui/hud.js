@@ -568,8 +568,12 @@
         s = v => (v == null || !isFinite(v) ? "--" : Math.abs(v).toFixed(1)) + " 秒";
       if (R.L.quali) {
         const d = R.delta(),
-          k = (R.seg < 2 ? "晋级线 " : "杆位 ") + G.fmtLap(R.target) + (R.spare ? "，有补跑" : "，最后一圈");
-        return [k, d == null ? "过线后计时" : (d > 0 ? "+" : "-") + Math.abs(d).toFixed(2) + " 秒", d == null ? "#fff" : d > 0 ? "#ff8a78" : "#8df0b4"];
+          k = (R.seg < 2 ? "晋级线 " : "杆位 ") + G.fmtLap(R.target);
+        return [
+          k,
+          d == null ? "过线后计时" : (d > 0 ? "+" : "-") + Math.abs(d).toFixed(2) + " 秒",
+          d == null ? "#fff" : d > 0 ? "#ff8a78" : "#8df0b4",
+        ];
       }
       if (R.L.sprint) {
         const a = R.ahead,
@@ -650,6 +654,7 @@
       // 状态：进站请求、直道模式、天气
       if (R.req && !p) x += this.chip(g, x, y, "进站换" + C[R.req].name, "#e0a81e", "#14171a", fs);
       else if (R.pit && R.S.mustPit && !R.stops && !p) x += this.chip(g, x, y, "还要进站", "rgba(8,12,16,.66)", "#ffe08a", fs);
+      if (R.L.quali && R.spare) x += this.chip(g, x, y, "补跑 " + R.spare + " 圈", "rgba(8,12,16,.66)", "#ffe08a", fs);
       if (R.pen) x += this.chip(g, x, y, "罚 " + R.pen + " 秒", "#a93026", "#fff", fs);
       if (R.zone)
         x += this.chip(g, x, y, "直道模式", R.P.aero > 0.4 ? "#1f9a55" : "rgba(8,12,16,.66)", R.P.aero > 0.4 ? "#fff" : "#8df0b4", fs);
@@ -757,7 +762,7 @@
         lim = this.I.mode === "touch" && L.st ? L.st.y - fs * 1.2 : h - fs * 5,
         n = Math.max(1, Math.min(this.I.mode === "touch" ? 5 : 9, Math.floor((lim - y) / lh), A.length + 1)),
         a = G.clamp(i - (n >> 1), 0, A.length + 1 - n),
-        W = fs * 11.6;
+        W = fs * 13;
       if (n < 3 || L.p) return;
       g.fillStyle = "rgba(8,12,16,.46)";
       rr(g, lx - 4, y - 3, W, lh * n + 6, 5);

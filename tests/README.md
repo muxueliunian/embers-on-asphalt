@@ -7,7 +7,7 @@
 有 Node.js 就能跑，Windows 也可以。只跑物理和规则，不出画面。
 
 ```powershell
-npm test                          # 先查分层和内容，四关用自动驾驶跑完，再查碰撞、首圈车群、帧率调节、难度、赛季和存档
+npm test                          # 先查分层和内容，四关用自动驾驶跑完，再查碰撞、首圈车群、帧率调节、难度、排位赛、赛季和存档
 node tests/logic/arch.js          # 分层检查：有没有越层引用、规则里有没有用 Math.random、写死的代号有没有变多
 node tests/logic/content.js       # 内容检查：赛道和关卡的字段、引用、素材齐不齐，加了内容先跑它
 node tests/logic/contact.js       # 各种撞法：动量、打转、归队、护墙，加 -v 看过程
@@ -15,8 +15,10 @@ node tests/logic/field.js         # 一号弯和首圈末的间距、对手有�
 node tests/logic/pace.js          # 帧率调节：显卡慢、处理器慢、偶尔卡顿、高刷新率各种情况
 node tests/logic/diff.js          # 四档难度：配置没配错，九关里一档比一档难，“进阶”能赢
 node tests/logic/diffui.js        # 难度在设置、比赛、结算和最好成绩里对不对，不画画面
-node tests/logic/season.js        # 赛季规则：积分、同分、没完赛、发车顺序，再用自动驾驶跑完一整季
-node tests/logic/save.js          # 存档：旧格式升级、坏文件、备份和换回、自动更新文件
+node tests/logic/quali.js         # 排位赛规则：晋级、补跑、作废、跳过、种子，各难度下三种水平的名次，加 -v 看每一场
+node tests/logic/qualidrive.js    # 用触屏、陀螺仪、键盘、手柄事件各把一场排位赛从头开到尾
+node tests/logic/season.js        # 赛季规则：积分、同分、没完赛、发车顺序，再用自动驾驶跑完一整季，每站都排位
+node tests/logic/save.js          # 存档：旧格式升级（save-v1.json 是第 1 版的代码真跑出来的）、坏文件、备份和换回、自动更新文件
 node tests/logic/seasonui.js      # 赛季和存档的页面流程：手机点按、键盘、手柄、Chrome 的自动更新文件
 node tests/logic/sim2.js br08     # 各档难度在不同水平下的胜负
 node tests/logic/human.js br08    # 模拟有反应延迟和抖动的手机玩家
@@ -28,7 +30,7 @@ node tests/logic/aud.js           # 引擎合成声的频谱和接缝
 
 `t2.js`、`t3.js`、`t4.js` 是调物理时用的单项检查。`t1.js` 画赛道图，需要先 `npm install`。
 
-`arch.js`、`content.js`、`sprint.js`、`contact.js`、`field.js`、`pace.js`、`diff.js`、`diffui.js`、`season.js`、`save.js` 和 `seasonui.js` 不对就以失败退出，其余脚本只打印数据。
+`arch.js`、`content.js`、`sprint.js`、`contact.js`、`field.js`、`pace.js`、`diff.js`、`diffui.js`、`quali.js`、`qualidrive.js`、`season.js`、`save.js` 和 `seasonui.js` 不对就以失败退出，其余脚本只打印数据。
 
 ## same：整理代码前后是不是完全一样
 

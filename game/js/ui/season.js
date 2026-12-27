@@ -138,7 +138,18 @@ G.SeasonUI = U => {
           el("i", no(r)),
           el("b", short(r).place),
           el("span", sky(r) + "，" + r.laps + " 圈"),
-          el("em", q ? (R.classified(se(), res, q) ? "第 " + q.pos + " 名，" + pts + " 分" : "未完赛") : qOf(r) ? slot(r) : r === nx ? "下一站" : ""),
+          el(
+            "em",
+            q
+              ? R.classified(se(), res, q)
+                ? "第 " + q.pos + " 名，" + pts + " 分"
+                : "未完赛"
+              : qOf(r)
+                ? slot(r)
+                : r === nx
+                  ? "下一站"
+                  : "",
+          ),
         );
         b.onclick = () => {
           shown = shown === r ? null : r;
@@ -207,7 +218,9 @@ G.SeasonUI = U => {
     $("zN").textContent = note.join("");
     const past = (S.past || []).slice(-3).reverse();
     $("zP").textContent = past.length
-      ? "以前的赛季：" + past.map(p => [p.pos === 1 ? "冠军" : "第 " + p.pos + " 名", p.pts + " 分", diffs(p.diffs)].join("，")).join("；") + "。"
+      ? "以前的赛季：" +
+        past.map(p => [p.pos === 1 ? "冠军" : "第 " + p.pos + " 名", p.pts + " 分", diffs(p.diffs)].join("，")).join("；") +
+        "。"
       : "";
     $("zGo").textContent = !st() ? "开始赛季" : nx ? (qOf(nx) ? "去正赛" : "去排位赛") : "再来一季";
     $("zNew").hidden = !st() || !nx || (!has && !Object.keys(Object.assign({}, s.tries, s.qtries, s.quali)).length);
@@ -366,5 +379,17 @@ G.SeasonUI = U => {
         then();
       },
     });
-  return { cur: () => lvl || (ready(), lvl), menu, open, close, ready, start, settle, result, skip, qualiRows, draw: () => !$("season").hidden && draw() };
+  return {
+    cur: () => lvl || (ready(), lvl),
+    menu,
+    open,
+    close,
+    ready,
+    start,
+    settle,
+    result,
+    skip,
+    qualiRows,
+    draw: () => !$("season").hidden && draw(),
+  };
 };
