@@ -9,7 +9,7 @@ const layer = f => { const d = f.split('/')[1]; return name(f) === 'core' ? 'cor
 
 /* 还没清完的，只减不增。CROSS 是越层引用；IDS 是每个文件里写死的内容代号个数。清掉一些后把数字改小，第 6 步后都要清空 */
 const CROSS = [];
-const IDS = { physics: 4, race: 6, cockpit: 4, view: 5, audio: 16, hud: 4, main: 13 };
+const IDS = { physics: 4, race: 6, cockpit: 4, view: 5, audio: 16, hud: 4, result: 13 };
 
 const files = load.list().filter(f => name(f) !== 'three.min'), bad = [], src = {}, own = {};
 for (const f of files) {

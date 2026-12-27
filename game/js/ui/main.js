@@ -1,9 +1,7 @@
-/* 页面流程：选关 → 赛前说明 → 倒计时 → 比赛 → 结算；横屏容器、画质档、设置与暂停；主循环与自适应分辨率。 */
+/* 页面流程：赛前说明 → 倒计时 → 比赛；横屏容器、画面准备、暂停、输入分发、主循环与自适应分辨率。选关、设置、结算各有自己的文件。 */
 "use strict";
 {
   const $ = id => document.getElementById(id),
-    LV = [...G.LEVELS, ...G.SHORTS],
-    NH = G.LEVELS.length,
     app = $("app"),
     KEY = "lastkm.v1";
   const S = Object.assign(
@@ -77,166 +75,25 @@
     $("err").hidden = false;
   };
 
-  /* ---------- 陀螺仪 ---------- */
-  const gNote = t => {
-      $("gyN").textContent = t;
-      $("bSN").textContent = t;
-    },
-    sess = (k, v) => {
-      try {
-        if (v === undefined) return sessionStorage.getItem(k);
-        sessionStorage.setItem(k, v);
-      } catch (e) {}
-      return null;
-    };
-  const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(r, ms, null))]);
-  const gyOff = t => {
-    gyro.stop();
-    input.gyro = null;
-    S.steer = "touch";
-    save();
-    gNote(t || "");
-    gyUI();
-  };
-  const gyUI = () => {
-    for (const id of ["fSteer", "bSteer"])
-      choice(
-        id,
-        [
-          ["触屏滑动", "touch"],
-          ["陀螺仪", "gyro"],
-        ],
-        "steer",
-        () => {
-          if (S.steer === "gyro") gyOn();
-          else gyOff();
-        },
-      );
-    const on = S.steer === "gyro" && !!input.gyro;
-    $("gy").hidden = !on;
-    $("pCal").hidden = !on;
-    if (race && mode === "menu") $("bC").textContent = ctl(cur());
-  };
-  let gyB = false;
-  /* 必须从点击里进来。先向页面宿主要权限（同意后页面会自己刷新一次），再看有没有真实数据 */
-  const gyOn = async () => {
-    if (gyB) return;
-    gyB = true;
-    gNote("正在读取陀螺仪");
-    const ok = gyro.ask();
-    S.steer = "gyro";
-    save();
-    gyUI();
-    try {
-      const host = globalThis.claude && claude.use;
-      if (host && !sess("gyAsked")) {
-        const p = await wait(claude.use("permissions"), 5000);
-        if (p && p.request) {
-          const st = p.state ? await wait(p.state("motion"), 2500) : null;
-          if (st !== "unavailable") {
-            sess("gyAsked", "1");
-            sess("gyBack", $("settings").hidden ? "brief" : "set");
-            await wait(p.request(["motion"]), 60000);
-          }
-        }
-      }
-      const granted = await ok;
-      gyro.rot = rot;
-      gyro.listen();
-      let live = await gyro.heard(1200);
-      if (!live && !granted) {
-        await wait(gyro.ask(), 30000);
-        live = await gyro.heard(1000);
-      }
-      if (S.steer !== "gyro") return;
-      if (!live) {
-        gyOff("这里读不到陀螺仪，已换回触屏滑动。请用手机浏览器（HTTPS）打开后再试。");
-        return;
-      }
-      gyro.center = S.gc || 0;
-      gyro.sens = S.sens;
-      input.gyro = gyro;
-      gNote("像握方向盘一样左右转动手机。手指按在左下方仍可滑动转向。");
-      gyUI();
-    } finally {
-      gyB = false;
-    }
-  };
-  const gyCal = () => {
-    S.gc = gyro.calibrate();
-    save();
-  };
-  $("gyC").onclick = () => {
-    gyCal();
-    gNote("已把现在的角度设为正中。");
-  };
-  $("pCal").onclick = () => {
-    gyCal();
-    $("pCal").textContent = "已校准";
-    setTimeout(() => {
-      $("pCal").textContent = "校准陀螺仪";
-    }, 1200);
-  };
+  /* 各个页面共用的对象。会变的状态用 get 和 set 读写同一份，页面之间互相调用也走这里 */
+  const U = { $, app, S, save, input, gyro, pad, audio };
+  const live = (k, get, set) => Object.defineProperty(U, k, { get, set, enumerable: true });
+  live("mode", () => mode, v => (mode = v));
+  live("lv", () => lv, v => (lv = v));
+  live("losses", () => losses, v => (losses = v));
+  live("race", () => race);
+  live("view", () => view);
+  live("renderer", () => renderer);
+  live("rot", () => rot);
+  live("busy", () => busy);
+  live("fpsV", () => fpsV);
+  Object.assign(U, G.Settings(U));
+  const { phone, sess, gNote, gyOn, gyOff, gyUI, readGpu, tier, choice, apply, gpuInfo, openSet } = U;
+  /* 竖着拿手机时，把整个界面顺时针转 90 度，始终是横屏 */
+  U.toApp = e => (rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
+  Object.assign(U, G.Menu(U));
+  const { LV, cur, goTo } = U;
 
-  /* ---------- 设备与画质档 ---------- */
-  const mq = q => {
-    try {
-      return matchMedia(q).matches;
-    } catch (e) {
-      return false;
-    }
-  };
-  const phone = (mq("(pointer: coarse)") && !mq("(any-pointer: fine)")) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-  input.mode = phone ? "touch" : "key";
-  app.classList.toggle("key", !phone);
-  let gpu = null; /* {name, exact}：浏览器给不出具体型号时 exact 为 false */
-  const readGpu = gl => {
-    let n = "";
-    try {
-      const x = gl.getExtension("WEBGL_debug_renderer_info");
-      if (x) n = gl.getParameter(x.UNMASKED_RENDERER_WEBGL) || "";
-      if (!n) n = gl.getParameter(gl.RENDERER) || "";
-    } catch (e) {}
-    const raw = String(n);
-    let m = raw.replace(/^ANGLE \((.*)\)$/, "$1");
-    const p = m.split(/,\s*/);
-    if (p.length > 1) m = p[1];
-    m = m
-      .replace(/\s*\(0x[0-9a-fA-F]+\)/g, "")
-      .replace(/\s+(Direct3D|OpenGL|Vulkan|D3D).*$/i, "")
-      .replace(/^ANGLE Metal Renderer:\s*/i, "")
-      .replace(/\/PCIe\/SSE2/i, "")
-      .trim();
-    const vague = !m || /^(WebKit WebGL|Mozilla|WebGL|Generic Renderer)$/i.test(m) || /or similar/i.test(raw);
-    return { name: m, exact: !vague };
-  };
-  const auto = () => {
-    const n = gpu ? gpu.name : "";
-    if (phone) {
-      if (/Adreno \(TM\) (7[3-9]|8)\d|Adreno (7[3-9]|8)\d|Apple (A1[5-9]|M)|Mali-G7[1-9]|Immortalis|Xclipse/i.test(n)) return 2;
-      if (/Mali-G5|Mali-T|Adreno.* [3-5]\d\d|Adreno.* 6[01]\d|PowerVR/i.test(n)) return 0;
-      return 1;
-    }
-    if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 0;
-    if (/RTX\s*(40[7-9]|50[7-9]|30[89])0|RX\s*(7[89]|9[07]|69)\d0/i.test(n)) return 4;
-    if (/RTX|GTX\s*(10[678]|16)|RX\s*[5-9]\d{3}|Arc.*[AB][57]\d0|M\d (Pro|Max|Ultra)/i.test(n)) return 3;
-    if (/Intel|UHD|Iris|Radeon\(TM\) (Graphics|Vega)|Radeon Graphics/i.test(n)) return 1;
-    return 2;
-  };
-  const tier = () => {
-    const t = S.gq === "auto" || S.gq == null ? auto() : S.gq;
-    return G.clamp(t - (S.gq === "auto" ? S.down || 0 : 0), 0, phone ? 2 : 4);
-  };
-
-  /* ---------- 选关 ---------- */
-  /* 选好圈数、天气之后的关卡。历史关卡就是它自己 */
-  const cur = i => {
-      const L = LV[i == null ? lv : i];
-      return L.short ? G.shortLevel(L, { sky: S.sw }) : L;
-    },
-    lvKey = L => (L.short ? L.id + "_" + S.sl + (L.sky === "rain" ? "r" : "") : L.id);
-  /* 最好成绩按难度分开记，键是“关卡@难度”。没有 @ 的是分难度之前留下的，照样显示，不再更新 */
-  const bestKey = (L, d) => lvKey(L) + "@" + d;
   const mkRace = () => {
     const L = cur(),
       d = G.diff(S.aid),
@@ -246,330 +103,6 @@
     const r = G.newRace(L, o);
     r.diff = d;
     return r;
-  };
-  const bestText = L => {
-    const d = G.diff(S.aid),
-      b = S.best[bestKey(L, d.id)],
-      old = S.best[lvKey(L)],
-      out = [];
-    const w = L.short ? S.sl + " 圈" + (L.sky === "rain" ? "变天" : "干地") : "";
-    if (b) out.push(w + "“" + d.name + "”最好成绩：" + b.text);
-    if (old) out.push((b ? "" : w) + "以前的最好成绩（没分难度）：" + old.text);
-    return out.join("。");
-  };
-  $("bg").innerHTML = LV.map(L => `<img src="${L.poster}" alt="">`).join("");
-  $("thumbs").innerHTML = LV.map(
-    (L, i) =>
-      `<button type="button"${L.short ? ' class="sh"' : ""} data-i="${i}" aria-label="${L.short ? "短赛，" : L.year + " 年" + L.gp + "，"}${L.title}"><img src="${L.poster}" alt=""><span>${L.short ? L.place : L.year}</span></button>`,
-  ).join("");
-  $("tabs").addEventListener("click", e => {
-    const b = e.target.closest("[data-t]");
-    if (b) goTo(+b.dataset.t ? NH : 0);
-  });
-  const goTo = i => {
-    S.at = i = G.clamp(i, 0, LV.length - 1);
-    const L = LV[i];
-    [...$("bg").children].forEach((e, k) => e.classList.toggle("on", k === i));
-    [...$("thumbs").children].forEach((e, k) => {
-      e.setAttribute("aria-pressed", k === i);
-      e.hidden = !!LV[k].short !== !!L.short;
-    });
-    [...$("tabs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === (L.short ? 1 : 0)));
-    $("info").innerHTML =
-      `<p class="gp">${L.short ? "短赛，2026 赛车，12 辆车" : L.year + " 年" + L.gp + "，" + L.driver + "，" + L.lapText}</p><h2>${L.title}</h2><p class="goal">${L.short ? L.about : L.goal}</p><p class="best">${bestText(cur(i))}</p><div class="row"><button class="go" type="button" data-go="1">开始</button><button type="button" data-story="1">${L.short ? "比赛规则" : "当年发生了什么"}</button></div>`;
-  };
-  $("thumbs").addEventListener("click", e => {
-    const b = e.target.closest("[data-i]");
-    if (b) goTo(+b.dataset.i);
-  });
-  $("info").addEventListener("click", e => {
-    if (e.target.closest("[data-go]")) openBrief(S.at);
-    else if (e.target.closest("[data-story]")) openStory(S.at);
-  });
-  {
-    let x0 = null;
-    $("menu").addEventListener("pointerdown", e => {
-      x0 = e.target.closest("button") ? null : toApp(e)[0];
-    });
-    $("menu").addEventListener("pointerup", e => {
-      if (x0 == null) return;
-      const d = toApp(e)[0] - x0;
-      x0 = null;
-      if (Math.abs(d) > 46) goTo(S.at - Math.sign(d));
-    });
-  }
-
-  /* ---------- 面板 ---------- */
-  const paras = (el, A) => {
-    el.replaceChildren(
-      ...A.map(t => {
-        const p = document.createElement("p");
-        p.textContent = t;
-        return p;
-      }),
-    );
-  };
-  const openStory = i => {
-    const L = LV[i];
-    lv = i;
-    $("sK").textContent = (L.short ? "短赛，" : L.year + " 年" + L.gp + "，") + L.place;
-    $("sT").textContent = L.short ? "比赛规则" : L.title;
-    paras($("sB"), L.story || []);
-    $("sN").textContent = L.note || "";
-    $("story").hidden = false;
-  };
-  $("sBack").onclick = () => {
-    $("story").hidden = true;
-  };
-  $("sGo").onclick = () => {
-    $("story").hidden = true;
-    openBrief(lv);
-  };
-  const choice = (id, opts, key, cb) => {
-    const f = $(id);
-    f.setAttribute("role", "radiogroup");
-    f.querySelectorAll("button").forEach(b => b.remove());
-    opts.forEach(([t, v]) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = t;
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", S[key] === v);
-      b.onclick = () => {
-        S[key] = v;
-        save();
-        f.querySelectorAll("button").forEach(q => q.setAttribute("aria-checked", q === b));
-        apply();
-        if (cb) cb();
-      };
-      f.append(b);
-    });
-  };
-  const bgmUI = saving => {
-    const hasCustom = !!audio.bgmCustomUrl,
-      hasMan = audio.hasManifestBgm();
-    $("bgmClr").hidden = !hasCustom;
-    $("bgmNote").textContent = hasCustom
-      ? "当前本地音乐：" +
-        (audio.bgmCustomName || "已选择") +
-        (saving
-          ? "（正在保存到本机浏览器…）"
-          : audio.bgmCustomSaved
-            ? "（已保存在本机浏览器，下次自动播放）"
-            : "（仅本次生效，浏览器未允许本地保存）")
-      : hasMan
-        ? "已加载 game/bgm/ 背景音乐"
-        : "点上方选择本地音乐（仅存在你本机浏览器，不上传服务器），或配置 game/bgm/manifest.json。";
-  };
-  $("bgmPick").onclick = () => {
-    audio.unlock();
-    $("bgmFile").click();
-  };
-  $("bgmFile").onchange = e => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    audio.unlock();
-    if (S.bgm <= 0) {
-      S.bgm = 0.7;
-      save();
-      apply();
-      $("fBgm")
-        .querySelectorAll("button")
-        .forEach((b, i) => b.setAttribute("aria-checked", i === 2));
-    }
-    audio.bgmMuted = false;
-    const p = audio.setCustomBgm(f);
-    bgmUI(true);
-    Promise.resolve(p).then(() => {
-      if (!$("settings").hidden) bgmUI();
-    });
-    e.target.value = "";
-  };
-  $("bgmClr").onclick = () => {
-    audio.setCustomBgm(null);
-    bgmUI();
-  };
-  const apply = () => {
-    $("aidNote").textContent = G.diff(S.aid).note + (mode === "pause" ? " 重新开始后生效。" : "");
-    input.auto = !!S.auto;
-    input.sens = gyro.sens = S.sens;
-    if (view) {
-      view.camK = S.cam;
-      const t = view.seat;
-      if (t.fov !== S.fov || t.h !== S.sh || t.z !== S.sz || t.halo !== S.halo)
-        view.setSeat({ fov: S.fov, h: S.sh, z: S.sz, halo: S.halo });
-    }
-    audio.setVolume(S.snd);
-    audio.setBgmVolume(S.bgm);
-    if (view) view.w.roadU.uGuide.value = S.line;
-    gpuInfo();
-  };
-  const gpuInfo = () => {
-    if (!renderer) {
-      try {
-        mkRenderer();
-      } catch (e) {}
-    }
-    $("gName").textContent = !gpu || !gpu.name ? "浏览器没有提供型号" : gpu.exact ? gpu.name : gpu.name + "（浏览器只给了大概型号）";
-    const t = tier();
-    $("qNote").textContent =
-      (S.gq === "auto" ? "自动选了“" + G.QUALITY[t].name + "”。" : "") +
-      [
-        "省电优先，适合老设备。",
-        "倒影和抗锯齿都有，画面和流畅兼顾。",
-        phone ? "手机最高，画面更细。" : "不下载高清材质，适合轻薄本和老显卡。",
-        "电脑档，换高清材质，适合中高端独立显卡。",
-        "电脑最高，按 RTX 4070 这一级准备，超采样渲染。",
-      ][t];
-    $("gSize").textContent = view ? view.pipe.w + " × " + view.pipe.h : "进关后显示";
-    $("gFps").textContent = view && fpsV ? fpsV + " 帧每秒" : "进关后显示";
-  };
-  const QO = () => [["自动", "auto"], ...G.QUALITY.slice(0, phone ? 3 : 5).map((q, i) => [q.name, i])];
-  const openSet = () => {
-    audio.unlock();
-    choice(
-      "fAid",
-      G.DIFF.map(d => [d.name, d.id]),
-      "aid",
-      () => {
-        if (mode === "menu") goTo(S.at);
-      },
-    );
-    choice(
-      "fAuto",
-      [
-        ["关", 0],
-        ["开", 1],
-      ],
-      "auto",
-    );
-    choice(
-      "fSens",
-      [
-        ["低", 0.75],
-        ["中", 1],
-        ["高", 1.35],
-      ],
-      "sens",
-    );
-    choice(
-      "fLine",
-      [
-        ["显示", 1],
-        ["隐藏", 0],
-      ],
-      "line",
-    );
-    choice(
-      "fCam",
-      [
-        ["强", 1],
-        ["弱", 0.4],
-        ["关", 0],
-      ],
-      "cam",
-    );
-    choice(
-      "fHalo",
-      [
-        ["完整", 0],
-        ["半透明", 1],
-        ["隐藏", 2],
-      ],
-      "halo",
-    );
-    choice(
-      "fFov",
-      [
-        ["窄", 0.86],
-        ["标准", 1],
-        ["宽", 1.14],
-      ],
-      "fov",
-    );
-    choice(
-      "fSh",
-      [
-        ["低", -0.03],
-        ["标准", 0],
-        ["高", 0.035],
-      ],
-      "sh",
-    );
-    choice(
-      "fSz",
-      [
-        ["靠前", -0.05],
-        ["标准", 0],
-        ["靠后", 0.06],
-      ],
-      "sz",
-    );
-    gyUI();
-    choice(
-      "fRum",
-      [
-        ["开", 1],
-        ["关", 0],
-      ],
-      "rum",
-      () => {
-        if (S.rum) {
-          pad.rum = true;
-          pad.rumble(0.5, 0.5, 180);
-        }
-      },
-    );
-    $("fRum").hidden = !pad.canRumble;
-    choice(
-      "fSnd",
-      [
-        ["关", 0],
-        ["低", 0.35],
-        ["中", 0.7],
-        ["高", 1],
-      ],
-      "snd",
-    );
-    choice(
-      "fBgm",
-      [
-        ["关", 0],
-        ["低", 0.3],
-        ["中", 0.7],
-        ["高", 1],
-      ],
-      "bgm",
-      () => {
-        if (S.bgm > 0) audio.bgmMuted = false;
-        audio.syncBgm();
-      },
-    );
-    bgmUI();
-    Promise.all([audio.loadBgmManifest(), audio.loadSavedBgm()]).then(() => {
-      if (!$("settings").hidden) bgmUI();
-    });
-    choice(
-      "fFps",
-      [
-        ["关", 0],
-        ["开", 1],
-      ],
-      "fps",
-    );
-    choice("fQ", QO(), "gq", () => {
-      S.down = 0;
-      S.pace = {};
-      save();
-      if (mode === "pause") rebuild();
-    });
-    $("settings").hidden = false;
-    apply();
-  };
-  $("btnSet").onclick = openSet;
-  $("pSet").onclick = openSet;
-  $("setOk").onclick = () => {
-    if (!busy) $("settings").hidden = true;
   };
   const full = async () => {
     try {
@@ -594,7 +127,7 @@
     const cv = $("gl"),
       gl = cv.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("no webgl2");
-    gpu = readGpu(gl);
+    readGpu(gl);
     renderer = new THREE.WebGLRenderer({ canvas: cv, context: gl });
     cv.addEventListener("webglcontextlost", e => {
       e.preventDefault();
@@ -603,7 +136,6 @@
     });
   };
   /* 竖着拿手机时，把整个界面顺时针转 90 度，始终是横屏 */
-  const toApp = e => (rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
   const resize = () => {
     const iw = innerWidth,
       ih = innerHeight,
@@ -953,143 +485,9 @@
     if (!phone) pause();
   });
 
-  /* ---------- 结算 ---------- */
-  /* 多圈比赛的结算：名次表和每圈数据 */
-  const table = () => {
-    const A = race.table,
-      i = A.findIndex(q => q.me),
-      show = new Set([0, 1, 2, i - 1, i, i + 1, i + 2].filter(k => k >= 0 && k < A.length));
-    for (let k = 0; show.size < Math.min(8, A.length) && k < A.length; k++) show.add(k);
-    const rows = [...show].sort((a, b) => a - b);
-    $("rTab").replaceChildren(
-      ...rows.map((k, j) => {
-        const q = A[k],
-          tr = document.createElement("tr");
-        if (q.me) tr.className = "me";
-        if (j && rows[j - 1] !== k - 1) tr.classList.add("gap");
-        for (const t of [
-          q.pos,
-          q.name,
-          q.down > 50 ? "退赛" : q.down ? "+" + q.down + " 圈" : k ? "+" + q.gap.toFixed(1) : G.fmtTime(q.t),
-          q.stops + " 停",
-        ]) {
-          const d = document.createElement("td");
-          d.textContent = t;
-          tr.append(d);
-        }
-        return tr;
-      }),
-    );
-  };
-  const finishS = () => {
-    const L = cur(),
-      win = race.state === "win",
-      P = race.finalPos,
-      sh = !!L.short,
-      tot = (race.table.find(q => q.me) || race).t;
-    mode = "result";
-    drive(false);
-    audio.pause(true, win);
-    $("rK").textContent = sh ? "短赛，" + L.place + "，" + race.laps + " 圈" : L.year + " 年" + L.gp;
-    $("rT").textContent = win
-      ? { br26: "从最后一排追到领奖台", ad26: "收官战是你的" }[L.id] || (P === 1 ? "第一个冲线" : "站上领奖台")
-      : P <= 3
-        ? "差一点"
-        : "第 " + P + " 名完赛";
-    $("rR").textContent = race.reason;
-    const rows = [
-      ["名次", "第 " + P + " 名"],
-      ["总用时", G.fmtTime(tot)],
-    ];
-    if (race.lapTs.length) rows.push(["最快一圈", G.fmtTime(race.best)]);
-    if (race.pit) rows.push(["进站", race.stops + " 次"]);
-    rows.push(["碰撞", race.contact + " 次"], ["难度", race.diff.name]);
-    fillS(rows);
-    table();
-    $("rTab").hidden = false;
-    $("rH").textContent = win && !sh ? L.story[L.story.length - 1] : sh ? L.goal : L.how;
-    const k = bestKey(L, race.diff.id),
-      score = -P * 1e4 - tot,
-      b = S.best[k];
-    if ((sh || win) && (!b || score > b.score)) {
-      S.best[k] = { score, text: "第 " + P + " 名，" + G.fmtTime(tot) };
-      save();
-    }
-    if (win) losses = 0;
-    else losses++;
-    tail(win);
-  };
-  const fillS = rows =>
-    $("rS").replaceChildren(
-      ...rows.flatMap(([a, b]) => {
-        const t = document.createElement("dt"),
-          d = document.createElement("dd");
-        t.textContent = a;
-        d.textContent = b;
-        return [t, d];
-      }),
-    );
-  const tail = win => {
-    const nx = win && lv < NH - 1;
-    $("rA").textContent = win ? (nx ? "下一关" : "再开一次") : "再试一次";
-    $("rA").onclick = () => {
-      if (nx) {
-        $("result").hidden = true;
-        openBrief(lv + 1);
-      } else restart();
-    };
-    $("rB").hidden = !nx;
-    $("rB").textContent = "再开一次";
-    $("rB").onclick = restart;
-    $("rEasy").hidden = win || S.aid === 2 || losses < 2;
-    $("result").hidden = false;
-    $("result").scrollTop = 0;
-    if (!phone) $("rA").focus();
-  };
-  const finish = () => {
-    if (race.L.sprint) return finishS();
-    $("rTab").hidden = true;
-    const L = LV[lv],
-      win = race.state === "win";
-    mode = "result";
-    drive(false);
-    audio.pause(true, win);
-    $("rK").textContent = L.year + " 年" + L.gp;
-    $("rT").textContent = win ? { br08: "你是世界冠军", gb20: "带伤冲线", br16: "站上领奖台", ad21: "你是世界冠军" }[L.id] : "差一点";
-    $("rR").textContent = race.reason;
-    const rows = [["用时", G.fmtTime(race.t)]];
-    const mg = race.margin;
-    if (win && mg != null && isFinite(mg))
-      rows.push([
-        { br08: mg >= 0 ? "领先格洛克" : "落后格洛克", gb20: "领先维斯塔潘", ad21: "领先汉密尔顿" }[L.id],
-        Math.abs(mg).toFixed(2) + " 秒",
-      ]);
-    if (L.id === "gb20") rows.push(["左前胎剩余", Math.round(race.tyre * 100) + "%"]);
-    if (L.id === "br16") rows.push(["名次", "第 " + (race.finalPos || race.position) + " 名"]);
-    rows.push(["碰撞", race.contact + " 次"], ["难度", race.diff.name]);
-    fillS(rows);
-    $("rH").textContent = win ? L.story[L.story.length - 1] : L.how;
-    if (win) {
-      losses = 0;
-      const score = L.id === "br16" ? -race.t : mg == null ? 0 : mg,
-        k = bestKey(L, race.diff.id),
-        b = S.best[k];
-      if (!b || score > b.score) {
-        S.best[k] = {
-          score,
-          text: L.id === "br16" ? "第 3 名，" + G.fmtTime(race.t) : (mg >= 0 ? "领先 " : "落后 ") + Math.abs(mg).toFixed(2) + " 秒",
-        };
-        save();
-      }
-    } else losses++;
-    tail(win);
-  };
-  $("rM").onclick = toMenu;
-  $("rEasy").onclick = () => {
-    S.aid = 2;
-    save();
-    restart();
-  };
+  Object.assign(U, { ctl, drive, mkRenderer, openBrief, rebuild, restart, toMenu });
+  Object.assign(U, G.Result(U));
+  const finish = U.finish;
 
   /* ---------- 输入 ---------- */
   const setMode = m => {
@@ -1248,7 +646,7 @@
   hc.addEventListener("pointerdown", e => {
     e.preventDefault();
     if (!playing()) return;
-    const [x, y] = toApp(e);
+    const [x, y] = U.toApp(e);
     if (e.pointerType === "touch") setMode("touch");
     else if (input.mode !== "touch") {
       if (input.lay && input.hit(input.lay.pause, x, y, 6)) pause();
@@ -1260,7 +658,7 @@
     if (input.down(e.pointerId, x, y) === "pause") pause();
   });
   hc.addEventListener("pointermove", e => {
-    const [x, y] = toApp(e);
+    const [x, y] = U.toApp(e);
     input.move(e.pointerId, x, y);
   });
   for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) hc.addEventListener(k, e => input.up(e.pointerId));
