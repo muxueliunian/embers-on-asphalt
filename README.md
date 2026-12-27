@@ -107,7 +107,7 @@ npx serve -l 8080 game
 | 极高 | 中高端独立显卡 | `_hi` |
 | 极致 | 按 RTX 4070 这一级准备 | `_hi` |
 
-默认自动选择。极高和极致只在电脑上出现。帧率不够时会先自动降分辨率。每档的具体参数在 `game/js/gfx.js` 开头的 `G.QUALITY`。
+默认自动选择。极高和极致只在电脑上出现。帧率不够时会先降分辨率，再省后视镜、阴影和远处细节，宽裕了再升回来，结果会记住，下次进关直接用。每档的具体参数在 `game/js/gfx.js` 开头的 `G.QUALITY`，省时间的做法和测量数据见 [docs/performance.md](docs/performance.md)。
 
 ## 目录
 
@@ -132,7 +132,7 @@ LICENSES.txt        第三方许可全文
 - `sprint.js` 多圈规则：轮胎磨损、天气、进站、电能和主动空力、名次；`pits.js` 三条赛道的维修区路线；`pitlane.js` 维修区的画面
 - `physics.js` 自行车模型、魔术公式轮胎、下压力、载荷转移和摩擦圆
 - `trackdata.js` `tracks.js` 赛道中心线和赛道几何
-- `gfx.js` 画质档、素材加载、HDR 画面管线
+- `gfx.js` 画质档、素材加载、HDR 画面管线；`pace.js` 帧率调节
 - `cockpit.js` 座舱材质、仪表、阴影和动画；`tyre.js` 轮胎与轮毂
 - `world.js` `scenery.js` 赛道场景；`car.js` 对手车；`fx.js` 雨、水雾、面罩水珠
 - `view.js` 每帧怎么画、镜头动态、后视镜和车辆尺寸
