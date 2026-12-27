@@ -4,10 +4,13 @@
   G.newRace = (L, o) => L.sprint ? new G.Sprint(L, o) : new G.Race(L, o);
   class Race {
     constructor(level, opt) {
-      this.opt = opt || {}; this.L = level; this.T = G.getTrack(level.track); this.aid = opt && opt.aid != null ? opt.aid : 1; const T = this.T, sp = G.SPEC[level.spec];
-      this.ev = []; this.t = 0; this.state = "run"; this.P = new G.Car(T, sp, level.mu * [1, 1.06, 1.1][opt && opt.aid != null ? opt.aid : 1]); this.cars = []; this.msgs = []; this.said = {}; this.contact = 0; this.heavy = 0; this.battery = 1; this.rainLevel = level.wet; this.pos0 = 1; this.lineArr = T[level.line]; this.lineK = T[level.line + "K"];
-      this.prof = G.speedProfile(T, G.profParams(sp, level.mu * .97 * (this.aid === 2 ? 1.02 : 1)), this.lineK); this.aiProf = G.speedProfile(T, G.profParams(sp, level.mu * .97), T.lineK);
-      const kk = [.92, .85, .80][this.aid]; this.ref = G.speedProfile(T, G.profParams(sp, level.mu * .97 * kk * kk), this.lineK); // 该辅助等级下的参考圈速，用来定对手节奏
+      this.opt = opt || {}; this.L = level; this.T = G.getTrack(level.track); this.aid = opt && opt.aid != null ? opt.aid : 1;
+      // aid 管驾驶辅助，pace 管对手节奏和抓地力加成，各有 0 到 2 三级，见 levels.js 的 G.DIFF
+      this.pace = opt && opt.pace != null ? opt.pace : this.aid;
+      const T = this.T, sp = G.SPEC[level.spec];
+      this.ev = []; this.t = 0; this.state = "run"; this.P = new G.Car(T, sp, level.mu * [1, 1.06, 1.1][this.pace]); this.cars = []; this.msgs = []; this.said = {}; this.contact = 0; this.heavy = 0; this.battery = 1; this.rainLevel = level.wet; this.pos0 = 1; this.lineArr = T[level.line]; this.lineK = T[level.line + "K"];
+      this.prof = G.speedProfile(T, G.profParams(sp, level.mu * .97 * (this.pace === 2 ? 1.02 : 1)), this.lineK); this.aiProf = G.speedProfile(T, G.profParams(sp, level.mu * .97), T.lineK);
+      const kk = [.92, .85, .80][this.pace]; this.ref = G.speedProfile(T, G.profParams(sp, level.mu * .97 * kk * kk), this.lineK); // 该节奏等级下的参考圈速，用来定对手节奏
       this.carBody(); this.env = { hw: this.hwCar, aid: this.aid, line: this.lineArr, tarmac: level.track !== "interlagos", mu: () => 1 }; this.sp = sp; this.best = 99; this.passed = 0; this.offT = 0; this.maxSlide = 0;
       SETUP[level.sprint ? "sprint" : level.id].init(this); const u = this.startU; let s0 = this.start; this.P.place(s0, this.gridN != null ? this.gridN : T.at(this.lineArr, s0) * (level.id === "ad21" ? .3 : 1), u); this.pAbs = s0; this._ls = this.P.loc.s; this.position = this.calcPos(); this.startPos = this.position;
     }
@@ -71,7 +74,7 @@
     gb20: {
       init(r) {
         r.pos0 = 1; r.start = 2020; r.startU = 30; r.tyre = 1; const lap = r.aiProf.lap, real = 87.1; // 维斯塔潘最快圈 1:27.097
-        const tl = r.timeAt(r.start) / lap * 88.0; r.gap0 = 34 + (r.aid === 2 ? 4 : 0); let tv = tl - r.gap0; const k = lap / real; let s = 0; // tv 为负：还在上一圈
+        const tl = r.timeAt(r.start) / lap * 88.0; r.gap0 = 34 + (r.pace === 2 ? 4 : 0); let tv = tl - r.gap0; const k = lap / real; let s = 0; // tv 为负：还在上一圈
         const at = tt => { const L = tt / real, laps = Math.floor(L), q = (L - laps) * lap; let i = 0; while (i < r.T.N && r.aiProf.t[i + 1] < q) i++; return laps * r.T.len + (i + (q - r.aiProf.t[i]) / (r.aiProf.t[i + 1] - r.aiProf.t[i])) * r.T.ds; };
         r.addCar("VER", at(tv), k); r.verK = k; r.flatOn = 0;
       },
@@ -80,7 +83,7 @@
         if (r.t > .9 && !r.flatOn) { r.flatOn = 1; r.emit("burst"); r.say("a", "车队", "左前胎没气了！慢一点，把车开回来。"); }
         if (r.flatOn) {
           const u = P.u, over = Math.max(0, u - 52) / 24, load = Math.max(0, P.ay - 6) / 30; // 右弯压左前轮
-          const w = .0036 + .034 * over * over + .016 * load * load * Math.min(1, u / 35) + (P.brk > .55 ? .032 * (P.brk - .4) * Math.min(1, u / 40) : 0) + (P.surf === "kerb" ? .02 : P.surf !== "road" ? .035 : 0); r.wearRate = w; r.tyre = Math.max(0, r.tyre - w * dt * (r.aid === 2 ? .8 : 1));
+          const w = .0036 + .034 * over * over + .016 * load * load * Math.min(1, u / 35) + (P.brk > .55 ? .032 * (P.brk - .4) * Math.min(1, u / 40) : 0) + (P.surf === "kerb" ? .02 : P.surf !== "road" ? .035 : 0); r.wearRate = w; r.tyre = Math.max(0, r.tyre - w * dt * (r.pace === 2 ? .8 : 1));
           P.flat = G.damp(P.flat, .62 + .38 * (1 - r.tyre) + (r.tyre <= 0 ? .55 : 0), 2.5, dt);
           if (r.tyre <= 0) { if (!r.said.x) { r.emit("shred"); P.damage = Math.max(P.damage, .5); } r.say("x", "车队", "轮胎整个散了，前翼也断了……"); P.u -= Math.max(0, P.u - 21) * .9 * dt; }
           if (r.tyre < .45) r.say("w", "车队", "轮胎快撑不住了，直道别太快。");
@@ -121,7 +124,7 @@
         } else {
           if (r.pAbs > r.t9 + 260) r.phase = 2; else r.phase = 1; const b = -d;
           if (r.phase === 1) { if (b > 6 && r.pAbs > T.len * .06) r.say("c", "车队", "超过去了！他还会反击，守住内线。"); const onStraight = r.pAbs > r.t5 + 80;
-            if (onStraight) { h.attack = true; h.towed = b < 45; h.push = b < 70 ? .045 * G.smooth(70, 10, b) + .02 : .015 * (r.aid === 0 ? 1.6 : 1); if (b > 45) h.push = Math.max(h.push, .04 + .12 * G.smooth(45, 110, b));
+            if (onStraight) { h.attack = true; h.towed = b < 45; h.push = b < 70 ? .045 * G.smooth(70, 10, b) + .02 : .015 * (r.pace === 0 ? 1.6 : 1); if (b > 45) h.push = Math.max(h.push, .04 + .12 * G.smooth(45, 110, b));
               // 反应有延迟：每 0.7 秒重新选一侧
               if (!h.nextT || r.t > h.nextT) { h.nextT = r.t + .7; const pn = r.P.loc.n; const left = pn + T.hw[r.P.loc.i], right = T.hw[r.P.loc.i] - pn; const nk = r.pAbs < r.t6 ? 1 : -1; const inside = nk; h.sideWant = Math.abs(left - right) < 2.2 ? inside : (left > right ? -1 : 1); } } }
           else r.say("d", "车队", "他掉队了。最后几个弯，稳稳开回来。");

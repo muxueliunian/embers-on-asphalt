@@ -7,11 +7,13 @@
 有 Node.js 就能跑，Windows 也可以。只跑物理和规则，不出画面。
 
 ```powershell
-npm test                          # 四关用自动驾驶跑完，再查碰撞、首圈车群和帧率调节
+npm test                          # 四关用自动驾驶跑完，再查碰撞、首圈车群、帧率调节和难度
 node tests/logic/contact.js       # 各种撞法：动量、打转、归队、护墙，加 -v 看过程
 node tests/logic/field.js         # 一号弯和首圈末的间距、对手有没有重叠或卡住
 node tests/logic/pace.js          # 帧率调节：显卡慢、处理器慢、偶尔卡顿、高刷新率各种情况
-node tests/logic/sim2.js br08     # 各辅助档位在不同水平下的胜负
+node tests/logic/diff.js          # 四档难度：配置没配错，九关里一档比一档难，“进阶”能赢
+node tests/logic/diffui.js        # 难度在设置、比赛、结算和最好成绩里对不对，不画画面
+node tests/logic/sim2.js br08     # 各档难度在不同水平下的胜负
 node tests/logic/human.js br08    # 模拟有反应延迟和抖动的手机玩家
 node tests/logic/sprint.js         # 多圈比赛：三条短赛、两场变天、2026 两关，规则不对会以失败退出
 node tests/logic/sprint.js br26 1 .85  # 只跑一场：关卡 辅助 水平 圈数 天气 种子
@@ -21,7 +23,7 @@ node tests/logic/aud.js           # 引擎合成声的频谱和接缝
 
 `t2.js`、`t3.js`、`t4.js` 是调物理时用的单项检查。`t1.js` 画赛道图，需要先 `npm install`。
 
-`sprint.js`、`contact.js`、`field.js` 和 `pace.js` 不对就以失败退出，其余脚本只打印数据。
+`sprint.js`、`contact.js`、`field.js`、`pace.js`、`diff.js` 和 `diffui.js` 不对就以失败退出，其余脚本只打印数据。
 
 ## subpath.py：子路径检查
 
@@ -36,7 +38,7 @@ py tests/subpath.py
 用 headless-gl（WebGL 2）和 jsdom 跑同一份游戏代码。先在仓库根目录 `npm install`，Linux 上还需要 `xvfb` 和文泉驿正黑字体。没有在 Windows 上试过，建议用 WSL。
 
 ```bash
-tests/render/run.sh app.js br08 pl win 1 5,20    # 整个页面流程，关卡 设备 方式 辅助 截图时刻
+tests/render/run.sh app.js br08 pl win 1 5,20    # 整个页面流程，关卡 设备 方式 难度编号 截图时刻
 tests/render/run.sh shot.js ad21 10,30 1280 600 2 # 自动驾驶到指定时刻截图
 tests/render/run.sh prof.js sp_int 4 3 1280 600    # 各部分的绘制次数和三角形数，关卡 档位 比赛秒数 宽 高
 tests/render/run.sh hitch.js sp_int 2 70           # 开跑后有没有临时编译或上传造成的顿挫

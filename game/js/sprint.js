@@ -23,10 +23,10 @@
       this.laps = o.laps || S.laps; this.dist = this.laps * T.len; this.wearD = (S.wearLaps || this.laps) * T.len; this.hist = !!S.script; this.script = SCRIPTS[S.script]; this.goal = S.goal || 3; this.mustPit = !!S.mustPit; this.pit = S.noPit ? null : G.pitLane(L.track);
       // 直道模式的区段：行车线几乎是直的、够长的地方
       const sm = this.sm = new Uint8Array(T.N); { let i = 0; const ok = j => Math.abs(T.lineK[T.w(j)]) < .0032; let s0 = 0; while (s0 < T.N && ok(s0)) s0++; for (i = 0; i < T.N;) { if (!ok(s0 + i)) { i++; continue; } let j = i; while (j < T.N && ok(s0 + j)) j++; if ((j - i) * T.ds > 190) for (let q = i + 5; q < j - 4; q++) sm[T.w(s0 + q)] = 1; i = j; } }
-      const kk = [.92, .85, .80][this.aid], prof = (mu, K) => { const p = G.profParams(sp, mu); p.sm = sm; return G.speedProfile(T, p, K || T.lineK); };
-      this.prof = prof(L.mu * .97 * (this.aid === 2 ? 1.02 : 1), this.lineK); this.aiProf = prof(L.mu * .97 * kk * kk); this.ref = this.aiProf; this.wetProf = prof(L.mu * .97 * kk * kk * .80); this.lapRef = this.ref.lap;
-      // 差距太大时拉近一点：落在后面的对手跑得快些，遥遥领先的慢些；硬核档几乎不拉
-      this.band = [[.018, .008], [.075, .045], [.075, .050]][this.aid];
+      const kk = [.92, .85, .80][this.pace], prof = (mu, K) => { const p = G.profParams(sp, mu); p.sm = sm; return G.speedProfile(T, p, K || T.lineK); };
+      this.prof = prof(L.mu * .97 * (this.pace === 2 ? 1.02 : 1), this.lineK); this.aiProf = prof(L.mu * .97 * kk * kk); this.ref = this.aiProf; this.wetProf = prof(L.mu * .97 * kk * kk * .80); this.lapRef = this.ref.lap;
+      // 差距太大时拉近一点：落在后面的对手跑得快些，遥遥领先的慢些；真实节奏（进阶、硬核）几乎不拉
+      this.band = [[.018, .008], [.075, .045], [.075, .050]][this.pace];
       this.env.tarmac = L.track !== "interlagos";
       // 天气：按领先者跑过的圈数插值 [圈, 路面湿度, 雨量]
       this.wxK = S.wx ? S.wx : o.sky === "rain" ? this.makeSky(rn) : [[0, 0, 0]]; this.prog = 0; this.weather(0, true);
@@ -34,7 +34,7 @@
       const wet = this.wet > .25, grid = S.grid, me = this.gridMe = grid.indexOf("me"), roll = S.roll, rainy = this.wxK.length > 1; let k = 0; this.pl = { id: "VER", me: true, s: 0, n: 0, v: 0, pit: null, f: 1, bestLap: null, ty: "S", life: 1, stops: 0, used: {}, team: 3 };
       grid.forEach((id, i) => {
         if (!id) return; const s = roll ? roll.at + (roll.gap[i] || 0) : -11.5 - i * 8, side = roll ? 0 : (i & 1 ? 1 : -1) * 3.1; if (id === "me") { this.start = s; this.startU = roll ? roll.u : .3; this.gridN = side; return; }
-        const base = (S.pace && S.pace[id] != null ? S.pace[id] : .002 + .0042 * k) + (S.ease ? S.ease[this.aid] : 0), c = this.addCar(id, s, 1, { n: side, team: TEAM[id] || 0, pace: base + (rn() - .5) * (this.hist ? .002 : .006), off: (rn() - .5) * .7, y: G.driverStyle(rn), tac: 0, tn: 0, cool: 0, lift: 0, errT: 0, vf: 0, om: false, bat: .7, life: 1, stops: 0, used: {}, lap: 0, lapT: 0, best: null, fin: null, sharp: rn(), pit: null, out: false }); k++;
+        const base = (S.pace && S.pace[id] != null ? S.pace[id] : .002 + .0042 * k) + (S.ease ? S.ease[this.pace] : 0), c = this.addCar(id, s, 1, { n: side, team: TEAM[id] || 0, pace: base + (rn() - .5) * (this.hist ? .002 : .006), off: (rn() - .5) * .7, y: G.driverStyle(rn), tac: 0, tn: 0, cool: 0, lift: 0, errT: 0, vf: 0, om: false, bat: .7, life: 1, stops: 0, used: {}, lap: 0, lapT: 0, best: null, fin: null, sharp: rn(), pit: null, out: false }); k++;
         if (!roll) { c.n = side; c.v = 0; } else c.v = roll.u; c.f = 1 / (1 + c.pace);
         c.ty = wet ? "I" : S.ty ? S.ty[id] || S.ty.all : DRY[Math.min(2, rn() * (this.laps > 6 ? 2.6 : 2.2) | 0)]; if (S.life) c.life = S.life[id] || S.life.all; c.used[c.ty] = 1;
         c.plan = this.mustPit ? (c.ty === "S" ? .42 : c.ty === "M" ? .55 : .66) * this.laps + (rn() - .5) * 1.2 | 0 : 99; c.plan = G.clamp(c.plan, 1, this.laps - 1); if (rainy && this.wet < .2) c.plan = Math.max(c.plan, this.laps - 1);
