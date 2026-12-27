@@ -226,7 +226,8 @@
     clip(T.wl, -1);
     clip(T.wr, 1);
     // 最小曲率行车线
-    const st = 4,
+    const edge = def.lineEdge || 1.5, // 行车线离路边至少多远
+      st = 4,
       m = Math.floor(N / st),
       nv = new Float64Array(m),
       X = i => {
@@ -246,7 +247,7 @@
         const sx = b[0] - 2 * c[0] + d[0],
           sz = b[1] - 2 * c[1] + d[1]; // 少量缩短路径
         const g = gx * -T.tz[q] + gz * T.tx[q] - 0.03 * (sx * -T.tz[q] + sz * T.tx[q]);
-        nv[i] = G.clamp(nv[i] - 0.11 * g, -(T.hw[q] - 1.5), T.hw[q] - 1.5);
+        nv[i] = G.clamp(nv[i] - 0.11 * g, -(T.hw[q] - edge), T.hw[q] - edge);
       }
     for (let i = 0; i < N; i++) {
       const u = i / st,

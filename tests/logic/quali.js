@@ -9,7 +9,7 @@ if (!ID) { // 每个赛季一个进程，一起跑
   return;
 }
 const make = (st, r, d) => { const L = R.qualiLevel(st, r); return G.newRace(L, { ...D(d), seed: L.seed }); };
-const fresh = born => R.fresh(ID, born || 1.79e12), [r1, r2, , r4] = se.rounds;
+const fresh = born => R.fresh(ID, born || 1.79e12), [r1, r2] = se.rounds, r4 = se.rounds.find(r => r.sky === 'rain');
 /* 不开车，直接把计时圈的成绩报上去 */
 const laps = (q, ...T) => { for (const t of T) { if (q.state !== 'run') return q; q.timing = true; q.lapTs.push(t); q.score(t); } return q; };
 const full = q => { eq(q.result.rows.map(r => r.pos), se.grid.map((_, i) => i + 1), '名次不全'); eq([...q.result.rows.map(r => r.driver)].sort(), [...se.grid].sort(), '人不齐');
@@ -31,7 +31,7 @@ const full = q => { eq(q.result.rows.map(r => r.pos), se.grid.map((_, i) => i + 
 // 提前结束、跳过：没有成绩的排在那一节最后
 { const q = make(fresh(), r1, '标准'); laps(q, q.target - 1); q.retire(); const me = full(q); eq([me.pos, me.q[1]], [N2, null], 'Q2 没有成绩就结束'); const t = q.t; q.retire(); eq(q.t, t, '结束两次'); }
 { const st = fresh(), q = make(st, r1, '标准'), res = q.skip(), me = full(q); eq([me.pos, me.q], [N1, [null]], '跳过'); const s = R.recordQuali(st, r1, res); eq([s.tries, s.rows[N1 - 1].driver, R.grid(st, r1)[N1 - 1]], [0, 'V26', 'V26'], '跳过的记录');
-  R.recordQuali(st, r1, laps(make(fresh(), r1, '标准'), 1).result || { rows: [] }); eq(st.quali.r1.tries, 0, '定了的成绩又被改了'); ok(JSON.stringify(JSON.parse(JSON.stringify(st))) === JSON.stringify(st), '不能直接存成 JSON');
+  R.recordQuali(st, r1, laps(make(fresh(), r1, '标准'), 1).result || { rows: [] }); eq(st.quali[r1.id].tries, 0, '定了的成绩又被改了'); ok(JSON.stringify(JSON.parse(JSON.stringify(st))) === JSON.stringify(st), '不能直接存成 JSON');
   eq(R.level(st, r1).sprint.grid[N1 - 1], 'me', '正赛最后一位发车'); eq(R.grid(st, r2), null, '没排位就有发车顺序'); }
 
 // 种子：重开得到同一批对手成绩和天气；换赛季、换站就不同；玩家换难度，对手之间的先后不变
@@ -52,9 +52,9 @@ const sum = {}, N = 80; for (let i = 0; i < N; i++) { const q = make(fresh(1e12 
 
 /* 真的开：自动驾驶按 120 赫兹跑完，看名次、用时和计时准不准 */
 const drive = (q, sk) => { const B = {}; while (q.state === 'run' && q.t < 900) { q.step(H, G.botInput(q, sk, B)); q.ev.length = 0; if (!isFinite(q.P.x)) { bad.push('坐标坏了'); break; } } return q; };
-/* 每档各跑三站，水平从低到高 */
+/* 每档各跑三站，水平从低到高。站点固定，三个赛季的数字才能互相比；新赛道由 season22.js 跑 */
 for (const [name, skills] of [['新手', [.74, .77, .82]], ['标准', [.78, .83, .87]], ['进阶', [.84, .895, .92]], ['硬核', [.84, .91, .94]]]) {
-  const P = skills.map(sk => { const st = fresh(), out = []; for (const r of [r1, r2, r4]) { const q = drive(make(st, r, name), sk); if (q.state === 'run') { bad.push(name + r.id + ' 没跑完'); break; } full(q); ok(q.lapTs.length + q.voids <= 4, '超过 4 圈'); R.recordQuali(st, r, q.result); st.res[r.id] = { rows: [] }; out.push(q.finalPos); if (V) console.log(name, sk, r.id, q.t.toFixed(0) + ' 秒', q.reason, q.lapTs.map(G.fmtLap).join(' '), '作废' + q.voids, q.result.sky); } return out; });
+  const P = skills.map(sk => { const st = fresh(), out = []; for (const r of ['r1', 'r2', 'r4'].map(i => se.rounds.find(q => q.id === i))) { const q = drive(make(st, r, name), sk); if (q.state === 'run') { bad.push(name + r.id + ' 没跑完'); break; } full(q); ok(q.lapTs.length + q.voids <= 4, '超过 4 圈'); R.recordQuali(st, r, q.result); st.res[r.id] = { rows: [] }; out.push(q.finalPos); if (V) console.log(name, sk, r.id, q.t.toFixed(0) + ' 秒', q.reason, q.lapTs.map(G.fmtLap).join(' '), '作废' + q.voids, q.result.sky); } return out; });
   console.log(name + '排位，由慢到快三种水平，各三站：' + P.map((A, i) => skills[i] + ' 第 ' + A.join('、')).join('；')); const m = P.map(A => A.reduce((a, b) => a + b) / A.length);
   ok(m[0] > m[1] && m[1] > m[2], name + ' 开得好反而排得后'); ok(m[1] > 1.5 && m[1] < N1 - .5, name + ' 中等水平总是杆位或总是垫底：' + P[1]); ok(m[0] > N1 * .66 && m[2] < N1 / 3, name + ' 太慢或太快时名次拉不开');
 }

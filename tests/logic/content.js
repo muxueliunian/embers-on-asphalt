@@ -23,6 +23,7 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
   e(!t.startAt || num(...t.startAt) && t.startAt.length === 2, 'startAt 要是 [x, z]');
   e(!t.banked || t.banked.at.length === 4 && num(t.banked.angle, ...t.banked.at), 'banked 要有四个位置和角度');
   e((t.fastBends || []).every(q => q.length === 2 && num(...q) && q[0] < q[1] && q[0] >= 0 && q[1] <= 1), 'fastBends 每条是两个进度，先小后大');
+  e(t.lineEdge === undefined || (t.lineEdge >= 1.5 && t.lineEdge < t.width / 2), 'lineEdge 不小于 1.5 米，也不能越过路中线');
   e((t.puddles || []).every(p => p.length === 4 && num(...p)), 'puddles 每条是四个数字');
   const p = t.pit;
   if (e(p && num(p.in, p.a, p.b, p.out) && Array.isArray(p.ex), '缺 pit，或者里面少了 in、a、b、ex、out')) {
@@ -38,7 +39,7 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
     for (const m of ['c', 'n']) for (const q of ['lo', 'hi']) e(has(`tex/tree_${r.set}_${m}_${q}.webp`), `没有树的贴图 tree_${r.set}_${m}_${q}.webp`);
   }
   e(!t.skyline || num(t.skyline.count, t.skyline.dist, t.skyline.height), 'skyline 不全');
-  const lm = t.landmark, LM = { hotel: ['at'], banking: ['at', 'turn', 'from', 'to'], wheel: ['at', 'side', 'dist', 'size'] };
+  const lm = t.landmark, LM = { hotel: ['at'], banking: ['at', 'turn', 'from', 'to'], wheel: ['at', 'side', 'dist', 'size', 'yaw'] };
   e(!lm || LM[lm.kind] && num(...LM[lm.kind].map(k => lm[k])), 'landmark 只能是 ' + Object.keys(LM).join('、') + '，或者少了数字');
   e(lm?.kind !== 'hotel' || t.skyline, 'hotel 要有 skyline，它借用远处楼房的材质');
   e(num(t.roof) && t.stands?.every(s => s.length === 5 && num(...s) && Math.abs(s[1]) === 1), 'roof 或 stands 不对');

@@ -263,7 +263,7 @@
       g = new THREE.Group();
     T.pos(L.at, L.side * (T.at(L.side < 0 ? T.wl : T.wr, L.at) + L.dist), o);
     g.position.set(o.x, this.height(o.x, o.z) - 0.5, o.z);
-    g.rotation.y = -o.psi + Math.PI / 2 + (L.yaw || 0);
+    g.rotation.y = L.yaw - o.psi; // 轮面朝着开过来的车
     this.obst.push([o.x, o.z, R + 8]);
     const at = (i, r) => {
       const a = (i / N) * Math.PI * 2;

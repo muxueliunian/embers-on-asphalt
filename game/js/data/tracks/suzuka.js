@@ -9,6 +9,7 @@ G.TRACKS.suzuka = {
     [0.53, 0.58], // 汤匙弯前的长右弯
     [0.795, 0.845], // 130R
   ],
+  lineEdge: 3, // 长弯多，行车线离路边远一点，免得“标准”辅助把车带上草地
   runoff: [8, 27],
   runoffType: "grass",
   gravel: true,
@@ -42,7 +43,7 @@ G.TRACKS.suzuka = {
   pitBuilding: { from: -176, len: 312, roofY: 10.8, tilt: 0.08 },
   ground: { desert: false, dry: 0.16, hills: 16 },
   trees: { set: "silverstone", heights: [12, 11, 14.5, 4.8], mix: [0, 0, 1, 1, 2, 3], count: 2100, spread: 200, woods: true },
-  landmark: { kind: "wheel", at: -150, side: -1, dist: 175, size: 23 },
+  landmark: { kind: "wheel", at: 490, side: -1, dist: 80, size: 26, yaw: 0.9 },
   roof: 0xd4d7d8,
   stands: [
     [-330, -1, 480, 21, 1],

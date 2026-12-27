@@ -24,7 +24,7 @@ const play = async how => {
     p.run(1, 1000 / 60); clock += 1000 / 60;
   }
   for (const c in held) key(c, false); if (how === '手柄') { p.pad.axes[0] = 0; for (const i of [0, 6, 7]) btn(i, 0); } p.run(200);
-  ok(app.mode === 'result' && R.result, how + '：没跑到结算，' + app.mode + ' ' + T('err')); if (!R.result) return; const q = p.saved().season.quali.r1; ok(q && q.tries === 1 && q.rows.length === 22, how + '：没有存成绩');
+  ok(app.mode === 'result' && R.result, how + '：没跑到结算，' + app.mode + ' ' + T('err')); if (!R.result) return; const q = p.saved().season.quali[R.L.season.round && p.G.SEASONS[p.saved().season.id].rounds[0].id]; ok(q && q.tries === 1 && q.rows.length === 22, how + '：没有存成绩');
   console.log(`${how}：${T('rT')}，跑了 ${R.lapTs.length} 圈，作废 ${R.voids} 圈，${R.t.toFixed(0)} 秒。${R.reason}`); ok(R.finalPos < 22, how + '：正常开却没有成绩');
   how === '手柄' ? p.press(0) : $('rA').click(); ok(await wait(p, () => !$('bGo').disabled && !/排位/.test(T('bK'))), how + '：进不了正赛'); ok(T('bG').startsWith('第 ' + R.finalPos + ' 位发车'), how + '：正赛的发车位置不对，' + T('bG')); ok(app.race.position === R.finalPos, how + '：发车格不对');
 };
