@@ -30,7 +30,7 @@
     const kd = o.kind || "slick", r = o.r || .33, U = o.U = Object.assign(o.U || {}, { uSpin: { value: 0 }, uRot: { value: 0 }, uLoad: { value: .5 }, uWetT: { value: o.wet || 0 }, uWear: { value: o.wear == null ? .5 : o.wear }, uLock: { value: 0 }, uBand: { value: new THREE.Color(o.band || 0x999999).convertSRGBToLinear() }, uMask: { value: o.mask }, tAN: { value: T.aspN }, tMac: { value: T.macro }, tSide: { value: G.sideTex(o.word || "SOFT", o.size || "305/670-13") }, uAO: { value: o.ao || 0 } }); const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, metalness: 0, envMapIntensity: o.env || 1 });
     return G.patch(m, s => {
       Object.assign(s.uniforms, U); const RI = R18(r) ? ".240" : ".185", D = `#define R0 ${r.toFixed(4)}\n#define NP ${G.PITCH[kd].toFixed(1)}\n${kd === "wet" ? "#define WETT\n" : kd === "inter" ? "#define INTT\n" : ""}${o.full ? "#define FULLG\n" : ""}${o.def ? "#define DEFORM\n" : ""}`;
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + D + "attribute float kind;attribute vec2 av,sn;uniform float uRot,uLoad,uSpin;varying float vK,vB;varying vec2 vT;varying vec3 vO;").replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + D + "attribute float kind;attribute vec2 av,sn;uniform float uRot,uLoad,uSpin;varying float vK,vB,vHy,vNy;varying vec2 vT;varying vec3 vO;").replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
 #ifdef FULLG
 {vec2 rd=position.yz/max(length(position.yz),.001);objectNormal=normalize(mix(objectNormal,vec3(sn.x,rd*sn.y),uSpin));}
 #endif`).replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -40,8 +40,9 @@ if(av.y>.001){transformed.yz*=mix(1.,av.x/max(length(position.yz),.001),uSpin);v
 #endif
 #ifdef DEFORM
 {float c=cos(uRot),q=sin(uRot);vec3 d=vec3(0.,-c,q);float hh=dot(position,d);float lim=R0-.004-.010*uLoad;transformed-=d*max(hh-lim,0.);float b=smoothstep(R0*.45,R0*.80,hh)*(1.-smoothstep(R0*.88,R0,hh));transformed.x*=1.+.030*uLoad*b;}
-#endif`).replace("#include <uv_pars_vertex>", "");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + D + G.GLSL + `varying float vK,vB;varying vec2 vT;varying vec3 vO;uniform float uSpin,uWetT,uMask,uAO,uWear,uLock;uniform vec3 uBand;uniform sampler2D tAN,tMac,tSide;
+#endif
+vHy=(mat3(modelMatrix)*transformed).y/R0+1.;vNy=normalize(mat3(modelMatrix)*objectNormal).y;`).replace("#include <uv_pars_vertex>", "");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + D + G.GLSL + `varying float vK,vB,vHy,vNy;varying vec2 vT;varying vec3 vO;uniform float uSpin,uWetT,uMask,uAO,uWear,uLock;uniform vec3 uBand;uniform sampler2D tAN,tMac,tSide;
 float shr(float s){return 1.15*pow(max(abs(s),.001),.9);}
 float gv(float x,float w,float aa){float d=abs(fract(x)-.5);return 1.-smoothstep(w-aa,w+aa,d);}
 /* 细沟深度：p.x 横向，p.y 圆周（以节距为单位） */
@@ -72,7 +73,7 @@ col=mix(col,vec3(.034),si.g*.7);float dust=sst(.35,.8,mc.r)*.5;float onb=si.r*(1
 float wt=uWetT;col*=1.-.42*wt*(1.-.6*onb);diffuseColor.rgb=col;`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(mix(.58,.93-.12*uWear,tread),mix(.16,.26+.16*mf.g,tread),wt);roughnessFactor=mix(roughnessFactor,wt>.5?.08:.95,dp*.7);roughnessFactor+=.10*(mc.b-.5);roughnessFactor=mix(roughnessFactor,.5,onb*.5);")
         .replace("#include <normal_fragment_maps>", `{float ca=cos(vT.y),sa=sin(vT.y);vec3 tc=vec3(0.,-sa,ca);vec3 g=vec3(1.,0.,0.)*(-gn.x*1.1)+tc*(-gn.y*1.1);g+=(vec3(1.,0.,0.)*(an.x-.5)+tc*(an.y-.5))*(1.-uSpin*.9)*tread*.75*(1.-.5*wt);g+=tc*0.;vec3 gv3=normalMatrixW*g;normal=normalize(normal+gv3);}`)
-        .replace("#include <aomap_fragment>", "{float k=(1.-uAO*sst(.10,-.16,vO.x))*(1.-.65*dp);reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=k;reflectedLight.directDiffuse*=1.-.45*dp;}")
+        .replace("#include <aomap_fragment>", "{float k=(1.-uAO*sst(.10,-.16,vO.x))*(1.-.65*dp)*(1.-.86*sst(.85,.0,vHy)*pow(clamp(.5-.5*vNy,0.,1.),.7));/* 接地附近看到的是轮胎自己挡黑的路面 */reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=k;reflectedLight.directDiffuse*=1.-.45*dp;}")
         .replace("#include <fog_fragment>", "#include <fog_fragment>\ngl_FragColor.a=uMask;")
         .replace("normalMatrixW", "vNM"); s.vertexShader = s.vertexShader.replace("varying vec3 vO;", "varying vec3 vO;varying mat3 vNM;varying float vMi;").replace("vK=kind;", "vNM=normalMatrix;vMi=determinant(mat3(modelMatrix));vK=kind;"); s.fragmentShader = s.fragmentShader.replace("varying vec3 vO;", "varying vec3 vO;varying mat3 vNM;varying float vMi;");
     }, "tyre4" + kd + r + (o.def ? "d" : "") + (o.full ? "f" : ""));

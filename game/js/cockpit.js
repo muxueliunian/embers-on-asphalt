@@ -5,7 +5,7 @@
 (() => {
   const COM = `
 precision highp sampler2DArray;
-uniform sampler2D tMat,tMac,envMap;uniform sampler2DArray tDet;uniform mat3 uCar,uLoc;uniform vec3 uLocC;uniform float uEnvK,uWet,uDirt,uTime,uDetK;uniform vec3 uEyeN,uSun,uSunC,uLampP[4],uLampC[4];uniform float uShK;
+uniform sampler2D tMat,tMac,envMap;uniform sampler2DArray tDet;uniform mat3 uCar,uLoc;uniform vec3 uLocC;uniform float uEnvK,uWet,uDirt,uTime,uDetK;uniform vec3 uEyeN,uSun,uSunC,uLampP[4],uLampC[4],uHzC;uniform float uShK;uniform vec2 uHz;
 varying vec3 vP,vR,vN,vNr;varying float vAO,vWr;flat varying vec4 vM0,vM1,vM2;flat varying float vId;
 #ifdef SHADOW
 uniform highp sampler2D tSh;uniform mat4 uShM;uniform float uShPx;
@@ -17,7 +17,8 @@ uniform highp sampler2D tSk;uniform mat4 uSkM;uniform float uSkK;
 float contact(vec3 p,vec3 n){vec3 s=(uSkM*vec4(p+n*.004,1.)).xyz*.5+.5;if(s.x<.01||s.x>.99||s.y<.01||s.y>.99)return 1.;float o=0.;float a=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.28;for(int i=0;i<SKN;i++){float t=(float(i)+.5)/float(SKN),b=a+float(i)*2.4;float d=(s.z-textureLod(tSk,s.xy+vec2(cos(b),sin(b))*sqrt(t)*.030,0.).r)*3.;o+=d>.004?.30+.70*exp(-d*14.):0.;}return 1.-uSkK*o/float(SKN);}
 #endif
 #include <cube_uv_reflection_fragment>
-vec3 envS(vec3 d,float r){return textureCubeUV(envMap,uCar*d,r).rgb*uEnvK;}
+/* 环境反射。两侧有看台或楼时，低处的反射是看台而不是天空：uHz 是左右两侧“高度/距离”，uHzC 是看台的平均颜色 */
+vec3 envS(vec3 d,float r){vec3 w=uCar*d,c=textureCubeUV(envMap,w,r).rgb*uEnvK;float q=d.x<0.?uHz.x:uHz.y,k=w.y/max(abs(d.x),.03),s=.12+.5*r;return mix(c,uHzC,sst(q+s,q-s,k)*sst(-.10-.3*r,.05,w.y)*sst(0.,.15,q));}
 float ggxd(float nh,float a){float a2=a*a;float d=nh*nh*(a2-1.)+1.;return a2/(3.14159*d*d);}
 vec3 brdf(vec3 l,vec3 n,vec3 V,float nv,vec3 alb,vec3 f0,float a,float coat,float ca,vec3 nc){float nl=dot(n,l);vec3 H=normalize(V+l);float vh=max(dot(V,H),0.);float fr=pow(1.-vh,5.);vec3 o=vec3(0.);if(nl>0.){vec3 F=f0+(1.-f0)*fr;float g=ggxd(max(dot(n,H),0.),a)*.7854/mix(max(nl,nv),1.,.4);o=(alb+min(g,24.)*F)*nl;}float cl=dot(nc,l);if(coat>0.&&cl>0.){float Fc=(.04+.96*fr)*coat;o=o*(1.-Fc)+min(ggxd(max(dot(nc,H),0.),ca)*.7854/mix(max(cl,nv),1.,.4),40.)*Fc*cl;}return o;}
 /* 水珠：格子里一颗，返回坡度与覆盖 */
@@ -132,7 +133,7 @@ void main(){
  // 细划痕：只在漆面和碳面上，随视角很淡
  float sc=sst(.80,.90,texture2D(tMac,q*vec2(41.,5.)+.3).g)*sst(.45,.7,mc.b)*vM2.w;coat*=1.-.35*sc;cr+=.10*sc;}
  #endif
- float up=clamp(N.y*.6+.4,0.,1.);float du=vM2.w*(.35*sst(.45,.85,mc.r*.6+mf.g*.4)+.55*sst(.55,.10,ao)*mf.r);du+=uDirt*(.10+.5*sst(.42,.75,mc.b*.55+mf.b*.45))*(.35+.65*up)*(1.-carb*.3);vec3 dc=mix(vec3(.052,.047,.040),vec3(.012),sst(.5,.7,mf.r)*uDirt);du=clamp(du*(1.-.7*uWet),0.,.85);alb=mix(alb,dc,du*.75);ro=mix(ro,.92,du*.6);coat*=1.-.75*du;cr+=du*.25+.10*mf.g*vM2.w;
+ float up=clamp(N.y*.6+.4,0.,1.);float du=vM2.w*(.30+1.4*uDirt)*(.35*sst(.45,.85,mc.r*.6+mf.g*.4)+.55*sst(.55,.10,ao)*mf.r);du+=uDirt*(.10+.5*sst(.42,.75,mc.b*.55+mf.b*.45))*(.35+.65*up)*(1.-carb*.3);vec3 dc=mix(vec3(.052,.047,.040),vec3(.012),sst(.5,.7,mf.r)*uDirt);du=clamp(du*(1.-.7*uWet),0.,.85);alb=mix(alb,dc,du*.75);ro=mix(ro,.92,du*.6);coat*=1.-.75*du;cr+=du*.25+.10*mf.g*vM2.w;
  // 轮胎甩上来的橡胶碎屑：一开始没有，跑得越久越多，只落在朝上的面
  {vec2 p=q*74.,c=floor(p),r=h22(c+3.);vec2 o=fract(p)-.5-(r.yx-.5)*.5;o=mat2(r.x,-r.y,r.y,r.x)*o;float k=step(1.-uDirt*.16*(1.-uWet*.6),h12(c))*sst(.35,.75,N.y)*sst(1.7,.8,dist);k*=sst(1.,.6,length(o*vec2(1.5,3.4))/(.18+.22*r.y));alb=mix(alb,vec3(.0075),k);ro=mix(ro,.95,k);coat*=1.-k;}
  ro=clamp(ro+(mf.g-.5)*.12,.05,1.);vec3 nc=normalize(mix(N,nd,.22));
@@ -186,6 +187,29 @@ float so=clamp(pow(nv+ao,exp2(-12.*ro-1.))-1.+ao,0.,1.);vec2 fb;{vec4 r=ro*vec4(
     const p = G.b64(j.p, Uint16Array), n = j.n, a = new Float32Array(n * 3), lo = j.lo, hi = j.hi; for (let i = 0; i < n * 3; i++) a[i] = lo[i % 3] + (hi[i % 3] - lo[i % 3]) * p[i] / 65535; const g = new THREE.BufferGeometry(); attr(g, "position", a, 3); attr(g, "nm", G.b64(j.nm, Int8Array), 4, true); attr(g, "mt", G.b64(j.mt, Uint8Array), 4, true); g.setIndex(new THREE.BufferAttribute(j.w32 ? G.b64(j.i, Uint32Array) : G.b64(j.i, Uint16Array), 1));
     if (j.d) { const d = G.b64(j.d, Int8Array), x = new Int8Array(n * 4), y = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { x[i * 4 + k] = d[i * 6 + k]; y[i * 4 + k] = d[i * 6 + 3 + k]; } attr(g, "da", x, 4, true); attr(g, "db", y, 4, true); attr(g, "uv", G.b64(j.uv, Uint16Array), 2, true); } else if (j.uv) attr(g, "uv", G.b64(j.uv, Uint16Array), 2, true); return g;
   };
+  /* 后视镜支架：真件的断面是鼓起来的翼型，模型里那一面太平，整条只有一种亮度。按离断面中心多远把法线往外撇，明暗就会沿宽度过渡 */
+  const plump = (g, id, y1) => {
+    const p = g.attributes.position.array, q = g.attributes.nm.array, m = g.attributes.mt.array, L = [], N = new Int8Array(q);
+    for (let i = 0; i < p.length / 3; i++) if (m[i * 4] === id && p[i * 3 + 1] < y1) L.push(i);
+    for (const i of L) {
+      // 4 厘米内的邻点取平均，就是这一段断面的中心
+      let x = 0, y = 0, z = 0, n = 0;
+      for (const j of L) {
+        const a = p[j * 3] - p[i * 3], b = p[j * 3 + 1] - p[i * 3 + 1], c = p[j * 3 + 2] - p[i * 3 + 2];
+        if (a * a + b * b + c * c < .0016) { x += a; y += b; z += c; n++; }
+      }
+      const k = -34 / n;
+      x = q[i * 4] / 127 + x * k;
+      y = q[i * 4 + 1] / 127 + y * k;
+      z = q[i * 4 + 2] / 127 + z * k;
+      const l = 127 / Math.hypot(x, y, z);
+      N[i * 4] = x * l;
+      N[i * 4 + 1] = y * l;
+      N[i * 4 + 2] = z * l;
+    }
+    q.set(N);
+    return g;
+  };
   /* 细节层：一张竖排的图拆成纹理数组 */
   G.detailTex = im => { const w = im.width, n = im.height / w; let d; if (im.data) d = im.data; else { const c = G.canvas(w, im.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0); d = g.getImageData(0, 0, w, im.height).data; } const t = new THREE.DataArrayTexture(new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d), w, w, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
 
@@ -237,14 +261,14 @@ float so=clamp(pow(nv+ao,exp2(-12.*ro-1.))-1.+ao,0.,1.);vec2 fb;{vec4 r=ro*vec4(
     /* A: 几何与材质表，T: 贴图，L: 关卡，o: 选项 */
     constructor(A, T, L, o) {
       this.g = new THREE.Group(); this.A = A; this.o = o; this.L = L; const eye = this.eye = new THREE.Vector3(...A.eye), sw = A.sw, C = this.C = new THREE.Vector3(sw[0], sw[1], sw[2]), cs = Math.cos(sw[3]), sn = Math.sin(sw[3]), ax = this.ax = new THREE.Vector3(0, -sn, cs), wet = L.wet > 0, I = A.info, B = I.tub, W = I.wheel;
-      const v = x => ({ value: x }), V3 = (x, y, z) => new THREE.Vector3(x, y, z), nM = A.mats.length, md = new Float32Array(nM * 3 * 4); A.mats.forEach((m, i) => { md.set([...m.c, m.r], i * 4); md.set([m.m, m.k, m.kr, m.t], (nM + i) * 4); md.set([m.s, m.b, m.sh, m.d], (nM * 2 + i) * 4); }); const tM = this.tM = new THREE.DataTexture(md, nM, 3, THREE.RGBAFormat, THREE.FloatType); tM.needsUpdate = true;
+      const v = x => ({ value: x }), V3 = (x, y, z) => new THREE.Vector3(x, y, z), nM = A.mats.length, md = new Float32Array(nM * 3 * 4); A.mats.forEach((m, i) => { /* 后视镜支架和悬挂臂是哑光的裸碳：清漆太亮太平时，平的那面会整条映出天空，变成一条灰带子 */ const mb = /^(ext|susp)_carbon$/.test(m.n), k0 = mb ? .10 : m.k, kr = mb ? .36 : m.kr; md.set([...m.c, mb ? .62 : m.r], i * 4); md.set([m.m, k0, kr, m.t], (nM + i) * 4); md.set([m.s, m.b, m.sh, m.d], (nM * 2 + i) * 4); }); const tM = this.tM = new THREE.DataTexture(md, nM, 3, THREE.RGBAFormat, THREE.FloatType); tM.needsUpdate = true;
       this.det = G.detailTex(T.detail); this.det.anisotropy = o.aniso || 4; const env = o.env, eh = env.image ? env.image.height : env.source.data.height, mip = Math.log2(eh) - 2;
-      const U = this.U = { tMat: v(tM), tMac: v(T.macro), envMap: v(env), tDet: v(this.det), uCar: v(new THREE.Matrix3()), uEnvK: v(1), uWet: v(wet ? 1 : 0), uDirt: v(0), uTime: v(0), uDetK: v(1), uEyeN: v(eye.clone()), uSun: v(V3(0, 1, 0)), uSunC: v(new THREE.Color(0, 0, 0)), uLampP: v([0, 1, 2, 3].map(() => V3(0, 50, 0))), uLampC: v([0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0))), uShK: v(1), tSh: v(null), uShM: v(new THREE.Matrix4()), uShPx: v(.86 / (o.sh || 1024)), uC: v(C), uAx: v(ax), uTh: v(0), uBn: v(Array.from({ length: 12 }, () => new THREE.Matrix4())), uVib: v(V3(0, 0, 0)), uVibR: v(V3(0, 0, 0)), uAlpha: v(.32), tSk: v(null), uSkM: v(new THREE.Matrix4()), uSkK: v(wet || !o.sun ? .62 : .5), uGlP: v(V3(0, 0, 0)), uGlN: v(V3(0, 0, 1)), uGlC: v(new THREE.Color(0, 0, 0)) };
+      const U = this.U = { tMat: v(tM), tMac: v(T.macro), envMap: v(env), tDet: v(this.det), uCar: v(new THREE.Matrix3()), uEnvK: v(1), uHz: v(new THREE.Vector2(0, 0)), uHzC: v(new THREE.Color(...(o.side || [.12, .12, .12]))), uWet: v(wet ? 1 : 0), uDirt: v(0), uTime: v(0), uDetK: v(1), uEyeN: v(eye.clone()), uSun: v(V3(0, 1, 0)), uSunC: v(new THREE.Color(0, 0, 0)), uLampP: v([0, 1, 2, 3].map(() => V3(0, 50, 0))), uLampC: v([0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0))), uShK: v(1), tSh: v(null), uShM: v(new THREE.Matrix4()), uShPx: v(.86 / (o.sh || 1024)), uC: v(C), uAx: v(ax), uTh: v(0), uBn: v(Array.from({ length: 12 }, () => new THREE.Matrix4())), uVib: v(V3(0, 0, 0)), uVibR: v(V3(0, 0, 0)), uAlpha: v(.32), tSk: v(null), uSkM: v(new THREE.Matrix4()), uSkK: v(wet || !o.sun ? .62 : .5), uGlP: v(V3(0, 0, 0)), uGlN: v(V3(0, 0, 1)), uGlC: v(new THREE.Color(0, 0, 0)) };
       this.link = new SuspLink(B.susp); if (W.screen) { const q = W.screen; U.uGlP.value.set(C.x, C.y + (q[1] + .012) * cs + .010 * -sn, C.z + (q[1] + .012) * sn + .012 * cs); U.uGlN.value.copy(ax); }
       this.uSun = U.uSun; this.uSunC = U.uSunC; this.uLampP = U.uLampP; this.uLampC = U.uLampC; this.uEyeN = U.uEyeN;
       const defs = { ENVMAP_TYPE_CUBE_UV: 1, CUBEUV_TEXEL_WIDTH: (1 / (3 * Math.max(Math.pow(2, mip), 112))).toFixed(10), CUBEUV_TEXEL_HEIGHT: (1 / eh).toFixed(10), CUBEUV_MAX_MIP: mip.toFixed(1), SHN: o.shn || 8 }; if (o.sun) { defs.SHADOW = 1; defs.SUNL = 1; } if (o.lamps) { defs.SHADOW = 1; defs.LAMPS = 1; } if (wet) defs.RAIN = 1; if (o.aniso2) defs.ANISO = 1; if (o.night) defs.GLOW = 1; defs.SKN = o.skn || 5; this.lit = o.sun || o.lamps;
       const id3 = new THREE.Matrix3(), wl = new THREE.Matrix3().set(1, 0, 0, 0, cs, sn, 0, -sn, cs), z0 = V3(0, 0, 0); if (o.sh) this.ssc = new THREE.Scene(); this.parts = {}; const geos = this.geos = {};
-      const add = (k, name, d, ex) => { const j = A.g[k]; if (!j) return null; const g = geos[k] = geos[k] || geo(j), turn = d.TURN, u = Object.assign({}, U, { uLoc: v(turn ? wl : id3), uLocC: v(turn ? C : z0), uPad: v(0) }, ex || {}), D = Object.assign({}, defs, d), m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: "#include <common>\n" + G.GLSL + FS, uniforms: u, defines: D, side: THREE.DoubleSide, fog: false }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = ORD[name]; this.g.add(q); this.parts[name] = q; if (this.lit) { const s = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: "varying vec3 vP;void main(){gl_FragColor=vec4(1.);}", uniforms: u, defines: D, side: THREE.DoubleSide })); s.frustumCulled = false; this.ssc.add(s); q.userData.sh = s; } return q; };
+      const add = (k, name, d, ex) => { const j = A.g[k]; if (!j) return null; const g = geos[k] = geos[k] || (/^mir/.test(k) ? plump(geo(j), A.mats.findIndex(m => m.n === "ext_carbon"), j.hi[1] - .064) : geo(j)), turn = d.TURN, u = Object.assign({}, U, { uLoc: v(turn ? wl : id3), uLocC: v(turn ? C : z0), uPad: v(0) }, ex || {}), D = Object.assign({}, defs, d), m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: "#include <common>\n" + G.GLSL + FS, uniforms: u, defines: D, side: THREE.DoubleSide, fog: false }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = ORD[name]; this.g.add(q); this.parts[name] = q; if (this.lit) { const s = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: "varying vec3 vP;void main(){gl_FragColor=vec4(1.);}", uniforms: u, defines: D, side: THREE.DoubleSide })); s.frustumCulled = false; this.ssc.add(s); q.userData.sh = s; } return q; };
       this.ssc = new THREE.Scene(); const T1 = { TURN: 1 }; add("tub", "tub", { NOSE: 1, CONTACT: 1 }, { tNum: v(G.numTex(L.livery.num)), uP1: v(A.mats.findIndex(m => m.n === "paint1")), uBandC: v(new THREE.Color(...(A.mats.find(m => m.n === "paint2") || A.mats[0]).c)) }); add("cabin", "cabin", { LABEL: 1, CONTACT: 1 }, { tLbl: v(G.labelTex(o.seg > 120 ? 1024 : 512)) }); add("susp", "susp", { SUSP: 1 }); add("flap", "flap", { FLAP: 1 }, { uFlap: v(0), uFh: v(new THREE.Vector2(...(B.flap || [0, 0]))) }); add("pillar", "pillar", {}); add("mirL", "mirL", { MIRR: 1 }); add("mirR", "mirR", { MIRR: 1 }); add("wheel", "wheel", { TURN: 1, DECAL: 1 }, { tWhl: v(T.whl) }); add("padL", "padL", { TURN: 1, PADDLE: 1 }); add("padR", "padR", { TURN: 1, PADDLE: 1 }); const H = s => ({ uMir: v(s), uLag: v(0), uJit: v(V3(0, 0, 0)), uK1: v(0), uK2: v(0), uDk: v(A.g.hand.dk), tGc: v(T.gloveC), tGn: v(T.gloveN) }); add("hand", "handR", { TURN: 1, HAND: 1 }, H(1)); add("hand", "handL", { TURN: 1, HAND: 1 }, H(-1));
       { const b = this.back = new THREE.Mesh(new THREE.PlaneGeometry(.44, .23), new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "void main(){gl_FragColor=vec4(.0012,.0012,.0013,0.);}" })); b.position.set(0, .525, -.672); b.renderOrder = -5; this.g.add(b); }
       this.halo(o.halo || 0);

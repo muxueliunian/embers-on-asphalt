@@ -4,13 +4,13 @@
   const nz = v => { const l = Math.hypot(...v); return v.map(q => q / l); };
   /* 环境。天空亮度已统一到同一尺度；sunC 是太阳（夜关为泛光灯）照度，exp 是相机曝光 */
   G.ENVS = {
-    rain08: { sky: "rain08", scale: 3.4688, sun: nz([-.45, .62, .35]), sunC: [0, 0, 0], fog: [.62, .67, .70], fogD: .0025, haze: 13, ground: [.17, .18, .17], tl: [.10, .125, .10], exp: 1.95, rain: .62, con: 1.62, sat: 1.30, tint: [1.0, 1.0, .99], bloom: .07 },
-    sun20: { sky: "sun20", scale: 10.82, sun: nz([.55, .66, .42]), sunC: [10.6, 9.9, 8.7], disc: [9, 8.6, 7.8], fog: [.92, 1.02, 1.12], fogSun: [.55, .48, .36], fogD: .00036, haze: 20, ground: [.36, .36, .28], tl: [.16, .21, .11], exp: .65, rain: 0, con: 1.42, sat: 1.32, tint: [1.01, 1, .985], bloom: .045 },
-    rain16: { sky: "rain16", scale: 2.0156, sun: nz([.3, .75, -.3]), sunC: [0, 0, 0], fog: [.70, .75, .79], fogD: .0046, haze: 9, ground: [.19, .20, .195], tl: [.15, .175, .16], exp: 2.05, rain: 1, con: 1.62, sat: 1.28, tint: [.985, 1, 1.02], bloom: .08 },
-    night21: { sky: "night21", scale: .24, sun: nz([.35, .86, .30]), sunC: [2.7, 2.62, 2.42], fog: [.040, .036, .056], fogD: .0007, haze: 26, ground: [.16, .155, .145], tl: [.05, .05, .055], exp: 1.30, rain: 0, con: 1.34, sat: 1.22, tint: [1, 1, 1], bloom: .10, night: true }
+    rain08: { sky: "rain08", scale: 3.4688, sun: nz([-.45, .62, .35]), sunC: [0, 0, 0], fog: [.62, .67, .70], fogD: .0025, haze: 13, ground: [.115, .12, .11], tl: [.085, .105, .085], exp: 1.95, side: [.115, .12, .12], rain: .62, con: 1.62, sat: 1.30, tint: [1.0, 1.0, .99], bloom: .07 },
+    sun20: { sky: "sun20", scale: 10.82, sun: nz([.55, .66, .42]), sunC: [10.6, 9.9, 8.7], disc: [9, 8.6, 7.8], fog: [.92, 1.02, 1.12], fogSun: [.55, .48, .36], fogD: .00036, haze: 20, ground: [.36, .36, .28], tl: [.16, .21, .11], exp: .65, side: [.30, .29, .27], rain: 0, con: 1.42, sat: 1.32, tint: [1.01, 1, .985], bloom: .045 },
+    rain16: { sky: "rain16", scale: 2.0156, sun: nz([.3, .75, -.3]), sunC: [0, 0, 0], fog: [.70, .75, .79], fogD: .0046, haze: 9, ground: [.135, .14, .135], tl: [.13, .15, .14], exp: 2.05, side: [.15, .16, .165], rain: 1, con: 1.62, sat: 1.28, tint: [.985, 1, 1.02], bloom: .08 },
+    night21: { sky: "night21", scale: .24, sun: nz([.35, .86, .30]), sunC: [2.7, 2.62, 2.42], fog: [.040, .036, .056], fogD: .0007, haze: 26, ground: [.16, .155, .145], tl: [.05, .05, .055], exp: 1.30, side: [.055, .05, .06], rain: 0, con: 1.34, sat: 1.22, tint: [1, 1, 1], bloom: .10, night: true }
   };
   /* 2026 年和短赛用：晴天的英特拉格斯和银石沿用同一片天空；变天用阴天，雨量和路面湿度由比赛实时给出 */
-  Object.assign(G.ENVS, { sun26: Object.assign({}, G.ENVS.sun20, { ground: [.33, .34, .27], tl: [.12, .16, .10], fogD: .00045 }), sun26s: G.ENVS.sun20, mixed26: Object.assign({}, G.ENVS.rain08, { rain: .85, fogD: .0036, exp: 1.85, con: 1.55 }) });
+  Object.assign(G.ENVS, { sun26: Object.assign({}, G.ENVS.sun20, { ground: [.33, .34, .27], tl: [.12, .16, .10], fogD: .00045 }), sun26s: G.ENVS.sun20, mixed26: Object.assign({}, G.ENVS.rain08, { rain: .85, fogD: .0036, exp: 2.08, con: 1.60, ground: [.085, .088, .078] }) });
   G.canvas = G.canvas || ((w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; });
   G.canvasTex = (c, o) => { const d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), t = new THREE.DataTexture(new Uint8Array(d.data.buffer.slice(0)), c.width, c.height, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = o && o.aniso || 4; if (!o || o.srgb !== false) t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t; };
   /* 屏幕空间反射：用上一帧画面做光线步进 */
@@ -28,6 +28,67 @@ vec4 ssr(vec3 P,vec3 R,float rough,float nz){
 #endif
 }`;
   const VC = "#include <common>", BV = "#include <begin_vertex>", CF = "#include <color_fragment>", RF = "#include <roughnessmap_fragment>", NF = "#include <normal_fragment_maps>", AF = "#include <aomap_fragment>";
+  /* 天空可见度。看台和维修区楼沿赛道方向很长，截面不变，所以只在截面上判断遮挡：S 是截面里的线段 [z0, y0, z1, y1, 透过率, 反光]，
+     对每个点按法线方向的余弦分布投光线，天空按阴天的亮度分布，碰到结构就换成结构自己的微弱反光。
+     返回这个点实际收到的环境光占“四周全空”时的比例。开场算一次，写进顶点属性 oc（被挡掉的比例，没有这个属性的物体按 0 处理） */
+  G.skyVis = (S, n, E) => {
+    const D = [], count = n || 64, lit = !!(E && E.sunC[0]);
+    // 有太阳时，被照亮的地面和前排会往暗处反光，阴天几乎没有
+    const ground = !lit ? .09 : E.night ? .35 : .42, bounce = lit ? 3.6 : 1;
+    const sky = y => y > 0 ? (1 + 2 * y) * .4286 : ground;
+    for (let i = 0; i < count; i++) {
+      const u = (i + .5) / count, a = i * 2.399963, r = Math.sqrt(u);
+      D.push([r * Math.cos(a), Math.sqrt(1 - u), r * Math.sin(a)]);
+    }
+    /* 一条光线最后看到多亮。x 方向没有遮挡，只看 (y, z) 分量 */
+    const trace = (y, z, vy, vz) => {
+      let t = 1, sum = 0;
+      for (const q of S) {
+        const ey = q[3] - q[1], ez = q[2] - q[0], k = vz * ey - vy * ez;
+        if (Math.abs(k) < 1e-9) continue;
+        const oz = q[0] - z, oy = q[1] - y;
+        const a = (oz * ey - oy * ez) / k, b = (oz * vy - oy * vz) / k;
+        if (a <= .001 || b < 0 || b > 1) continue;
+        const pass = q[4] || 0;
+        sum += t * (1 - pass) * (q[5] == null ? .045 : q[5]) * bounce;
+        t *= pass;
+        if (t < .02) break;
+      }
+      return sum + t * sky(vy);
+    };
+    return (y, z, nx, ny, nz) => {
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l; ny /= l; nz /= l;
+      // 以法线为轴的坐标架：a、b 是两条切线
+      const flat = Math.abs(ny) < .9, tx = flat ? nz : 0, ty = flat ? 0 : -nz, tz = flat ? -nx : ny, tl = Math.hypot(tx, ty, tz) || 1;
+      const ax = tx / tl, ay = ty / tl, az = tz / tl, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
+      let seen = 0, open = 0;
+      y += ny * .06;
+      z += nz * .06;
+      for (const d of D) {
+        const vy = ay * d[0] + ny * d[1] + by * d[2], vz = az * d[0] + nz * d[1] + bz * d[2];
+        open += sky(vy);
+        seen += trace(y, z, vy, vz);
+      }
+      return Math.min(1, seen / open);
+    };
+  };
+  /* 给一块几何写入 oc。坐标是截面坐标系：y 向上，z 朝赛道。n 给定时全部顶点用同一个法线 */
+  G.setOc = (g, vis, n) => {
+    const p = g.attributes.position.array, q = g.attributes.normal.array, m = p.length / 3, a = new Float32Array(m);
+    for (let i = 0; i < m; i++) {
+      const k = i * 3, y = p[k + 1], z = p[k + 2];
+      a[i] = 1 - (n ? vis(y, z, n[0], n[1], n[2]) : vis(y, z, q[k], q[k + 1], q[k + 2]));
+    }
+    g.setAttribute("oc", new THREE.BufferAttribute(a, 1));
+    return a;
+  };
+  /* 让材质认得 oc：环境光和环境反射按比例减掉 */
+  G.occ = s => {
+    s.vertexShader = s.vertexShader.replace(VC, VC + "\nattribute float oc;varying float vOc;").replace(BV, BV + "\nvOc=oc;");
+    const dim = "\nreflectedLight.indirectDiffuse*=1.-vOc;reflectedLight.indirectSpecular*=1.-vOc;";
+    s.fragmentShader = s.fragmentShader.replace(VC, VC + "\nvarying float vOc;").replace(AF, AF + dim);
+  };
   class World {
     constructor(level, q, r, X) {
       this.level = level; const T = this.T = G.getTrack(level.track), E = this.E = G.ENVS[level.env]; this.q = q; this.X = X; const sc = this.scene = new THREE.Scene(); this.rnd = G.rng(T.N * 13 + level.year); this.wet = level.wet; this.pit = level.pit ? G.pitLane(level.track) : null;
@@ -35,9 +96,9 @@ vec4 ssr(vec3 P,vec3 R,float rough,float nz){
       const sky = this.sky = G.makeSky(r, X.sky, { scale: E.scale, fog: E.fog, haze: E.haze, sun: E.sun, disc: E.disc, ground: E.ground, treeline: E.tl }); sc.add(sky.dome); this.dome = sky.dome; sc.environment = sky.env;
       const sun = this.sun = new THREE.DirectionalLight(0xffffff, 1), lit = E.sunC[0] > 0; sun.color.setRGB(...E.sunC); sun.castShadow = lit; const sm = Math.min(q.shadow, r.capabilities.maxTextureSize); sun.shadow.mapSize.set(sm, sm); const R = this.shR = q.hi ? 62 : 40, c = sun.shadow.camera; c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 5; c.far = 190; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = E.night ? 4 : 1.8; if (lit) sc.add(sun, sun.target); this.sunDir = new THREE.Vector3(...E.sun);
       this.U = { tMac: { value: X.macro }, uWet: { value: level.wet }, uTime: { value: 0 }, uRain: { value: E.rain }, tPrev: { value: null }, tPrevD: { value: null }, uPVP: { value: new THREE.Matrix4() }, uNF: { value: new THREE.Vector2(.06, 2700) }, uSSR: { value: 0 }, uNight: { value: E.night ? 1 : 0 } };
-      this.lamps = []; this.near = []; this.buildRoad(); this.buildGround(); this.buildKerbs(); this.buildWalls(); this.buildScenery(); this.buildStart(); if (this.pit) this.buildPitLane(); this.bake();
+      this.lamps = []; this.near = []; this.sides = []; this.buildRoad(); this.buildGround(); this.buildKerbs(); this.buildWalls(); this.buildScenery(); this.buildStart(); if (this.pit) this.buildPitLane(); this.bake();
     }
-    std(o, fn, key) { return G.patch(new THREE.MeshStandardMaterial(o), s => { Object.assign(s.uniforms, this.U); fn && fn(s); }, key || "std"); }
+    std(o, fn, key) { return G.patch(new THREE.MeshStandardMaterial(o), s => { Object.assign(s.uniforms, this.U); fn && fn(s); G.occ(s); }, key || "std"); }
     chunks(step, fn) { const N = this.T.N; for (let a = 0; a < N; a += step) fn(a, Math.min(N, a + step)); }
     /* 沿赛道生成条带。cols: i => [[n, y偏移, u], ...] */
     strip(a, b, cols, extra) {
@@ -53,13 +114,13 @@ vec4 ssr(vec3 P,vec3 R,float rough,float nz){
       const mat = this.roadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, metalness: 0 }); mat.defines = Object.assign(mat.defines || {}, { SSRN: L.wet ? q.ssr : 0, SSRG: q.ssr > 30 ? "1.13" : q.ssr > 20 ? "1.22" : q.ssr > 12 ? "1.38" : "1.62" });
       G.patch(mat, s => {
         Object.assign(s.uniforms, U);
-        s.vertexShader = s.vertexShader.replace(VC, VC + "\nattribute float aLine,aHw,aCor,aGuide,aV,aTx,aTz,aB;varying float vB;varying vec2 vR;varying vec4 vA;varying float vVp;varying vec3 vWP;varying vec2 vTg;").replace(BV, BV + "\nvR=uv;vA=vec4(aLine,aHw,aCor,aGuide);vVp=aV;vB=aB;vWP=position;vTg=vec2(aTx,aTz);");
+        s.vertexShader = s.vertexShader.replace(VC, VC + "\nattribute float aLine,aHw,aCor,aGuide,aV,aTx,aTz,aB,oc;varying float vB,vOc;varying vec2 vR;varying vec4 vA;varying float vVp;varying vec3 vWP;varying vec2 vTg;").replace(BV, BV + "\nvR=uv;vA=vec4(aLine,aHw,aCor,aGuide);vVp=aV;vB=aB;vOc=oc;vWP=position;vTg=vec2(aTx,aTz);");
         s.fragmentShader = s.fragmentShader.replace(VC, VC + "\n" + G.GLSL + SSR + `
-uniform sampler2D tAC,tAN,tMac;uniform float uWet,uGuide,uPV,uPS,uLen,uTime,uRainLine,uRain,uNight;uniform vec4 uCar[4];uniform vec3 uCarC[4];varying vec2 vR;varying vec4 vA;varying float vVp;varying vec3 vWP;varying vec2 vTg;varying float vB;float gWet,gPud,gGroove,gH,gRough;vec3 gGl;vec3 gN;`)
+uniform sampler2D tAC,tAN,tMac;uniform float uWet,uGuide,uPV,uPS,uLen,uTime,uRainLine,uRain,uNight;uniform vec4 uCar[4];uniform vec3 uCarC[4];varying vec2 vR;varying vec4 vA;varying float vVp;varying vec3 vWP;varying vec2 vTg;varying float vB,vOc;float gWet,gPud,gGroove,gH,gRough;vec3 gGl;vec3 gN;`)
           .replace(CF, `
-float n=vR.x,sm=vR.y;vec2 p1=vec2(n,sm)/2.4;float dist=length(vViewPosition);
+float n=vR.x,sm=vR.y;vec2 p1=vec2(n,sm)/2.4;float dist=length(vViewPosition);p1*=1.35;
 vec3 a1=texture2D(tAC,p1).rgb*.35;vec3 a2=texture2D(tAC,mat2(.87,.5,-.5,.87)*vec2(n,sm)/5.7+.31).rgb*.35;vec3 mA=texture2D(tMac,vec2(n,sm)/19.).rgb,mB=texture2D(tMac,vec2(n*.6,sm)/83.+.37).rgb,mC=texture2D(tMac,vec2(n/7.,sm/230.)).rgb;vec4 an=texture2D(tAN,p1);gH=an.b;
-vec3 col=mix(a1,a2,.35)*(.82+.34*mB.g)*(.90+.2*mA.b);col*=mix(vec3(1.02,1.,.97),vec3(.97,1.,1.03),mB.r);
+vec3 col=mix(a1,a2,.35)*(.82+.34*mB.g)*(.90+.2*mA.b);col=mix(col,vec3(dot(col,vec3(.35,.5,.15))),.55);col*=mix(vec3(1.02,1.,.97),vec3(.97,1.,1.03),mB.r);
 // 摊铺接缝、修补块、细裂缝
 float lf=(n+40.)/3.9;float lane=floor(lf);float sd=fract(lf)*3.9;float seam=sst(.050,.014,abs(sd-.05*mA.r-.02))*(.45+.55*mB.b);col*=1.-.42*seam;col*=.90+.20*h12(vec2(lane,floor(sm/190.+h12(vec2(lane,3.))*3.)));
 {float tj=fract(sm/63.+.013*mA.g)*63.;float tk=step(.45,h12(vec2(floor(sm/63.),9.)));col*=1.-.34*tk*sst(.07,.02,abs(tj-1.));}
@@ -102,15 +163,15 @@ float Rl=max(length(R.xz),.05);for(int i=0;i<4;i++){if(uCar[i].y<-900.)continue;
 radiance=mix(radiance,uCarC[i]*.25,sst(.95+sp,.85-sp,ms)*sst(.95+sp,.8,hh)*sst(.05,.3,gWet));
 #endif
 float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);radiance+=vec3(7.,.22,.10)*lamp;}}`)
-          .replace(AF, "float cavity=mix(1.,.55+.6*gH,sst(20.,3.,dist)*(1.-film));reflectedLight.indirectDiffuse*=cavity;reflectedLight.indirectSpecular*=mix(.45*cavity,1.,sst(.05,.5,gWet));");
+          .replace(AF, "float cavity=mix(1.,.66+.45*gH,sst(20.,3.,dist)*(1.-film));reflectedLight.indirectDiffuse*=cavity;reflectedLight.indirectSpecular*=mix(.45*cavity,1.,sst(.05,.5,gWet));reflectedLight.indirectDiffuse*=1.-vOc;reflectedLight.indirectSpecular*=1.-.8*vOc;");
       }, "road" + (L.wet ? q.ssr : 0));
       const grp = this.road = new THREE.Group(); this.chunks(48, (a, b) => { const g = this.strip(a, b, i => { const h = T.hw[i] + .25; return [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1].map(k => [k * h, 0]); }, { aLine: i => T.line[i], aHw: i => T.hw[i], aCor: i => T.corner[i], aGuide: i => T[L.line][i], aV: i => vp[i], aB: i => brk[i], aTx: i => T.tx[i], aTz: i => T.tz[i] }); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = -3; grp.add(m); }); this.scene.add(grp);
     }
     buildGround() {
       const T = this.T, L = this.level, sc = this.scene, id = L.track, X = this.X, desert = id === "yas"; const U = { tGC: { value: X.grassC }, tGN: { value: X.grassN }, tVC: { value: X.gravC }, tVN: { value: X.gravN }, tAC: { value: X.aspC }, tAN: { value: X.aspN }, uDes: { value: desert ? 1 : 0 }, uDry: { value: id === "silverstone" ? .20 : .10 } };
       const inj = verge => s => {
-        Object.assign(s.uniforms, this.U, U); s.vertexShader = s.vertexShader.replace(VC, VC + "\n" + (verge ? "attribute float aRun,aD,aBed;varying float vRun,vD,vBed;" : "") + "varying vec2 vG;varying vec2 vS;").replace(BV, BV + "\n" + (verge ? "vRun=aRun;vD=aD;vBed=aBed;" : "") + "vG=position.xz;vS=uv;");
-        s.fragmentShader = s.fragmentShader.replace(VC, VC + "\n" + G.GLSL + "uniform sampler2D tGC,tGN,tVC,tVN,tAC,tAN,tMac;uniform float uDes,uDry,uWet;varying vec2 vG,vS;" + (verge ? "varying float vRun,vD,vBed;" : "") + "vec3 gNm;float gRo,gAO;")
+        Object.assign(s.uniforms, this.U, U); s.vertexShader = s.vertexShader.replace(VC, VC + "\n" + (verge ? "attribute float aRun,aD,aBed,oc;varying float vRun,vD,vBed,vOc;" : "") + "varying vec2 vG;varying vec2 vS;").replace(BV, BV + "\n" + (verge ? "vRun=aRun;vD=aD;vBed=aBed;vOc=oc;" : "") + "vG=position.xz;vS=uv;");
+        s.fragmentShader = s.fragmentShader.replace(VC, VC + "\n" + G.GLSL + "uniform sampler2D tGC,tGN,tVC,tVN,tAC,tAN,tMac;uniform float uDes,uDry,uWet;varying vec2 vG,vS;" + (verge ? "varying float vRun,vD,vBed,vOc;" : "") + "vec3 gNm;float gRo,gAO;")
           .replace(CF, `
 float dist=length(vViewPosition);vec3 m1=texture2D(tMac,vG/71.).rgb,m2=texture2D(tMac,vG/11.3+.2).rgb,m3=texture2D(tMac,vG/330.).rgb;float far=sst(12.,60.,dist);
 vec3 g1=texture2D(tGC,vG/1.6).rgb,g2=texture2D(tGC,mat2(.6,.8,-.8,.6)*vG/4.9).rgb;vec3 n1=texture2D(tGN,vG/1.6).rgb;vec3 gr=mix(g1,g2,.3+.4*far);gAO=mix(.35+.9*n1.b,1.,far*.7);
@@ -125,11 +186,11 @@ gr=mix(gr,as,run);gNm=mix(gNm,vec3(an.xy*2.-1.,0.)*.8,run);gRo=mix(gRo,.9,run);g
 diffuseColor.rgb=gr;`)
           .replace(RF, "float roughnessFactor=gRo;")
           .replace(NF, "{vec3 wn=normalize(inverseTransformDirection(normal,viewMatrix));wn=normalize(wn+vec3(gNm.x,0.,-gNm.y)*.75*sst(55.,8.,dist));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}")
-          .replace(AF, "reflectedLight.indirectDiffuse*=clamp(gAO,0.,1.2);reflectedLight.directDiffuse*=mix(1.,clamp(gAO,0.,1.1),.5);reflectedLight.indirectSpecular*=mix(.35*gAO,1.,uWet*.8);");
+          .replace(AF, "reflectedLight.indirectDiffuse*=clamp(gAO,0.,1.2);reflectedLight.directDiffuse*=mix(1.,clamp(gAO,0.,1.1),.5);reflectedLight.indirectSpecular*=mix(.35*gAO,1.,uWet*.8);" + (verge ? "reflectedLight.indirectDiffuse*=1.-vOc;reflectedLight.indirectSpecular*=1.-vOc;" : ""));
       };
       const mat = G.patch(new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), inj(false), "gnd2"), vm = G.patch(new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), inj(true), "verge2"), grp = new THREE.Group();
       const run = this.runAt = i => { const c = T.corner[i]; return id === "interlagos" ? 0 : id === "yas" ? 1 : G.smooth(.25, .6, c); }, bed = (i, d) => id === "interlagos" ? G.smooth(.55, .8, T.corner[i]) * G.smooth(3.5, 5, d) : 0;
-      this.chunks(48, (a, b) => { for (const s of [-1, 1]) { const W = s < 0 ? T.wl : T.wr; const g = this.strip(a, b, i => { const h = T.hw[i] + .2, w = W[i]; const r = [[s * h, -.02], [s * (h + 1.2), -.05], [s * (h + Math.min(5, (w - h) * .3) + .1), -.08], [s * (h + Math.max(1.6, (w - h) * .55)), -.10], [s * w, -.12], [s * (w + 5), -.35]]; return s < 0 ? r.reverse() : r; }, { aRun: i => run(i), aD: (i, n) => Math.abs(n) - T.hw[i], aBed: (i, n) => bed(i, Math.abs(n) - T.hw[i]) }); const m = new THREE.Mesh(g, vm); m.receiveShadow = true; m.renderOrder = -2; grp.add(m); } });
+      this.chunks(48, (a, b) => { for (const s of [-1, 1]) { const W = s < 0 ? T.wl : T.wr; const g = this.strip(a, b, i => { const h = T.hw[i] + .2, w = W[i]; const r = [[s * h, -.02], [s * (h + 1.2), -.05], [s * (h + Math.min(5, (w - h) * .3) + .1), -.08], [s * (h + Math.max(1.6, (w - h) * .55)), -.10], [s * Math.min(w - .02, Math.max(h + Math.max(1.6, (w - h) * .55) + .05, w - 1.1)), -.115], [s * w, -.12], [s * (w + 5), -.35]]; return s < 0 ? r.reverse() : r; }, { aRun: i => run(i), aD: (i, n) => Math.abs(n) - T.hw[i], aBed: (i, n) => bed(i, Math.abs(n) - T.hw[i]), oc: (i, n) => Math.abs(Math.abs(n) - W[i]) < .05 ? .55 : 0 }); const m = new THREE.Mesh(g, vm); m.receiveShadow = true; m.renderOrder = -2; grp.add(m); } });
       // 远处地形：由赛道高程反距离加权插值
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < T.N; i++) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); } const pad = 620, cell = 22; x0 -= pad; x1 += pad; z0 -= pad; z1 += pad; const nx = Math.ceil((x1 - x0) / cell), nzz = Math.ceil((z1 - z0) / cell); const H = this.height = (x, z) => { let s = 0, w = 0, md = 1e9; for (let i = 0; i < T.N; i += 6) { const d = (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2; if (d < md) md = d; const q = 1 / ((d + 60) * (d + 60)); s += T.y[i] * q; w += q; } const d = Math.sqrt(md), amp = id === "interlagos" ? 15 : id === "yas" ? 0 : 5; return s / w - .55 - G.smooth(34, 12, d) * .5 + G.smooth(60, 420, d) * amp * (G.noise.fbm(x / 260 + 40, z / 260 + 40, 256, 256, 3) - .32); };
       const p = [], idx = [], uv = []; for (let j = 0; j <= nzz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * cell, z = z0 + j * cell; p.push(x, H(x, z), z); uv.push(0, 0); if (i < nx && j < nzz) { const q = j * (nx + 1) + i; idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); { const far = new THREE.Mesh(g, mat); far.renderOrder = 8; grp.add(far); } sc.add(grp); this.bounds = { x0, x1, z0, z1 };
@@ -141,6 +202,18 @@ diffuseColor.rgb=gr;`)
       const o = {}, W = [[.0, .004], [.10, .020], [.45, .055], [.85, .072], [1.05, .070], [1.2, -.03]], m = W.length; for (let sd = 0; sd < 2; sd++) { const sg = sd ? 1 : -1, on = sd ? kr : kl; let i = 0; while (i < T.N) { if (!on[i]) { i++; continue; } let j = i; while (j < T.N && on[j]) j++; const b0 = p.length / 3, n = Math.floor((j - i) * T.ds); for (let q = 0; q <= n; q++) { const s = i * T.ds + q, tp = Math.min(1, Math.min(q, n - q) / 4), h = T.hw[T.w(Math.round(s / T.ds))]; W.forEach(([w, y], k) => { T.pos(s, sg * (h + w), o); p.push(o.x, o.y + y * tp + .004, o.z); uv.push(w, q); if (q < n && k < m - 1) { const e = b0 + q * m + k; sg > 0 ? idx.push(e, e + 1, e + m, e + 1, e + m + 1, e + m) : idx.push(e, e + m, e + 1, e + 1, e + m, e + m + 1); } }); } i = j; } }
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const U = { cA: { value: c[0] }, cB: { value: c[1] }, tCN: { value: this.X.concN }, tAN: { value: this.X.aspN } };
       const mat = this.std({ roughness: .75 }, s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace(VC, VC + "\nvarying vec2 vK;").replace(BV, BV + "\nvK=uv;"); s.fragmentShader = s.fragmentShader.replace(VC, VC + "\n" + G.GLSL + "uniform vec3 cA,cB;uniform sampler2D tCN,tMac,tAN;uniform float uWet;varying vec2 vK;vec2 kN;").replace(CF, "float dist=length(vViewPosition);float u=vK.y*.5;float f=fract(u);float tw=fwidth(u);float st=clamp((abs(f-.5)-.25)/max(tw,.002)+.5,0.,1.);vec3 col=mix(cA,cB,st)*.72;vec3 m=texture2D(tMac,vec2(vK.x*.9,vK.y/6.)).rgb;vec4 a=texture2D(tAN,vK/2.);vec4 cn=texture2D(tCN,vK/1.7);kN=(cn.xy-.5)*1.2+(a.xy-.5)*.5;float chip=sst(.55,.75,m.b*.55+a.b*.45);col=mix(col,vec3(.30,.29,.27),chip*.75);float rb=sst(.95,.15,vK.x)*sst(.30,.62,m.g);col=mix(col,vec3(.028),rb*.72);col*=.78+.4*m.r;float rib=sst(.10,.0,abs(fract(vK.y*4.)-.5))*sst(18.,6.,dist);col*=1.-.35*rib;col*=mix(1.,.62,uWet);diffuseColor.rgb=col;").replace(RF, "float roughnessFactor=mix(.72+.2*a.b,.13,uWet);").replace(NF, "normal=normalize(normal+(viewMatrix*vec4(kN.x,0.,kN.y,0.)).xyz*.4*sst(30.,6.,dist)*(1.-uWet*.6));"); }, "kerb"); const me = new THREE.Mesh(g, mat); me.receiveShadow = true; this.scene.add(me);
+    }
+    /* 两侧看台和维修楼的仰角（高度/横向距离），给座舱的反射用 */
+    sideAt(s, n) {
+      const o = this.sdO = this.sdO || [0, 0], T = this.T, L = T.len;
+      o[0] = o[1] = 0;
+      for (const b of this.sides) {
+        const q = ((s - b.s) % L + L) % L, edge = Math.min(q, b.len - q);
+        if (edge < 0) continue;
+        const i = b.side < 0 ? 0 : 1, dist = T.at(i ? T.wr : T.wl, s) + b.off - n * b.side;
+        o[i] = Math.max(o[i], (b.h - 1) / Math.max(dist, 4) * G.smooth(0, 18, edge));
+      }
+      return o;
     }
     clear(x, z, r) { const T = this.T; for (let i = 0; i < T.N; i += 3) if ((T.x[i] - x) ** 2 + (T.z[i] - z) ** 2 < r * r) return false; return true; }
     /* 阴影相机跟随车辆，按像素对齐避免抖动 */

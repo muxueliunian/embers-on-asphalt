@@ -118,7 +118,7 @@ npx serve -l 8080 game
 | 极高 | 中高端独立显卡 | `_hi` |
 | 极致 | 按 RTX 4070 这一级准备 | `_hi` |
 
-默认自动选择。极高和极致只在电脑上出现。帧率不够时会先降分辨率，再省后视镜、阴影和远处细节，宽裕了再升回来，结果会记住，下次进关直接用。每档的具体参数在 `game/js/gfx.js` 开头的 `G.QUALITY`，省时间的做法和测量数据见 [docs/performance.md](docs/performance.md)。
+默认自动选择。极高和极致只在电脑上出现。帧率不够时会先降分辨率，再省后视镜、阴影和远处细节，宽裕了再升回来，结果会记住，下次进关直接用。每档的具体参数在 `game/js/gfx.js` 开头的 `G.QUALITY`，省时间的做法和测量数据见 [docs/performance.md](docs/performance.md)。阴天和雨天的明暗怎么算的见 [docs/lighting.md](docs/lighting.md)。
 
 ## 目录
 

@@ -83,3 +83,7 @@ python3 build.py --check    # 只检查各种行程和转角下，杆件到轮�
 除 `pack.py` 和 `skid.py` 外，产物都要自己从 `out/` 复制到 `game/`。
 
 `tools/images/` 是三个小工具：`crop.py` 裁剪放大，`mont.py` 拼图，`sub.py` 批量替换游戏源码里的文字。
+
+## shade：车底阴影图
+
+`node tools/shade/bake.js` 按 `game/geo/car_*.json` 的外形重算 `game/tex/shade_*.png`，默认每点 256 条光线，约一分半钟。改了对手车外形或轮距后要重跑。只需要根目录 `npm install`。

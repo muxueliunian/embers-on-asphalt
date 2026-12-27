@@ -14,14 +14,16 @@
   };
   const lin = h => new THREE.Color(h).convertSRGBToLinear();
   /* 真实赛车漆没有纯色高饱和：压低饱和度，加金属颗粒与灰尘 */
-  const mute = (h, k) => { const c = lin(h), l = c.r * .3 + c.g * .59 + c.b * .11; c.r = G.lerp(l, c.r, k); c.g = G.lerp(l, c.g, k); c.b = G.lerp(l, c.b, k); return c.multiplyScalar(.86); };
+  const mute = (h, k) => { const c = lin(h), l = c.r * .3 + c.g * .59 + c.b * .11; c.r = G.lerp(l, c.r, k); c.g = G.lerp(l, c.g, k); c.b = G.lerp(l, c.b, k); return c.multiplyScalar(.92); };
   /* 号码贴图：普通粗体数字 */
   const nums = {}; G.numTex = s => { if (nums[s]) return nums[s]; const c = G.canvas(256, 160), g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#000"; g.fillRect(0, 0, 256, 160); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "italic 800 158px 'Saira Condensed',Arial,sans-serif"; g.fillText(s, 126, 88); return nums[s] = G.canvasTex(c, { aniso: 4, srgb: false }); };
   /* 2026 年：前翼襟翼（材质 6）和尾翼上两片（材质 7）在直道上放平。转轴位置和 tools/cockpit/car26.py 一致 */
   const MOVE = "\nif(ik.x>5.5){vec2 h=ik.x>6.5?vec2(.905,2.300):vec2(.150,-2.640);float a=uFlap*(ik.x>6.5?.50:.30),c=cos(a),s=sin(a);vec2 q=transformed.yz-h;transformed.yz=h+vec2(q.x*c-q.y*s,q.x*s+q.y*c);}";
+  /* 车身有多脏：刚发车是干净的，跑得越久越脏，湿地上再多一层水膜带起的泥 */
+  G.dirtAt = (L, wet, prog) => L.sprint ? .07 + .22 * prog + .28 * wet : wet ? .50 : .26;
   class Rival {
     constructor(W, A, T, d, era, o) {
-      const g = this.g = new THREE.Group(), dm = o.dim, wet = W.wet; this.o = o; this.T = T; this.gi = 0; const U = this.U = { cA: { value: mute(d.c1, .82) }, cB: { value: mute(d.c2, .82) }, cH: { value: mute(d.helmet, .85) }, tMac: { value: T.macro }, tAN: { value: T.aspN }, tNum: { value: G.numTex(d.num || "") }, uSch: { value: d.sch || 0 }, uGl: { value: d.gloss == null ? 1 : d.gloss }, uWetC: { value: wet }, uBrk: { value: 0 }, uFlap: { value: 0 }, uDirt: { value: wet ? .85 : .42 }, uVel: { value: .25 } };
+      const g = this.g = new THREE.Group(), dm = o.dim, wet = W.wet; this.o = o; this.T = T; this.gi = 0; const U = this.U = { cA: { value: mute(d.c1, .95) }, cB: { value: mute(d.c2, .95) }, cH: { value: mute(d.helmet, .92) }, tMac: { value: T.macro }, tAN: { value: T.aspN }, tNum: { value: G.numTex(d.num || "") }, uSch: { value: d.sch || 0 }, uGl: { value: d.gloss == null ? 1 : d.gloss }, uWetC: { value: wet }, uBrk: { value: 0 }, uFlap: { value: 0 }, uDirt: { value: G.dirtAt(W.level, wet, 0) }, uVel: { value: .25 } };
       const mov = era >= 2026, m = this.m = G.patch(new THREE.MeshPhysicalMaterial({ roughness: .4, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, side: THREE.DoubleSide }), s => {
         Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 ik;varying vec2 vI;varying vec3 vO;varying vec3 vN0;" + (mov ? "uniform float uFlap;" : "")).replace("#include <begin_vertex>", "#include <begin_vertex>\nvI=ik;vO=position;vN0=normal;" + (mov ? MOVE : ""));
         s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + G.GLSL + "uniform vec3 cA,cB,cH;uniform sampler2D tMac,tAN,tNum;uniform float uSch,uGl,uWetC,uDirt,uVel;varying vec2 vI;varying vec3 vO,vN0;float gId,gAo;vec3 tri(sampler2D t,vec3 p,vec3 n){vec3 w=abs(n);w/=w.x+w.y+w.z;return texture2D(t,p.zy).rgb*w.x+texture2D(t,p.xz).rgb*w.y+texture2D(t,p.xy).rgb*w.z;}")
@@ -36,11 +38,11 @@ if(vO.z>.30&&vO.z<.40&&vO.y>.745&&abs(vO.x)<.13)col=vec3(.10,.008,.018);}
 if(paint>.5&&gId<1.5){vec2 u=vec2(-1.);float sg=sign(vO.x);if(vN0.y>.45&&vO.z<-1.55&&vO.z>-1.95&&abs(vO.x)<.10)u=vec2(.5-vO.x/.17,.5-(vO.z+1.74)/.20);else if(abs(vN0.x)>.7&&vO.z>1.02&&vO.z<1.50&&vO.y>.60&&abs(vO.x)<.10)u=vec2(.5+sg*(1.25-vO.z)/.30,.5-(vO.y-.735)/.17);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec2 nk=texture2D(tNum,u).rg;vec3 nc=dot(col,vec3(.33))>.18?vec3(.02):vec3(.72);col=mix(col,nc,nk.r);}}
 // 分缝与少量深色线
 if(paint>.5){float ln=sst(.006,.002,abs(vO.z-.62))+sst(.006,.002,abs(vO.z+.62));col*=1.-.6*clamp(ln,0.,1.);}
-float low=sst(.75,.12,vO.y);float rear=sst(-.3,2.,vO.z);float dirt=clamp((sst(.35,.75,m1.g+.25*low)*.6+low*.45+rear*.25)*uDirt,0.,.85);dirt*=.6+.8*(m2.b-.2);dirt=clamp(dirt,0.,.8);col=mix(col,mix(vec3(.105,.095,.080),vec3(.060,.056,.050),uWetC),dirt);diffuseColor.rgb=col;`)
-          .replace("#include <roughnessmap_fragment>", "float roughnessFactor=gId<1.5||gId>4.5?.42:gId<2.5?.38:gId<3.5?.72:.40;roughnessFactor=mix(roughnessFactor,.85,dirt*.7);")
+float low=sst(.75,.12,vO.y);float rear=sst(-.3,2.,vO.z);float dirt=clamp((sst(.35,.75,m1.g+.25*low)*.6+low*.45+rear*.25)*uDirt,0.,.85);dirt*=.75+.5*(m2.b-.2);dirt=clamp(dirt,0.,.8);col=mix(col,mix(vec3(.105,.095,.080),vec3(.060,.056,.050),uWetC),dirt);diffuseColor.rgb=col;`)
+          .replace("#include <roughnessmap_fragment>", "float roughnessFactor=gId<1.5||gId>4.5?.42:gId<2.5?.55:gId<3.5?.72:.40;roughnessFactor=mix(roughnessFactor,.85,dirt*.7);")
           .replace("#include <metalnessmap_fragment>", "float metalnessFactor=gId>3.5&&gId<4.5?.9:0.;")
-          .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nfloat cc=gId<1.5||gId>4.5?mix(.35,1.,gId>4.5?1.:uGl):gId<2.5?.75:.05;material.clearcoat=mix(cc,cc*.45,dirt)+uWetC*.25*(1.-cc);material.clearcoatRoughness=clamp(mix(.32,.05,gId>4.5?1.:uGl)+.30*dirt+.10*m2.g-uWetC*.03,.04,1.);")
-          .replace("#include <aomap_fragment>", "float ak=mix(1.,gAo,1.)*1.25;ak=clamp(ak,0.,1.);reflectedLight.indirectDiffuse*=ak;reflectedLight.indirectSpecular*=clamp(ak*1.15,0.,1.);clearcoatSpecular*=clamp(ak*1.4,0.,1.);reflectedLight.directDiffuse*=mix(.55,1.,ak);")
+          .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nfloat cc=gId<1.5||gId>4.5?mix(.35,1.,gId>4.5?1.:uGl):gId<2.5?.22:.05;material.clearcoat=mix(cc,cc*.45,dirt)+uWetC*.25*(1.-cc);if(gId<1.5||gId>4.5){material.specularColor*=.30;material.specularF90=.30;}material.clearcoatRoughness=clamp(mix(.32,.05,gId>4.5?1.:uGl)+.30*dirt+.10*m2.g-uWetC*.03+.26*step(1.5,gId)*step(gId,2.5),.04,1.);")
+          .replace("#include <aomap_fragment>", "float ak=clamp(gAo*1.25,0.,1.);/* 贴近地面、朝下的面看到的是被车自己挡暗的路面 */ak*=1.-.72*sst(.50,.04,vO.y)*sst(.35,-.75,vN0.y);reflectedLight.indirectDiffuse*=ak;reflectedLight.indirectSpecular*=clamp(ak*1.15,0.,1.);clearcoatSpecular*=clamp(ak*1.4,0.,1.);reflectedLight.directDiffuse*=mix(.55,1.,ak);")
           .replace("#include <fog_fragment>", "#include <fog_fragment>\ngl_FragColor.a=uVel;");
       }, mov ? "rival26" : "rival2");
       const b = this.body = new THREE.Mesh(A[0], m); this.geos = A; b.castShadow = b.receiveShadow = true; b.renderOrder = -4; g.add(b); if (o.far) { const f = this.far = new THREE.Mesh(o.far, m); f.visible = false; f.receiveShadow = true; f.renderOrder = -4; g.add(f); }
