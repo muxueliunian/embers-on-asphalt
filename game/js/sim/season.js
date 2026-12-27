@@ -52,12 +52,13 @@
       };
       return A.sort((a, b) => b.pts - a.pts || tie(a, b)).map((a, i) => Object.assign(a, { pos: i + 1 }));
     },
-    /* 下一站的发车顺序：第 1 站照赛季文件里的，之后按积分榜，前 flip 名倒过来 */
+    /* 下一站的发车顺序：第 1 站照赛季文件里的，之后把积分榜倒过来，领先的人最后发车 */
     grid(st) {
       const se = Season.of(st);
       if (!Season.done(st).length) return se.grid.slice();
-      const A = Season.drivers(st).map(d => d.id);
-      return [...A.slice(0, se.flip).reverse(), ...A.slice(se.flip)];
+      return Season.drivers(st)
+        .map(d => d.id)
+        .reverse();
     },
     /* 某一站的关卡和比赛选项 */
     level(st, r) {

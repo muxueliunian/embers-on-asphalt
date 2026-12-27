@@ -76,7 +76,7 @@ for (const [id, was] of Object.entries(OLDS)) {
 for (const [id, s] of Object.entries(G.SEASONS)) {
   const e = (ok, t) => no(ok, `赛季 ${id}：${t}`), all = s.teams.flatMap(t => t.drivers);
   e(list.includes(`js/data/seasons/${id}.js`), '文件名要和代号一样');
-  e(s.name && s.points.every(Number.isInteger) && s.full > 0 && s.full <= 1 && s.flip <= s.grid.length, '缺 name、points、full 或 flip');
+  e(s.name && s.points.every(Number.isInteger) && s.full > 0 && s.full <= 1, '缺 name、points 或 full');
   e(s.grid.every(d => G.DRIVERS[d]) && new Set(s.grid).size === s.grid.length && s.grid.includes(s.me), '发车名单有不认识的、重复的，或者没有玩家');
   e([...all].sort().join() === [...s.grid].sort().join(), '车队里的车手要正好是发车名单上的人');
   e(s.grid.every(d => d === s.me || num(s.pace[d])), '有车手没写 pace');

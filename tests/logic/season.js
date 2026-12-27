@@ -41,7 +41,7 @@ const seen = []; for (let r; (r = R.next(st));) { seen.push(r.id); R.record(st, 
 eq(seen, se.rounds.map(r => r.id), '分站顺序'); ok(R.next(st) === null, '跑完了还有下一站');
 R.record(st, se.rounds[0], sheet(base.slice().reverse())); eq(st.res.r1.rows[0].driver, 'NOR', '跑过的站又被改了');
 st = run(sheet(top('V26', 'STR', 'LIN'))); const g = R.grid(st), o = ids(R.drivers(st));
-eq(g.slice(0, 8), o.slice(0, 8).reverse(), '前 8 名倒序'); eq(g.slice(8), o.slice(8), '8 名以后照积分榜'); eq(g[7], 'V26', '领先的人第 8 位发车');
+eq(g, o.slice().reverse(), '积分榜倒过来发车'); eq(g[11], 'V26', '领先的人最后发车');
 st.tries.r2 = 3; R.record(st, se.rounds[1], sheet(base)); eq([st.res.r2.tries, st.tries.r2], [3, undefined], '重开次数');
 
 // 天气和关卡：短赛本身不能被改到

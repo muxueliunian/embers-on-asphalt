@@ -29,7 +29,7 @@ const touch = async () => {
   tap(p, 'pRe'); p.run(330); eq(p.saved().season.tries.r1, 2, '重开没有记'); p.w.document.hidden = true; p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); p.w.document.hidden = false; tap(p, 'pMenu');
   ok(/第 1 站，共 6 站/.test(info(p)) && !Object.keys(p.saved().season.res).length, '中途退出后：' + info(p));
   tap(p, p.$('info').querySelector('[data-go]')); await go(p); cross(p, 1);
-  ok(/本站积分25/.test(T(p, 'rS')) && /25 分，第 1 名/.test(T(p, 'rS')) && /下一站银石.*第 8 位发车/.test(T(p, 'rH')) && !seen(p, 'rB') && !seen(p, 'rEasy'), '结算页：' + T(p, 'rS') + T(p, 'rH'));
+  ok(/本站积分25/.test(T(p, 'rS')) && /25 分，第 1 名/.test(T(p, 'rS')) && /下一站银石.*第 12 位发车/.test(T(p, 'rH')) && !seen(p, 'rB') && !seen(p, 'rEasy'), '结算页：' + T(p, 'rS') + T(p, 'rH'));
   eq(p.saved().season.res.r1.tries, 3, '重开次数'); eq(Object.keys(p.saved().best).length, 2, '赛季成绩不该进短赛的最好成绩');
   tap(p, 'rA'); ok(seen(p, 'season') && p.app.mode === 'menu' && /第 1 名，25 分/.test(T(p, 'zR')), '积分榜：' + T(p, 'zR'));
   tap(p, p.$('zR').children[0]); ok(/重开过 2 次/.test(T(p, 'zN')) && p.$('zTab').children.length === 13, '看第 1 站：' + T(p, 'zN')); tap(p, p.$('zK').children[1]); eq(p.$('zTab').children.length, 7, '车队榜行数');
@@ -53,7 +53,7 @@ const touch = async () => {
 
 const pc = async file => {
   who = '电脑'; const p = open(old, false, files); key(p, 'ArrowRight'); key(p, 'ArrowRight'); key(p, 'ArrowRight'); ok(/从第 1 站开始/.test(info(p)), '方向键走不到赛季：' + info(p));
-  key(p, 'Enter'); await go(p); cross(p, 2); p.$('rM').click(); ok(/第 2 站/.test(info(p)) && /落后诺里斯 7 分/.test(info(p)) && /第 7 位发车/.test(info(p)), '第 1 站之后：' + info(p));
+  key(p, 'Enter'); await go(p); cross(p, 2); p.$('rM').click(); ok(/第 2 站/.test(info(p)) && /落后诺里斯 7 分/.test(info(p)) && /第 11 位发车/.test(info(p)), '第 1 站之后：' + info(p));
   // 读入手机的文件：先看清楚，取消不动，确定才换，能换回来
   tap(p, p.$('info').querySelector('[data-saves]')); const was = JSON.stringify(p.saved().season); await give(p, file); ok(seen(p, 'ask') && !seen(p, 'aMore') && /跑完 1 站/.test(T(p, 'aC')) && /跑完 3 站/.test(T(p, 'aC')), '读入前的对比：' + T(p, 'aC')); eq(p.w.document.activeElement, p.$('aNo'), '默认应该停在取消上');
   key(p, 'Escape'); ok(!seen(p, 'ask') && seen(p, 'saves') && JSON.stringify(p.saved().season) === was, '取消后变了'); await give(p, file); tap(p, 'aOk'); await sleep(5); eq(Object.keys(p.saved().season.res).length, 3, '没有读入'); eq(p.saved().gq, 1, '设置不该变');

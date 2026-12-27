@@ -6,7 +6,6 @@ G.SEASONS.s26 = {
   me: "V26",
   points: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
   full: 0.9, // 跑完冠军圈数的几成才算完赛、才有积分
-  flip: 8, // 第 2 站起，积分榜前几名倒序发车
   teams: [
     { id: "mcl", name: "迈凯伦", drivers: ["NOR", "PIA"] },
     { id: "mer", name: "梅赛德斯", drivers: ["ANT", "RUS"] },
@@ -15,7 +14,7 @@ G.SEASONS.s26 = {
     { id: "rac", name: "小红牛", drivers: ["LAW", "LIN"] },
     { id: "ast", name: "阿斯顿马丁", drivers: ["ALO", "STR"] },
   ],
-  // 第 1 站的发车顺序
+  // 第 1 站的发车顺序，第 2 站起按积分榜倒过来
   grid: ["NOR", "ANT", "PIA", "RUS", "HAD", "LEC", "H26", "V26", "LAW", "ALO", "LIN", "STR"],
   // 每圈比参考圈速慢多少，0.01 大约是 0.9 秒。每站另有随机的一点起伏
   pace: {

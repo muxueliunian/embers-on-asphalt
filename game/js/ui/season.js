@@ -172,9 +172,7 @@ G.SeasonUI = U => {
       note.push(
         "第 1 站第 " +
           (se().grid.indexOf(se().me) + 1) +
-          " 位发车，之后积分榜前 " +
-          se().flip +
-          " 名倒序发车。冲线后成绩就定了；冲线前可以重开，会记下次数。",
+          " 位发车，之后按积分榜倒过来发车，领先的人排最后。冲线后成绩就定了；冲线前可以重开，会记下次数。",
       );
     $("zN").textContent = note.join("");
     const past = (S.past || []).slice(-3).reverse();
