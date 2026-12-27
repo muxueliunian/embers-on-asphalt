@@ -692,30 +692,11 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
   P0.buildStands = function (grp) {
     const T = this.T,
       L = T.len,
-      X = this.X,
       wet = this.level.wet > 0,
       o = {},
       R = this.rnd,
       conc = this.conc,
-      metal = this.metal,
-      rows = wet ? 1 : 2;
-    // 每排观众一条竖立的贴图带，逐排抬高，和真实看台一样有纵深
-    const cm = this.std(
-      { roughness: 0.8, side: THREE.DoubleSide },
-      s => {
-        s.uniforms.tCr = { value: X.crowd };
-        s.vertexShader = s.vertexShader.replace(VC, VC + "\nvarying vec2 vK;").replace(BV, BV + "\nvK=uv;");
-        s.fragmentShader = s.fragmentShader
-          .replace(VC, VC + "\n" + G.GLSL + "uniform sampler2D tCr;uniform float uNight;varying vec2 vK;")
-          .replace(
-            CF,
-            "vec4 cr=texture2D(tCr,vK);if(cr.a<.4)discard;vec3 cc=cr.rgb;float cl=dot(cc,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(cl),cc,.62)*.85;",
-          )
-          .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=diffuseColor.rgb*uNight*.30;")
-          .replace(NF, "normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz*.8+normal*.4);");
-      },
-      "crowd",
-    );
+      metal = this.metal;
     const roof = (this.roofM = this.std({ color: T.def.roof, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide }, null, "met")),
       parts = {};
     const ocs = {},
@@ -744,7 +725,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
             e.setPosition(x, y, z);
             ge.applyMatrix4(e);
             if (OC[oi]) ge.setAttribute("oc", new THREE.BufferAttribute(OC[oi], 1));
-            else OC[oi] = G.setOc(ge, vis, k === "p" ? [0, 0.55, 0.83] : null);
+            else OC[oi] = G.setOc(ge, vis);
             oi++;
             ge.applyMatrix4(mt);
             k += kk;
@@ -755,12 +736,10 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
               z = -0.6 - r * dp;
             add(new THREE.BoxGeometry(16, rh + 0.1, 0.1), conc, "c", 0, y - rh / 2, z + 0.42);
             add(new THREE.PlaneGeometry(16, dp), conc, "c", 0, y, z, -Math.PI / 2);
-            const pl = new THREE.PlaneGeometry(15.6, 1.78),
-              a = pl.attributes.uv,
-              off = R(),
-              rr = rows === 2 ? (R() < 0.5 ? 0 : 0.5) : 0;
-            for (let i = 0; i < 4; i++) a.setXY(i, off + a.getX(i) * (15.6 / 9.92), rr + (1 - a.getY(i)) / rows);
-            add(pl, cm, "p", 0, y + 0.87, z + 0.05);
+            for (let i = wet ? 1 : 2; i; i--) R(); // 旧版整排贴图用掉的随机数，留着它树的位置才不变
+            const oc = (OC.p = OC.p || []);
+            if (oc[r] == null) oc[r] = 1 - vis(y + 0.95, z + 0.05, 0, 0.55, 0.83);
+            this.crowdRow(kk, mt, y, z, oc[r], { r, rows: rowN, cov });
           }
           const hg = 1.7 + rowN * rh,
             dep = rowN * dp + 0.6,
@@ -790,10 +769,10 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
     }
     for (const k in parts) {
       const m = new THREE.Mesh(merge(parts[k].l), parts[k].m);
-      m.castShadow = k[0] !== "p";
-      m.receiveShadow = true;
+      m.castShadow = m.receiveShadow = true;
       grp.add(m);
     }
+    this.buildCrowd(grp, merge);
   };
 
   P0.buildPits = function (grp) {
@@ -1194,7 +1173,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
         Object.keys(g.attributes).length !== 3
       )
         return;
-      for (let q = o; q; q = q.parent) if (!q.visible || q === this.box || q === this.crewFar) return;
+      for (let q = o; q; q = q.parent) if (!q.visible || q === this.box || q === this.crewG) return;
       if (!g.boundingSphere) g.computeBoundingSphere();
       c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
       const k =

@@ -65,6 +65,8 @@ py tests/subpath.py
 tests/render/run.sh app.js br08 pl win 1 5,20    # 整个页面流程，关卡 设备 方式 难度编号 截图时刻
 tests/render/run.sh shot.js ad21 10,30 1280 600 2 # 自动驾驶到指定时刻截图
 tests/render/run.sh prof.js sp_int 4 3 1280 600    # 各部分的绘制次数和三角形数，关卡 档位 比赛秒数 宽 高
+tests/render/run.sh people.js sp_int 3 1280 720 s0.3,s1.2,g0.2  # 进站人员和看台：停稳后、绿灯后的时刻，用法写在文件开头
+tests/render/run.sh crew.js sp_int 3 1             # 进站的人有没有互相穿过去，最后的 1 是对手车队，不写就查自己的
 tests/render/run.sh hitch.js sp_int 2 70           # 开跑后有没有临时编译或上传造成的顿挫
 python tests/render/layout.py                     # 近似查看界面排版，需要 weasyprint 和 pdftoppm
 ```

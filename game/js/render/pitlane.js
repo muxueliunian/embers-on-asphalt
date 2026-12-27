@@ -1,4 +1,4 @@
-/* 维修区的画面：通道路面、标线、停车位、技工、信号灯。路线和车位来自 pits.js，没有维修区的关卡不会用到。 */
+/* 维修区的画面：通道路面、标线、停车位、信号灯。技工在 pitcrew.js。路线和车位来自 pits.js，没有维修区的关卡不会用到。 */
 "use strict";
 (() => {
   const P0 = G.World.prototype,
@@ -43,83 +43,6 @@
     g.setIndex(new THREE.BufferAttribute(x, 1));
     return g;
   };
-  /* 一段肢体：从 a 到 b 的圆柱 */
-  const limb = (a, b, r0, r1, n) => {
-    const A = new THREE.Vector3(...a),
-      B = new THREE.Vector3(...b),
-      d = B.clone().sub(A),
-      l = d.length(),
-      g = new THREE.CylinderGeometry(r1, r0, l, n || 7);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-    g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
-    return g;
-  };
-  const ball = (c, r, sy) => {
-    const g = new THREE.SphereGeometry(r, 9, 7);
-    if (sy) g.scale(1, sy, 1);
-    g.translate(...c);
-    return g;
-  };
-  /* 技工：防火服、头盔和护目镜。面向 -z。kneel 跪在车轮边用风炮，stand 站着抱轮胎，jack 弯腰压千斤顶。白色部分会乘上车队颜色 */
-  const crew = kind => {
-    const W = 0xffffff,
-      D = 0x1b1d20,
-      K = 0x0c0d0f,
-      L = [],
-      add = (g, c, k) => L.push([g, c, k]);
-    if (kind === "kneel") {
-      add(limb([-0.13, 0.47, 0.05], [-0.16, 0.5, -0.32], 0.085, 0.075), W);
-      add(limb([-0.16, 0.5, -0.32], [-0.16, 0.08, -0.3], 0.07, 0.055), W);
-      add(limb([0.13, 0.45, 0.05], [0.17, 0.08, -0.02], 0.085, 0.07), W);
-      add(limb([0.17, 0.08, -0.02], [0.17, 0.07, 0.38], 0.065, 0.05), W);
-      add(new THREE.BoxGeometry(0.1, 0.09, 0.26).translate(-0.16, 0.045, -0.35), K);
-      add(new THREE.BoxGeometry(0.1, 0.1, 0.22).translate(0.17, 0.06, 0.42), K);
-      add(limb([0, 0.44, 0.06], [0, 0.92, -0.12], 0.155, 0.175, 9), W);
-      add(limb([-0.2, 0.88, -0.12], [-0.22, 0.66, -0.36], 0.062, 0.052), W);
-      add(limb([-0.22, 0.66, -0.36], [-0.05, 0.58, -0.58], 0.05, 0.042), W);
-      add(limb([0.2, 0.88, -0.12], [0.24, 0.64, -0.32], 0.062, 0.052), W);
-      add(limb([0.24, 0.64, -0.32], [0.06, 0.5, -0.54], 0.05, 0.042), W);
-      add(ball([-0.05, 0.58, -0.6], 0.048), K);
-      add(ball([0.06, 0.5, -0.56], 0.048), K);
-      add(limb([0, 0.54, -0.42], [0, 0.54, -0.84], 0.055, 0.04, 9), D);
-      add(limb([0, 0.54, -0.52], [0.02, 0.36, -0.5], 0.026, 0.03), D);
-      add(limb([0, 0.54, -0.42], [0.1, 0.3, 0.3], 0.012, 0.012, 5), K);
-      add(ball([0, 1.09, -0.2], 0.145, 1.08), W, 3.2);
-      add(new THREE.BoxGeometry(0.21, 0.075, 0.09).translate(0, 1.1, -0.305), K);
-    } else if (kind === "stand") {
-      for (const s of [-1, 1]) {
-        add(limb([s * 0.11, 0.86, 0], [s * 0.15, 0.46, -0.06], 0.09, 0.075), W);
-        add(limb([s * 0.15, 0.46, -0.06], [s * 0.16, 0.08, 0.04], 0.07, 0.052), W);
-        add(new THREE.BoxGeometry(0.11, 0.09, 0.28).translate(s * 0.16, 0.045, -0.02), K);
-        add(limb([s * 0.21, 1.38, -0.02], [s * 0.3, 1.1, -0.12], 0.062, 0.052), W);
-        add(limb([s * 0.3, 1.1, -0.12], [s * 0.22, 0.92, -0.36], 0.05, 0.042), W);
-        add(ball([s * 0.21, 0.91, -0.39], 0.05), K);
-      }
-      add(limb([0, 0.84, 0.02], [0, 1.42, -0.03], 0.15, 0.18, 9), W);
-      add(limb([0, 1.16, 0.0], [0, 1.24, -0.01], 0.176, 0.18, 9), W, 3.2);
-      add(ball([0, 1.62, -0.05], 0.145, 1.08), W, 3.2);
-      add(new THREE.BoxGeometry(0.21, 0.075, 0.09).translate(0, 1.63, -0.155), K);
-    } else {
-      for (const s of [-1, 1]) {
-        add(limb([s * 0.11, 0.84, 0.3], [s * 0.16, 0.46, 0.12], 0.09, 0.075), W);
-        add(limb([s * 0.16, 0.46, 0.12], [s * 0.18, 0.08, 0.26 + s * 0.14], 0.07, 0.052), W);
-        add(new THREE.BoxGeometry(0.11, 0.09, 0.28).translate(s * 0.18, 0.045, 0.2 + s * 0.14), K);
-        add(limb([s * 0.19, 1.2, -0.16], [s * 0.2, 0.92, -0.34], 0.062, 0.05), W);
-        add(limb([s * 0.2, 0.92, -0.34], [s * 0.13, 0.74, -0.52], 0.05, 0.042), W);
-        add(ball([s * 0.13, 0.73, -0.54], 0.05), K);
-      }
-      add(limb([0, 0.84, 0.32], [0, 1.24, -0.14], 0.15, 0.175, 9), W);
-      add(ball([0, 1.38, -0.28], 0.145, 1.05), W, 3.2);
-      add(new THREE.BoxGeometry(0.21, 0.075, 0.09).translate(0, 1.37, -0.385), K);
-      add(limb([-0.17, 0.73, -0.54], [0.17, 0.73, -0.54], 0.018, 0.018, 6), D);
-      add(limb([0, 0.73, -0.54], [0, 0.14, -1.05], 0.024, 0.024, 6), D);
-      add(new THREE.BoxGeometry(0.34, 0.07, 0.62).translate(0, 0.09, -1.28), D);
-      for (const s of [-1, 1])
-        add(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10).rotateZ(Math.PI / 2).translate(s * 0.19, 0.07, -1.1), K);
-    }
-    return mergeC(L);
-  };
-
   /* 树和草避开通道 */
   P0.pitObst = function () {
     const T = this.T,
@@ -408,55 +331,10 @@
       sign("80", 0, P.a - 1, P.edge(P.a - 1)[1] + 0.5, "#e9e9e4");
       sign("80", 1, P.b + 1, P.edge(P.b + 1)[1] + 0.5, "#e9e9e4");
     }
-    // ---- 技工 ----
-    const cm = (this.crewM = this.std(
-      { vertexColors: true, roughness: 0.72 },
-      s => {
-        s.vertexShader = s.vertexShader.replace(VC, VC + "\nvarying vec3 vW;").replace(BV, BV + "\nvW=position;");
-        s.fragmentShader = s.fragmentShader
-          .replace(VC, VC + "\n" + G.GLSL + "uniform sampler2D tMac;uniform float uWet;varying vec3 vW;")
-          .replace(CF, CF + "\nvec3 m=texture2D(tMac,vW.xy*1.7+vW.z*.6).rgb;diffuseColor.rgb*=(.62+.55*m.g)*mix(1.,.72,uWet);")
-          .replace(RF, "float roughnessFactor=mix(.72,.42,uWet);");
-      },
-      "crew",
-    ));
-    const M = new THREE.Matrix4(),
-      Q = new THREE.Quaternion(),
-      Y = new THREE.Vector3(0, 1, 0),
-      S = new THREE.Vector3(1, 1, 1),
-      V = new THREE.Vector3(),
-      C = new THREE.Color();
-    this.crewG = { kneel: crew("kneel"), stand: crew("stand"), jack: crew("jack") };
-    // 别的车队：站在车库门口等着
-    {
-      const R = G.rng(77),
-        A = [];
-      for (let i = 0; i < 11; i++) {
-        if (i === 3) continue;
-        const b = P.box(i),
-          k = hi ? 7 : 4;
-        for (let j = 0; j < k; j++) A.push([b + (j - (k - 1) / 2) * 1.15 + R() * 0.5, P.wall + 12.6 + R() * 0.9, R() * 0.9 - 0.45, i]);
-      }
-      const im = new THREE.InstancedMesh(this.crewG.stand, cm, A.length);
-      A.forEach(([z, n, a, i], j) => {
-        T.pos(z, n, o);
-        Q.setFromAxisAngle(Y, -o.psi + Math.PI / 2 + a);
-        const h = 0.95 + ((j * 7) % 5) * 0.02;
-        M.compose(V.set(o.x, o.y, o.z), Q, S.set(1, h, 1));
-        im.setMatrixAt(j, M);
-        im.setColorAt(
-          j,
-          C.set(TEAMS[i])
-            .convertSRGBToLinear()
-            .multiplyScalar(night ? 0.9 : 0.95 * (1 - this.pitOc(z, n, 1.2, 0.5, 0.87))),
-        );
-      });
-      S.set(1, 1, 1);
-      im.frustumCulled = false;
-      im.castShadow = hi;
-      grp.add(im);
-      this.crewFar = im;
-    }
+    // ---- 技工和工具 ----
+    this.crewG = new THREE.Group();
+    grp.add(this.crewG);
+    this.buildCrew(this.crewG, mergeC);
     // 自己的车位：坐标系和车身一致（x 右，-z 前方），原点在停车点
     const g = (this.box = new THREE.Group());
     {
@@ -465,40 +343,6 @@
       g.position.set(o.x, o.y, o.z);
       g.rotation.set(Math.atan(o.slope), -o.psi, 0, "YXZ");
     }
-    const fw = G.DIM(this.level.year),
-      put = (im, i, x, z, yaw) => {
-        Q.setFromAxisAngle(Y, yaw);
-        M.compose(V.set(x, 0, z), Q, S);
-        im.setMatrixAt(i, M);
-      },
-      IM = (k, n) => {
-        const im = new THREE.InstancedMesh(this.crewG[k], cm, n);
-        C.set(TEAMS[3]).convertSRGBToLinear();
-        C.multiplyScalar(1.7);
-        for (let i = 0; i < n; i++) im.setColorAt(i, C);
-        im.castShadow = im.receiveShadow = true;
-        im.frustumCulled = false;
-        g.add(im);
-        return im;
-      };
-    const kn = IM("kneel", 4),
-      sd = IM("stand", 8),
-      jk = (this.jackMen = IM("jack", 2));
-    let a = 0,
-      b = 0;
-    const wx = fw.fx + fw.fw / 2;
-    for (const s of [-1, 1])
-      for (const z of [-1.72, fw.rz || 1.68]) {
-        put(kn, a++, s * (wx + 0.98), z, (s * Math.PI) / 2);
-        put(sd, b++, s * (wx + 1.1), z - 0.95, s * (Math.PI / 2 + 0.25));
-        put(sd, b++, s * (wx + 1.1), z + 0.95, s * (Math.PI / 2 - 0.25));
-      }
-    this.putJack = (f, r) => {
-      put(jk, 0, f, -4.35 + Math.abs(f) * 0.3, Math.PI);
-      put(jk, 1, r, 3.95, 0);
-      jk.instanceMatrix.needsUpdate = true;
-    };
-    this.putJack(0, 0);
     // 信号灯：前方右上，红灯等待，绿灯出发
     {
       const U = (this.pitU = { k: { value: 0 } }),
@@ -526,20 +370,13 @@
     grp.add(g);
     this.scene.add(grp);
   };
-  /* 每帧：st 停车阶段计时 t、总时长 d；go 绿灯。远离维修区时整组不画 */
-  P0.pitTick = function (R, d) {
+  /* 每帧。d 是到自己车位的距离，cam 是镜头的世界坐标。远离维修区时整组不画也不算 */
+  P0.pitTick = function (R, d, dt, cam) {
     const p = R.pl.pit,
-      me = p && p.st === 2,
-      near = Math.abs(d) < 260;
-    this.box.visible = near;
-    this.crewFar.visible = Math.abs(d) < 420;
-    if (!near) return;
+      on = Math.abs(d) < 420;
+    this.box.visible = this.crewG.visible = on;
+    if (!on) return;
     this.pitU.k.value = p && (p.go || p.st === 3) ? 1 : 0;
-    const away = p && p.st === 3 ? 1 : me ? G.smooth(p.dur - 0.05, p.dur + 0.35, p.t) : p ? 0.0 : 1;
-    const k = (this.jkA = G.damp(this.jkA == null ? 1 : this.jkA, away, 9, 0.016));
-    if (Math.abs(k - (this.jkB || -1)) > 0.002) {
-      this.jkB = k;
-      this.putJack(-1.9 * k, 1.7 * k);
-    }
+    this.crewTick(R, dt, cam);
   };
 })();
