@@ -15,11 +15,12 @@ node tests/logic/field.js         # 一号弯和首圈末的间距、对手有�
 node tests/logic/pace.js          # 帧率调节：显卡慢、处理器慢、偶尔卡顿、高刷新率各种情况
 node tests/logic/diff.js          # 四档难度：配置没配错，九关里一档比一档难，“进阶”能赢
 node tests/logic/diffui.js        # 难度在设置、比赛、结算和最好成绩里对不对，不画画面
-node tests/logic/quali.js         # 排位赛规则：晋级、补跑、作废、跳过、种子，各难度下三种水平的名次，加 -v 看每一场
+node tests/logic/quali.js         # 排位赛规则，两个赛季各查一遍：晋级、补跑、作废、跳过、种子，各难度下三种水平的名次，加 -v 看每一场
 node tests/logic/qualidrive.js    # 用触屏、陀螺仪、键盘、手柄事件各把一场排位赛从头开到尾
 node tests/logic/season.js        # 赛季规则：积分、同分、没完赛、发车顺序，再用自动驾驶跑完一整季，每站都排位
+node tests/logic/season22.js      # 22 辆车的赛季跑完一整季：排位、发车、维修区里有没有叠车或堵死。参数：难度编号 水平 种子 赛季代号
 node tests/logic/save.js          # 存档：旧格式升级（save-v1.json 是第 1 版的代码真跑出来的）、坏文件、备份和换回、自动更新文件
-node tests/logic/seasonui.js      # 赛季和存档的页面流程：手机点按、键盘、手柄、Chrome 的自动更新文件
+node tests/logic/seasonui.js      # 赛季和存档的页面流程：手机点按、键盘、手柄、12 辆车的旧赛季、Chrome 的自动更新文件
 node tests/logic/sim2.js br08     # 各档难度在不同水平下的胜负
 node tests/logic/human.js br08    # 模拟有反应延迟和抖动的手机玩家
 node tests/logic/sprint.js         # 多圈比赛：每条短赛、两场变天、2026 两关，规则不对会以失败退出
@@ -30,7 +31,7 @@ node tests/logic/aud.js           # 引擎合成声的频谱和接缝
 
 `t2.js`、`t3.js`、`t4.js` 是调物理时用的单项检查。`t1.js` 画赛道图，需要先 `npm install`。
 
-`arch.js`、`content.js`、`sprint.js`、`contact.js`、`field.js`、`pace.js`、`diff.js`、`diffui.js`、`quali.js`、`qualidrive.js`、`season.js`、`save.js` 和 `seasonui.js` 不对就以失败退出，其余脚本只打印数据。
+`arch.js`、`content.js`、`sprint.js`、`contact.js`、`field.js`、`pace.js`、`diff.js`、`diffui.js`、`quali.js`、`qualidrive.js`、`season.js`、`season22.js`、`save.js` 和 `seasonui.js` 不对就以失败退出，其余脚本只打印数据。
 
 ## same：整理代码前后是不是完全一样
 

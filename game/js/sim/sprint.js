@@ -478,16 +478,19 @@
     /* 车多的维修区里能开多快：前面的车按刹车距离留空，刚出车位、正在并进来的也要让；车位被队友占着就停在后面等。j 把里程换成米 */
     pitLine(e, j) {
       let vt = 99;
-      const st = e.pit.st;
+      const st = e.pit.st,
+        merge = this.pit.z(e.s) < this.pit.a;
       e.held = false;
       for (const o of this.all) {
         if (o === e || !o.pit || o.out) continue;
         const d = this.wrap(o.s - e.s);
         if (d <= 0 || d > 70) continue;
         const mate = st < 2 && o.pit.box === e.pit.box;
-        if (!mate && (o.pit.st === 2 || Math.abs(o.n - e.n) > (o.held ? 2.4 : 3.3))) continue;
-        const gap = d * j;
-        vt = Math.min(vt, gap < 6.4 ? o.v * 0.5 : Math.sqrt(o.v * o.v + 14 * Math.max(0, gap - 7)));
+        // 入口路上不管横着差多少都跟，因为马上要并成一列；进了维修区只跟同一条道上的
+        if (!mate && (o.pit.st === 2 || (!merge && Math.abs(o.n - e.n) > (o.held ? 2.4 : 3.3)))) continue;
+        const gap = d * j,
+          more = gap - 7 - 0.2 * o.v; // 比该留的距离多出多少米
+        vt = Math.min(vt, more > 0 ? Math.sqrt(o.v * o.v + 14 * more) : Math.max(0, o.v + more * 1.5));
         if (mate) e.held = e.v < 4 && gap < 12;
       }
       return vt;
