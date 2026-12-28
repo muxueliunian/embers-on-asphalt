@@ -1,4 +1,4 @@
-/* 地标：8 字形赛道的立交桥、蒙扎的旧倾斜赛道、铃鹿的摩天轮、奥斯汀的观景塔。全部现场生成几何，没有贴图素材。
+/* 地标：8 字形赛道的立交桥、蒙扎的旧倾斜赛道、铃鹿的摩天轮、奥斯汀的观景塔、上海跨过主直道的两座翼形楼，还有看台上方的膜顶。全部现场生成几何，没有贴图素材。
    在 scenery.js 种树之前建好，位置登记进 this.obst，树会避开。 */
 "use strict";
 (() => {
@@ -394,5 +394,84 @@
     slab(12.2, 1.2, 9.2, F + 0.9, 0.4, 0x54707c); // 平台一圈玻璃
     slab(36, 1.4, 14, 0.7, 24, 0x3a3d40); // 舞台
     grp.add(g);
+  };
+
+  /* ---------- 跨过赛道的翼形楼 ---------- */
+  /* at 是几座楼各在哪里，height 楼底离路面多高，half 楼的一半有多长。一头架在看台外的红色圆楼梯塔上，一头架在维修区后面的玻璃塔上 */
+  P0.buildWings = function (grp, L) {
+    const T = this.T,
+      o = {},
+      std = (color, rough, metal) =>
+        this.std({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: rough, metalness: metal }, null, "std"),
+      shell = std(0xdfe3e5, 0.35, 0.3),
+      glass = std(0x3d5866, 0.3, 0.1),
+      red = std(0xa8262a, 0.6, 0),
+      ball = new THREE.SphereGeometry(1, 40, 14),
+      tube = new THREE.CylinderGeometry(1, 1, 1, 22);
+    for (const at of L.at) {
+      T.pos(at, 0, o);
+      const g = new THREE.Group(),
+        add = (geo, mat, x, y, z, a, b, c) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          m.scale.set(a, b, c);
+          m.castShadow = m.receiveShadow = true;
+          g.add(m);
+        };
+      g.position.set(o.x, o.y, o.z);
+      g.rotation.y = -o.psi; // x 横过赛道，右边为正
+      const H = L.height,
+        W = L.half,
+        x0 = 8; // 看台一侧近，维修区一侧远，中点往右偏一点
+      add(ball, shell, x0, H + 4.2, 0, W, 4.4, 13);
+      add(ball, glass, x0, H + 5, 0, W * 0.97, 2.1, 13.5);
+      add(ball, shell, x0, H + 8.1, 0, W * 0.82, 1.7, 11);
+      for (const [x, mat, r] of [
+        [x0 - W * 0.8, red, 4.6],
+        [x0 + W * 0.8, glass, 5.2],
+      ]) {
+        const y0 = this.height(o.x + Math.cos(o.psi) * x, o.z + Math.sin(o.psi) * x) - o.y - 0.5;
+        add(tube, mat, x, (y0 + H + 3) / 2, 0, r, H + 3 - y0, r);
+        this.obst.push([o.x + Math.cos(o.psi) * x, o.z + Math.sin(o.psi) * x, 16]);
+      }
+      grp.add(g);
+    }
+  };
+
+  /* ---------- 看台上方的膜顶 ---------- */
+  /* 赛道数据里 canopies 的每一项是一排圆顶：at、len、side 和看台的写法一样，off 离护墙多远，step 间隔，r 半径，h 边沿多高，
+     rise 中间比边沿高多少，负数就是中间凹下去的盘子。和赛道的其他路段太近的不放 */
+  P0.buildCanopies = function (grp, list) {
+    const T = this.T,
+      o = {},
+      M = new THREE.Matrix4(),
+      pole = this.std({ color: 0xc9cdd0, roughness: 0.5, metalness: 0.3 }, null, "std");
+    for (const c of list) {
+      const P = [],
+        a = Math.abs(c.at) < 1 ? c.at * T.len : c.at;
+      for (let s = a; s <= a + c.len - c.step * 0.5; s += c.step) {
+        T.pos(s, c.side * (T.at(c.side < 0 ? T.wl : T.wr, s) + c.off), o);
+        if (this.clear(o.x, o.z, 17)) P.push([o.x, o.y, o.z]);
+      }
+      if (!P.length) continue;
+      const pts = [];
+      for (let i = 0; i <= 6; i++) {
+        const q = i / 6;
+        pts.push(new THREE.Vector2(Math.max(0.02, q * c.r), c.h + c.rise * (1 - q) ** 1.6));
+      }
+      const cloth = this.std({ color: c.color, roughness: 0.75, side: THREE.DoubleSide }, null, "std"),
+        top = new THREE.InstancedMesh(new THREE.LatheGeometry(pts, 20), cloth, P.length),
+        leg = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.32, 1, 8), pole, P.length),
+        tall = c.h + c.rise;
+      P.forEach((p, i) => {
+        top.setMatrixAt(i, M.makeTranslation(p[0], p[1], p[2]));
+        leg.setMatrixAt(i, M.makeScale(1, tall + 1, 1).setPosition(p[0], p[1] + (tall - 1) / 2, p[2]));
+      });
+      for (const m of [top, leg]) {
+        m.castShadow = m.receiveShadow = true;
+        m.frustumCulled = false;
+        grp.add(m);
+      }
+    }
   };
 })();

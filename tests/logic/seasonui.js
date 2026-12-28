@@ -10,7 +10,7 @@ const tap = (p, id) => { const b = typeof id === 'string' ? p.$(id) : id; ok(b &
 const brief = async p => { for (let k = 0; k < 200 && p.$('bGo').disabled; k++) await sleep(10); ok(!p.$('bGo').disabled, '说明页没准备好：' + T(p, 'err')); };
 const go = async p => { await brief(p); tap(p, 'bGo'); if (seen(p, 'keys')) tap(p, 'kOk'); p.run(330); eq(p.app.mode, 'run', '没有开跑'); };
 /* 现在的赛季，第 n 站的代号 */
-const NOW = 's26_15', rd = (p, n) => p.G.SEASONS[NOW].rounds[n - 1], SUM = 15;
+const NOW = 's26_19', rd = (p, n) => p.G.SEASONS[NOW].rounds[n - 1], SUM = 19;
 /* 固定的先后，和赛季文件里的次序无关 */
 const FIRST = ['NOR', 'ANT', 'PIA', 'RUS', 'HAD', 'LEC', 'H26'], NO = g => [...FIRST, ...g.filter(d => !FIRST.includes(d))];
 /* 让玩家以第 pos 名冲线。down 是被套圈数 */
@@ -44,11 +44,11 @@ const touch = async () => {
   // 重开一次，再回选关，再回来：都不算成绩，次数照记
   p.w.document.hidden = true; p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); p.w.document.hidden = false; eq(p.app.mode, 'pause', '切走没有暂停'); ok(seen(p, 'pQuit') && /不算/.test(T(p, 'pNote')), '暂停页没有退赛');
   tap(p, 'pRe'); p.run(330); eq(p.saved().season.tries[rd(p, 1).id], 2, '重开没有记'); p.w.document.hidden = true; p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); p.w.document.hidden = false; tap(p, 'pMenu');
-  ok(/第 1 站，共 15 站/.test(info(p)) && !Object.keys(p.saved().season.res).length, '中途退出后：' + info(p));
+  ok(/第 1 站，共 19 站/.test(info(p)) && !Object.keys(p.saved().season.res).length, '中途退出后：' + info(p));
   // 跑一圈 107.8 秒的：结算页的最快一圈要照实写，不能停在 99 秒
   tap(p, p.$('info').querySelector('[data-go]')); await go(p); { const r = p.app.race, at = r.pAbs; r.t = r.lapT0 + 107.8; r.pAbs = r.T.len + 1; r.myLap(); r.pAbs = at; } cross(p, 1);
   ok(/最快一圈1:47\.8/.test(T(p, 'rS')), '超过 99 秒的最快一圈：' + T(p, 'rS'));
-  ok(/本站积分25/.test(T(p, 'rS')) && /25 分，第 1 名/.test(T(p, 'rS')) && /下一站斯皮尔伯格.*先跑排位赛/.test(T(p, 'rH')) && !seen(p, 'rB') && !seen(p, 'rEasy'), '结算页：' + T(p, 'rS') + T(p, 'rH'));
+  ok(/本站积分25/.test(T(p, 'rS')) && /25 分，第 1 名/.test(T(p, 'rS')) && /下一站铃鹿.*先跑排位赛/.test(T(p, 'rH')) && !seen(p, 'rB') && !seen(p, 'rEasy'), '结算页：' + T(p, 'rS') + T(p, 'rH'));
   eq(p.saved().season.res[rd(p, 1).id].tries, 3, '重开次数'); eq(Object.keys(p.saved().best).length, 2, '赛季成绩不该进短赛的最好成绩');
   tap(p, 'rA'); ok(seen(p, 'season') && p.app.mode === 'menu' && /第 1 名，25 分/.test(T(p, 'zR')), '积分榜：' + T(p, 'zR'));
   tap(p, p.$('zR').children[0]); ok(/正赛难度.*重开过 2 次.*排位难度.*重开过 2 次/.test(T(p, 'zN')) && p.$('zTab').children.length === 23 && p.$('zTab').children[1].children.length === 6, '看第 1 站：' + T(p, 'zN')); { const b = p.$('zK').children[2]; tap(p, b); ok(/排位/.test(T(p, 'zTab')) && b.textContent === '看正赛' && p.$('zTab').children[1].children.length === 4, '看不到排位成绩'); tap(p, b); ok(!/排位/.test(T(p, 'zTab')), '换不回正赛'); } tap(p, p.$('zK').children[1]); eq(p.$('zTab').children.length, 12, '车队榜行数');
@@ -65,7 +65,7 @@ const touch = async () => {
   await give(p, file.slice(0, 500), '坏的.json'); ok(/坏的\.json.*没有改动/.test(T(p, 'vN')) && !seen(p, 'ask'), '坏文件：' + T(p, 'vN'));
   // 接着跑完：最后一站之后出总排名，记进以前的赛季，再来一季
   tap(p, 'vOk'); for (let i = 4; i <= SUM; i++) { tap(p, p.$('info').querySelector('[data-go]')); await skip(p); await go(p); eq(p.app.race.laps, rd(p, i).laps, '第 ' + i + ' 站圈数'); cross(p, 1); if (i < SUM) tap(p, 'rM'); }
-  ok(/赛季结束/.test(T(p, 'rH')) && /年度冠军/.test(T(p, 'rT')), '最后的结算：' + T(p, 'rT') + T(p, 'rH')); eq(p.saved().past.length, 1, '以前的赛季'); tap(p, 'rA'); ok(/再来一季/.test(T(p, 'zGo')) && /以前的赛季：冠军，325 分，标准 1 站、新手 14 站/.test(T(p, 'zP')), '结束后的赛程页：' + T(p, 'zP')); tap(p, 'zX');
+  ok(/赛季结束/.test(T(p, 'rH')) && /年度冠军/.test(T(p, 'rT')), '最后的结算：' + T(p, 'rT') + T(p, 'rH')); eq(p.saved().past.length, 1, '以前的赛季'); tap(p, 'rA'); ok(/再来一季/.test(T(p, 'zGo')) && /以前的赛季：冠军，425 分，标准 1 站、新手 18 站/.test(T(p, 'zP')), '结束后的赛程页：' + T(p, 'zP')); tap(p, 'zX');
   ok(/你是年度冠军/.test(info(p)), '结束后的选关页：' + info(p)); tap(p, p.$('info').querySelector('[data-go]')); ok(seen(p, 'season'), '看最终排名'); tap(p, 'zGo'); ok(!Object.keys(p.saved().season.res).length && p.saved().past.length === 1 && /去排位赛/.test(T(p, 'zGo')), '再来一季');
   return file;
 };
@@ -110,7 +110,7 @@ const chrome = async () => {
 
 /* 旧版赛季：没跑过的换成新的，跑到一半的照原样跑完，再开就是 22 辆车。存档是第 1 版的代码真跑出来的 */
 const legacy = async () => {
-  who = '旧赛季'; const was = JSON.parse(require('./save-v1.json').browser); let p = open({ ...was, atId: 'season', season: { ...was.season, res: {}, tries: {} } }, true); eq([p.saved().season.id, p.G.SEASONS[NOW].grid.length].join(), 's26,22', '打开页面不该急着改存档'); ok(/第 1 站，共 15 站/.test(info(p)), '没跑过的旧赛季：' + info(p));
+  who = '旧赛季'; const was = JSON.parse(require('./save-v1.json').browser); let p = open({ ...was, atId: 'season', season: { ...was.season, res: {}, tries: {} } }, true); eq([p.saved().season.id, p.G.SEASONS[NOW].grid.length].join(), 's26,22', '打开页面不该急着改存档'); ok(/第 1 站，共 19 站/.test(info(p)), '没跑过的旧赛季：' + info(p));
   tap(p, p.$('info').querySelector('[data-go]')); await skip(p); eq(p.saved().season.id, NOW, '没跑过的旧赛季没有换成新的');
   p = open({ ...was, atId: 'season' }, true); ok(/第 3 站，共 6 站/.test(info(p)), '旧赛季：' + info(p)); tap(p, p.$('info').querySelector('[data-season]')); eq(p.$('zTab').children.length, 13, '旧赛季的积分榜'); ok(/只有 12 辆车.*22 辆车的新赛季/.test(T(p, 'zN')), '没说明是旧版本：' + T(p, 'zN')); tap(p, 'zX');
   for (let i = 3; i <= 6; i++) { tap(p, p.$('info').querySelector('[data-go]')); await brief(p); tap(p, 'bSkip'); ok(/第 12 位发车/.test(T(p, 'aX')), '旧赛季跳过排位：' + T(p, 'aX')); tap(p, 'aOk'); await sleep(5); await go(p); eq(p.app.race.cars.length, 11, '旧赛季的车数'); cross(p, 1); eq(p.saved().season.id, 's26', '旧赛季被换掉了'); if (i < 6) tap(p, 'rM'); }
@@ -118,13 +118,15 @@ const legacy = async () => {
   // 6 站的那一版：跑到一半的接到新赛季，成绩一分不少；跑完的留着，再开才换
   who = '6 站的旧赛季'; const g = p.G.SEASONS.s26_22, row = first => [first, ...g.grid.filter(d => d !== first)].map((driver, i) => ({ driver, pos: i + 1, status: 'fin', time: 400 + i, gap: i, lapsDown: 0, stops: 1, best: 80, penalty: 0 }));
   const six = n => ({ id: 's26_22', born: 5, res: Object.fromEntries(g.rounds.slice(0, n).map(r => [r.id, { laps: r.laps, sky: r.sky, diff: 1, seed: 1, tries: 1, rows: row('V26') }])), tries: {}, quali: {}, qtries: {} });
-  p = open({ ...was, v: 2, atId: 'season', season: six(2) }, false); ok(/第 1 站，共 15 站/.test(info(p)) && /铃鹿/.test(info(p)) && /积分榜第 1/.test(info(p)), '没有接到新赛季：' + info(p)); tap(p, p.$('info').querySelector('[data-season]')); ok(/50/.test(T(p, 'zTab')) && !/早先的版本/.test(T(p, 'zN')), '接过来以后积分不对：' + T(p, 'zTab').slice(0, 60)); eq((T(p, 'zR').match(/第 1 名，25 分/g) || []).length, 2, '接过来的成绩'); tap(p, 'zX');
-  key(p, 'Enter'); await skip(p); await go(p); cross(p, 1); eq(p.saved().season.id, NOW, '跑完一站没有存成新赛季'); eq(Object.keys(p.saved().season.res).sort().join(), 'r1,r2,r7', '接过来之后的成绩');
-  // 12 站的那一版：同样接过来，先补新加的站
-  { const h = p.G.SEASONS.s26_12, some = n => ({ ...six(0), id: 's26_12', res: Object.fromEntries(h.rounds.slice(0, n).map(r => [r.id, { laps: r.laps, sky: r.sky, diff: 1, seed: 1, tries: 1, rows: row('V26') }])) });
-    let q = open({ ...was, v: 2, atId: 'season', season: some(4) }, false); ok(/第 2 站，共 15 站/.test(info(q)) && /斯皮尔伯格/.test(info(q)) && /积分榜第 1/.test(info(q)), '12 站的没有接过来：' + info(q));
-    key(q, 'Enter'); await skip(q); await go(q); cross(q, 1); eq(q.saved().season.id, NOW, '12 站的没有存成新赛季'); eq(Object.keys(q.saved().season.res).sort().join(), 'r13,r2,r7,r8,r9', '12 站的接过来之后的成绩');
-    q = open({ ...was, v: 2, atId: 'season', season: some(12) }, false); ok(/你是年度冠军/.test(info(q)) && /300 分/.test(info(q)), '跑完的 12 站赛季变了：' + info(q)); }
+  p = open({ ...was, v: 2, atId: 'season', season: six(2) }, false); ok(/第 1 站，共 19 站/.test(info(p)) && /上海/.test(info(p)) && /积分榜第 1/.test(info(p)), '没有接到新赛季：' + info(p)); tap(p, p.$('info').querySelector('[data-season]')); ok(/50/.test(T(p, 'zTab')) && !/早先的版本/.test(T(p, 'zN')), '接过来以后积分不对：' + T(p, 'zTab').slice(0, 60)); eq((T(p, 'zR').match(/第 1 名，25 分/g) || []).length, 2, '接过来的成绩'); tap(p, 'zX');
+  key(p, 'Enter'); await skip(p); await go(p); cross(p, 1); eq(p.saved().season.id, NOW, '跑完一站没有存成新赛季'); eq(Object.keys(p.saved().season.res).sort().join(), 'r1,r16,r2', '接过来之后的成绩');
+  // 12 站和 15 站的那两版：同样接过来，先补新加的站。跑完一站再打开，一站都不能少
+  for (const [id, done, want, all] of [['s26_12', 4, 'r16,r2,r7,r8,r9', 300], ['s26_15', 5, 'r13,r14,r16,r2,r7,r8', 375]]) {
+    who = id; const h = p.G.SEASONS[id], some = n => ({ ...six(0), id, res: Object.fromEntries(h.rounds.slice(0, n).map(r => [r.id, { laps: r.laps, sky: r.sky, diff: 1, seed: 1, tries: 1, rows: row('V26') }])) });
+    let q = open({ ...was, v: 2, atId: 'season', season: some(done) }, false); ok(/第 1 站，共 19 站/.test(info(q)) && /上海/.test(info(q)) && /积分榜第 1/.test(info(q)), '没有接过来：' + info(q));
+    key(q, 'Enter'); await skip(q); await go(q); cross(q, 1); eq(q.saved().season.id, NOW, '没有存成新赛季'); eq(Object.keys(q.saved().season.res).sort().join(), want, '接过来之后的成绩');
+    const again = open(q.saved(), false); ok(again.saved().season && /第 3 站，共 19 站/.test(info(again)) && /巴塞罗那/.test(info(again)), '跑完一站再打开，赛季不对：' + info(again));
+    q = open({ ...was, v: 2, atId: 'season', season: some(h.rounds.length) }, false); ok(/你是年度冠军/.test(info(q)) && info(q).includes(all + ' 分'), '跑完的赛季变了：' + info(q)); }
   p = open({ ...was, v: 2, atId: 'season', season: six(6) }, false); ok(/你是年度冠军/.test(info(p)) && /150 分/.test(info(p)), '跑完的旧赛季变了：' + info(p)); tap(p, p.$('info').querySelector('[data-go]')); tap(p, 'zGo'); eq(p.saved().season.id, NOW, '跑完再开不是新的');
 };
 

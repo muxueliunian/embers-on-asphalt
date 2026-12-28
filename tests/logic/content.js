@@ -41,8 +41,10 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
     for (const m of ['c', 'n']) for (const q of ['lo', 'hi']) e(has(`tex/tree_${r.set}_${m}_${q}.webp`), `没有树的贴图 tree_${r.set}_${m}_${q}.webp`);
   }
   e(!t.skyline || num(t.skyline.count, t.skyline.dist, t.skyline.height), 'skyline 不全');
-  const lm = t.landmark, LM = { hotel: ['at'], banking: ['at', 'turn', 'from', 'to'], wheel: ['at', 'side', 'dist', 'size', 'yaw'], tower: ['at', 'side', 'dist', 'height'] };
+  const lm = t.landmark, LM = { hotel: ['at'], banking: ['at', 'turn', 'from', 'to'], wheel: ['at', 'side', 'dist', 'size', 'yaw'], tower: ['at', 'side', 'dist', 'height'], wings: ['height', 'half'] };
   e(!lm || LM[lm.kind] && num(...LM[lm.kind].map(k => lm[k])), 'landmark 只能是 ' + Object.keys(LM).join('、') + '，或者少了数字');
+  e(lm?.kind !== 'wings' || lm.at.length && num(...lm.at), 'wings 的 at 要写成一串米数');
+  for (const c of t.canopies || []) e(num(c.at, c.len, c.off, c.r, c.h, c.step, c.rise, c.color) && c.step > 4 && (c.side === 1 || c.side === -1), 'canopies 少了数字');
   e(lm?.kind !== 'hotel' || t.skyline, 'hotel 要有 skyline，它借用远处楼房的材质');
   e(num(t.roof) && t.stands?.every(s => s.length === 5 && num(...s) && Math.abs(s[1]) === 1), 'roof 或 stands 不对');
   e(num(t.boardWalls) && t.boards?.length === 5 && t.boards.every(b => b[0] && color(b[1]) && color(b[2])), 'boards 要正好 5 条，每条是文字、底色、字色');
@@ -82,7 +84,8 @@ for (const l of all) {
 const OLDS = { s26: 'r1 r2 r3 r4 r5 r6|ALO ANT H26 HAD LAW LEC LIN NOR PIA RUS STR V26',
   s26_22: 'r1 r2 r3 r4 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26',
   s26_12: 'r7 r2 r8 r9 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26',
-  s26_15: 'r7 r13 r2 r8 r14 r9 r15 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26' };
+  s26_15: 'r7 r13 r2 r8 r14 r9 r15 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26',
+  s26_19: 'r16 r7 r17 r13 r2 r8 r14 r9 r18 r15 r19 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26' };
 for (const [id, was] of Object.entries(OLDS)) {
   const s = G.SEASONS[id]; if (no(s, '已发布的赛季 ' + id + ' 不见了')) no(s.rounds.map(r => r.id).join(' ') + '|' + [...s.grid].sort().join(' ') === was, `已发布的赛季 ${id} 改了分站或车手，玩家的积分会乱`);
 }

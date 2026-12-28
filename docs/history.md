@@ -176,3 +176,25 @@
 ## 后视镜支架
 
 没有查到 2021 年赛车支架的公开尺寸。能参考的是 [2022 技术规则 3.6.4](https://www.fia.com/sites/default/files/2022_formula_1_technical_regulations_-_iss_4_-_2021-04-30.pdf)：后支架截面高不超过 50 毫米、厚不超过 10 毫米，而且是竖着的薄片。第二阶段的外侧支架是一片 36 到 46 毫米宽、横着摊开的带子，方向不对，也偏宽。现在改成竖着的薄片，高 22 到 28 毫米，厚约 6 毫米；内侧支架从 34 到 46 毫米收到 23 到 30 毫米。
+
+## 巴塞罗那、墨西哥城、上海、雪邦
+
+核对时间 2026-12-29。中心线同样来自 bacinger/f1-circuits，点比较稀，多磨圆了几遍，一圈因此短了一点。
+
+| 项目 | 巴塞罗那 | 墨西哥城 | 上海 | 雪邦 |
+|---|---|---|---|---|
+| 一圈，游戏里 | 4612 米 | 4209 米 | 5349 米 | 5463 米 |
+| 一圈，资料 | 4657 米 | 4304 米 | 5451 米 | 5543 米 |
+| 全圈高差，游戏里 | 29.2 米 | 2.8 米 | 7.2 米 | 21.5 米 |
+| 全圈高差，资料 | 29.6 米 | 2.8 米 | 7.4 米 | 22 米 |
+| 2026 年杆位 | 1:14.679，拉塞尔 | 1:16.514，汉密尔顿 | 1:32.064，安东内利 | 1:35.130，维斯塔潘 |
+| 游戏里的极限圈速 | 1:17.2 | 1:14.5 | 1:36.2 | 1:36.8 |
+
+- 高差取自 Formula1.com 的 [Highs and lows](https://www.formula1.com/en/latest/article/highs-and-lows-which-f1-track-has-the-most-elevation-changes-.7I9JEcBw3R2AqXbnJ6hyvc)。里面写明：巴塞罗那 12 号弯出口最高、1 号弯最低；上海 2 号弯最高、后直道最低；雪邦的 22 米在 3 号弯和 11 号弯之间，没写哪头高，游戏里按 11 号弯高来做。墨西哥城几乎是平的。
+- 杆位查自 Crash.net：[巴塞罗那](https://www.crash.net/f1/results/1098058/1/2026-f1-barcelona-grand-prix-full-qualifying-results)、[墨西哥城](https://www.crash.net/f1/results/1109056/1/f1-mexico-grand-prix-full-qualifying-results)、[上海](https://www.crash.net/f1/results/1091362/1/2026-f1-chinese-grand-prix-qualifying-results)、[雪邦](https://www.crash.net/f1/results/1106313/1/f1-bahrain-grand-prix-malaysia-full-qualifying-results)。
+- **雪邦**：2026 年 10 月第一个周末办的是“在马来西亚举行的巴林大奖赛”（Formula1.com、Crash.net），所以排在蒙扎和奥斯汀之间。双面的主看台夹在两条长直道中间，顶棚照棕榈叶的样子设计，赛道建在油棕园里，路宽 16 到 20 米（[RacingCircuits.info](https://www.racingcircuits.info/asia/malaysia/sepang.html)）。
+- **上海**：主看台两头各有一座像翼一样跨过赛道的楼（维基百科），里面是新闻中心和餐厅；另外两片看台上方是两排像睡莲叶子的圆形膜顶（[Building](https://www.building.co.uk/buildings/shanghai-zoom/3037153.article)）。路宽 13 到 15 米（[Tilke](https://tilke.de/portfolio/shanghai-international-circuit/)）。后直道约 1.2 公里。
+- **墨西哥城**：后半圈穿过体育场的看台，海拔 2200 多米（Formula1.com）。空气稀薄对下压力和阻力的影响**没有做**，所以游戏里的极限圈速比真实杆位还快约 2 秒。
+- **巴塞罗那**：用的是 2023 年以后没有减速弯的走法（Formula1.com）。4 号弯到 5 号弯是下坡刹车。
+
+**近似和创作的部分**：弯道之间的高度、看台的位置和大小、体育场的样子、翼形楼和膜顶的尺寸、树、远处的楼房；膜顶放在上海 13 号弯外侧是估的。

@@ -3,7 +3,7 @@
 (() => {
   /* 赛道数据里 landmark.kind 能用的值。EARLY 在种树之前建，树会避开；LANDMARK 要等远处楼房的材质建好 */
   const LANDMARK = { hotel: "buildHotel" },
-    EARLY = { banking: "buildBanking", wheel: "buildWheel", tower: "buildTower" };
+    EARLY = { banking: "buildBanking", wheel: "buildWheel", tower: "buildTower", wings: "buildWings" };
   const P0 = G.World.prototype,
     VC = "#include <common>",
     BV = "#include <begin_vertex>",
@@ -537,6 +537,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
     const LM = def.landmark;
     if (T.cross) this.buildCrossing(grp);
     if (LM && EARLY[LM.kind]) this[EARLY[LM.kind]](grp, LM);
+    if (def.canopies) this.buildCanopies(grp, def.canopies);
     const free = (x, z) => {
       for (const b of this.obst) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < b[2] * b[2]) return false;
       return true;
@@ -580,7 +581,9 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
         put(x, z, pick(), 0.8 + R() * 0.6);
       }
     }
-    for (const m of this.cards(tm, A, 240, quad)) grp.add(m);
+    // 弯道内侧和相邻的路段靠得近时，上面按离中心线多远来避，会有几棵落在宽的缓冲区里，去掉
+    const B0 = A.filter(a => !this.inWalls(a[0], a[2]));
+    for (const m of this.cards(tm, B0, 240, quad)) grp.add(m);
     // 路边草丛
     if (!def.ground.desert && q.grass) {
       const B = [],
@@ -693,6 +696,18 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       S.push([z - c, top + 4.3 + s, z + c, top + 4.3 - s, 0, 0.035]);
     }
     return G.skyVis(S, W.q.hi ? 96 : 40, W.E);
+  };
+  /* 这个点在不在两边护墙之间 */
+  P0.inWalls = function (x, z) {
+    const T = this.T;
+    for (let i = 0; i < T.N; i += 2) {
+      const dx = x - T.x[i],
+        dz = z - T.z[i];
+      if (Math.abs(dx * T.tx[i] + dz * T.tz[i]) > T.ds * 2) continue;
+      const n = dz * T.tx[i] - dx * T.tz[i];
+      if (n > -T.wl[i] - 1 && n < T.wr[i] + 1) return true;
+    }
+    return false;
   };
   P0.buildStands = function (grp) {
     const T = this.T,

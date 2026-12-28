@@ -53,6 +53,7 @@ G.Menu = U => {
       if (k < SE) e.setAttribute("aria-pressed", k === i);
       e.hidden = kind !== (k < NH ? 0 : k < SE ? 1 : 2);
     });
+    $("thumbs").classList.toggle("many", [...$("thumbs").children].filter(e => !e.hidden).length > 15); // 宽屏上多排一列
     [...$("tabs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === kind));
     const bg = L ? i : U.season.menu();
     [...$("bg").children].forEach((e, k) => {
