@@ -2,7 +2,7 @@
    规则见 docs/architecture.md 的“存档”。 */
 "use strict";
 (() => {
-  const VER = 2, // 格式版本。改格式就加 1，并在 UP 里加一段，旧的段落不删
+  const VER = 3, // 格式版本。改格式就加 1，并在 UP 里加一段，旧的段落不删
     KEY = "lastkm.v1"; // 键名里的 v1 是老名字，不是版本号，改了会丢玩家的成绩
   /* 第 0 版的 at 是关卡序号，按当时的顺序换成代号。这张表写死，以后加关卡也不改 */
   const OLD = "br08 gb20 br16 ad21 br26 ad26 sp_int sp_sil sp_yas".split(" ");
@@ -47,6 +47,8 @@
     o => {
       if (plain(o.season)) o.season = withQuali(o.season);
     },
+    /* 第 3 版的正赛成绩多了 form。以前跑的站没有，下一站的对手就不迁就 */
+    () => {},
   ];
   const upgrade = o => {
     let v = Number.isInteger(o.v) && o.v >= 0 ? o.v : 0;
@@ -105,11 +107,13 @@
     const seen = new Set(),
       laps = int(o.laps, 1, 99);
     need(o.sky === "dry" || o.sky === "rain");
+    const form = opt(o.form, -1, 10);
     return {
       laps,
       sky: o.sky,
       diff: diffOf(o.diff),
       seed: num(o.seed, -1e10, 1e10),
+      ...(form == null ? {} : { form }), // 可选：退赛的和以前跑的站没有
       tries: int(o.tries, 1, 1e4),
       rows: o.rows.map((q, i) => {
         need(plain(q) && se.grid.includes(q.driver) && !seen.has(q.driver) && q.pos === i + 1);
@@ -159,14 +163,16 @@
       ids = se.rounds.map(r => r.id),
       st = { id: o.id, born: num(o.born, 0, 8e15), res: {}, tries: {}, quali: {}, qtries: {} };
     for (const part of [o.res, o.tries, o.quali, o.qtries]) for (const k of Object.keys(part)) need(ids.includes(k), "newer");
+    // 要一站接一站。接过旧赛季的不查：新加的站插在前面，旧的站已经跑过，中间会有空
+    const inRow = i => !i || !!st.res[ids[i - 1]] || !!se.takes;
     ids.forEach((k, i) => {
       for (const T of ["tries", "qtries"]) if (o[T][k] !== undefined) st[T][k] = int(o[T][k], 0, 1e4);
       if (o.quali[k] !== undefined) {
-        need(!i || st.res[ids[i - 1]]); // 前一站跑完才轮到这一站排位
+        need(inRow(i)); // 前一站跑完才轮到这一站排位
         st.quali[k] = cleanQuali(se, o.quali[k]);
       }
       if (o.res[k] === undefined) return;
-      need(!i || st.res[ids[i - 1]]); // 要一站接一站
+      need(inRow(i));
       st.res[k] = cleanRound(se, o.res[k]);
     });
     return st;
@@ -235,6 +241,7 @@
       this.ls = ls;
       this.ok = true; // 浏览器有没有让我们存
       this.note = "";
+      this.found = false; // 这次打开找回了丢掉的赛季
       const raw = this.get(KEY),
         r = parse(raw);
       this.S = r.S;
@@ -254,6 +261,23 @@
         this.put(KEY + ".bad", raw);
         this.note = "浏览器里的存档有一部分读不出来，原文已经另存一份，读得出的部分照常使用。";
       }
+      this.rescue();
+    }
+    /* 2026-12-28 之前的版本，旧赛季接到新赛程以后，第二次打开会当成坏存档，赛季就不见了，原文在 .bad 里。
+       现在的赛季还没跑过时，把它找回来。找回以后原文挪到 .old，免得以后又找一次 */
+    rescue() {
+      const ran = st => !!st && Object.keys(st.res).length + Object.keys(st.quali).length > 0,
+        raw = this.get(KEY + ".bad");
+      if (!raw || ran(this.S.season)) return;
+      try {
+        const st = cleanSeason(upgrade(JSON.parse(raw)).season);
+        if (!ran(st) || !this.put(KEY + ".old", raw)) return;
+        this.S.season = st;
+        this.save();
+        this.put(KEY + ".bad", "");
+        this.note = "上次没读出来的赛季已经找回来了。";
+        this.found = true;
+      } catch (e) {}
     }
     get(k) {
       try {

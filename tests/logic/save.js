@@ -76,6 +76,28 @@ ok({}.polluted === undefined && V.read(file.replace('"best": {', '"best": {"__pr
   eq([q(d => { d.quali.r3.rows.pop(); }), q(d => { d.quali.r3.rows[0].q = []; }), q(d => { d.quali.r3.rows[0].q = [1, 2, 3, 4]; }), q(d => { d.quali.r3.rows[11].q = [80, 80, 80]; }), q(d => { d.quali.r3.rows[1].driver = d.quali.r3.rows[0].driver; }), q(d => { d.quali.r3.rows[0].q[0] = '<b>'; }), q(d => { d.quali.r3.sky = 'x'; }), q(d => { d.quali.r5 = d.quali.r3; }), q(d => { d.quali.r9 = d.quali.r3; }), q(d => { d.quali.r3.diff = 7; }), q(d => { d.qtries.r3 = -1; }), q(d => { d.quali = 3; })],
     ['damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'damaged', 'newer', 'newer', 'damaged', 'damaged'], '坏的排位成绩'); }
 
+// 旧赛季接到新赛程，中间会空着新加的站：每种旧赛季、停在每一站，换过去以后存了再开都要在。以前这里会丢赛季
+{ const flat = st => st && ['res', 'tries', 'quali', 'qtries'].map(k => Object.entries(st[k]).sort((a, b) => (a[0] < b[0] ? -1 : 1))).concat(st.id, st.born); // 分站的先后不算
+  const now = R.open(), N = G.SEASONS[now], rows = N.grid.map((d, k) => ({ driver: d, pos: k + 1, status: 'fin', time: 400 + k, gap: k, lapsDown: 0, stops: 1, best: 80, penalty: 0 }));
+  const go = (st, n) => { for (let i = 0; i < n; i++) { const r = R.next(st); qual(st, r); R.record(st, r, { laps: 5, sky: 'dry', diff: 1, seed: 1, rows }); } return st; };
+  const qual = (st, r) => R.recordQuali(st, r, { sky: 'dry', diff: 1, seed: 1, form: null, rows: N.grid.map((d, k) => ({ driver: d, pos: k + 1, q: [80] })) });
+  for (const id of N.takes) for (let n = 0; n < G.SEASONS[id].rounds.length; n++) for (const half of [0, 1]) {
+    const was = go(R.fresh(id, 5), n), at = `${id} 跑完 ${n} 站${half ? '又排了位' : ''}`; if (half) qual(was, R.next(was)); const st = R.move(was, now), [s, b] = open({ ...old, season: st });
+    ok(!s.note && !b.d[K + '.bad'], at + '，换到新赛程后被当成坏存档'); eq(flat(s.S.season), flat(st), at + '，存了再开不一样'); eq(V.read(V.pack(s.S, 1, '')).data && 1, 1, at + '，存成文件读不回来');
+    if (!n && !half) continue;
+    // 已经丢了的：原文在 .bad 里，打开就找回来。新赛季已经跑了就不动
+    const raw = JSON.stringify({ ...old, v: 2, season: st }), lost = (season) => { const x = box({ [K]: JSON.stringify({ ...old, v: 2, season }), [K + '.bad']: raw }); return [new V.Store(x), x]; }, [t, tb] = lost(null);
+    eq(flat(t.S.season), flat(st), at + '，丢了的赛季没找回来'); ok(tb.d[K + '.old'] === raw && !tb.d[K + '.bad'] && !new V.Store(tb).note, '找回以后又找了一次'); eq(flat(lost(R.fresh(now, 9))[0].S.season), flat(st), at + '，新赛季还没跑，应该找回旧的');
+    eq(lost(go(R.fresh(now, 9), 1))[0].S.season.born, 9, '新赛季已经跑了，不该被换掉');
+    // 找回来以后再跑一站，带上 form，再开两次都还在，原来的站一站不少
+    const r = R.next(t.S.season), had = Object.keys(st.res); if (!t.S.season.quali[r.id]) qual(t.S.season, r); R.record(t.S.season, r, { laps: 5, sky: 'dry', diff: 1, seed: 1, form: -.03, rows }); t.save();
+    for (let k = 0; k < 2; k++) { const x = new V.Store(tb), q = x.S.season; ok(q && !x.note && q.res[r.id].form === -.03 && had.every(d => q.res[d] && !('form' in q.res[d])) && Object.keys(q.res).length === had.length + 1, at + '，找回以后再跑一站，再开就不对'); x.save(); }
+    const nx = R.next(t.S.season); if (nx) { if (!t.S.season.quali[nx.id]) qual(t.S.season, nx); const L = R.level(t.S.season, nx), E = R.short(nx).sprint.ease; ok(L.sprint.ease[1] < E[1] && L.sprint.ease[0] === E[0] && L.sprint.ease[2] === E[2], at + '，找回以后下一站没照新成绩迁就'); }
+  }
+  // 6 站的换成 12 站时丢的（第一批上线那时候），也找得回来，再换到现在的
+  { const st = R.move(go(R.fresh('s26_22', 5), 3), 's26_12'), x = box({ [K]: JSON.stringify({ ...old, v: 2, season: null }), [K + '.bad']: JSON.stringify({ ...old, v: 2, season: st }) }), s = new V.Store(x); eq(flat(s.S.season), flat(st), '12 站那时候丢的没找回来');
+    s.S.season = R.move(s.S.season, now); s.save(); const q = new V.Store(x).S.season; eq([q.id, Object.keys(q.res).length], [now, 3], '找回来再换到现在的赛程，再开不对'); } }
+
 // 自动更新文件：假的文件句柄
 const disk = (text = '') => ({ name: 'a.json', text, perm: 'granted', writes: 0, async queryPermission() { return this.perm; }, async requestPermission() { return (this.perm = this.ask || this.perm); },
   async getFile() { if (this.gone) throw Object.assign(new Error(), { name: 'NotFoundError' }); return { text: async () => this.text }; },

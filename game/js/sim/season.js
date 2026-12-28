@@ -76,7 +76,27 @@
     level(st, r) {
       const se = Season.of(st),
         grid = Season.grid(st, r).map(id => (id === se.me ? "me" : id));
-      return G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace, box: Season.box(se), dense: se.dense });
+      const L = G.shortLevel(Season.short(r), { sky: r.sky, grid, pace: se.pace, box: Season.box(se), dense: se.dense });
+      return se.adapt ? Object.assign({}, L, { sprint: Object.assign({}, L.sprint, { ease: Season.ease(st, L.sprint.ease) }) }) : L;
+    },
+    /* 正赛里各种节奏的对手整体放慢多少：照玩家同一种节奏下最近一站的快慢调一点，进场时就定好。
+       赛季没写 adapt、还没跑过、或者成绩里没有 form（旧存档、退赛）时，就是短赛原来的 ease */
+    ease(st, ease) {
+      const { mid, gain, band } = Season.of(st).adapt,
+        form = Season.form(st, "res");
+      return band.map(([up, down], i) => {
+        const e = ease ? ease[i] : 0;
+        return form[i] == null ? e : e + G.clamp((form[i] - mid) * gain, -up, down);
+      });
+    },
+    /* 同一种对手节奏下，玩家最近一次有多快。part 是 quali 或 res */
+    form(st, part) {
+      const form = {};
+      for (const p of Season.of(st).rounds) {
+        const w = st[part][p.id];
+        if (w && w.form != null) form[G.diff(w.diff).pace] = w.form;
+      }
+      return form;
     },
     /* 某一站排位赛的关卡。种子由赛季的 born 和分站代号里的数字定死，重开不会换一批对手成绩，也不会换天气 */
     qualiLevel(st, r) {
@@ -94,13 +114,7 @@
           wearLaps: 1e6,
           wx: [wet ? [0, q.wet[1], q.wet[2]] : [0, 0, 0]],
         });
-      // 同一种对手节奏下，玩家最近一次排位有多快
-      const form = {};
-      for (const p of se.rounds) {
-        const w = st.quali[p.id];
-        if (w && w.form != null) form[G.diff(w.diff).pace] = w.form;
-      }
-      return Object.assign({}, L, { quali: q, seed, form, sprint });
+      return Object.assign({}, L, { quali: q, seed, form: Season.form(st, "quali"), sprint });
     },
     /* 记下排位赛的成绩，返回存进去的那一份。已经有成绩的不改 */
     recordQuali(st, r, res) {
@@ -120,12 +134,13 @@
     /* 记下一站的成绩，返回存进去的那一份。已经有成绩的站不改 */
     record(st, r, res) {
       if (st.res[r.id]) return st.res[r.id];
-      const { laps, sky, diff, seed } = res;
+      const { laps, sky, diff, seed, form } = res;
       st.res[r.id] = {
         laps,
         sky,
         diff,
         seed,
+        ...(form == null ? {} : { form }),
         tries: Math.max(1, st.tries[r.id] || 1),
         rows: res.rows.map(q => ({
           driver: q.driver,

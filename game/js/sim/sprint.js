@@ -126,6 +126,8 @@
             sharp: rn(),
             pit: null,
             out: false,
+            s0: s,
+            own: 0, // 跑到现在用的时间，扣掉了拉近差距时加快、放慢的那部分
           });
         k++;
         if (!roll) {
@@ -341,6 +343,7 @@
           const g = t0 - this.timeAt(c.s);
           c.push = g > 0 ? bk[0] * ease(1.5, 13, g) : -bk[1] * (c.id === "NOR" && this.script ? 0.5 : 1) * ease(2.5, 17, -g);
         }
+        c.own += dt * (c.pit ? 1 : 1 + (c.push || 0));
         if (c.pit) this.rail(c, dt);
         else this.racer(c, dt);
         if (c.s > lead) lead = c.s;
@@ -900,6 +903,7 @@
         sky: this.wxK.length > 1 ? "rain" : "dry",
         diff: this.opt.diff,
         seed: this.seed,
+        form: this.quit ? null : this.form(add),
         rows: rows.map(q => {
           const out = q.down > 50;
           return {
@@ -916,6 +920,15 @@
           };
         }),
       };
+    }
+    /* 玩家整场的平均速度，相当于快慢表里的多少：0.01 就是每圈比参考圈速慢百分之一。
+       拿同场的对手当尺子，天气、进站和赛道都一样；对手这一站被调快、调慢了多少不影响它。下一站的对手照它迁就 */
+    form(add) {
+      const A = [];
+      for (const c of this.cars) if (!c.out) A.push(c.own / (c.s - c.s0) / (1 + c.pace));
+      if (!A.length) return null;
+      A.sort((a, b) => a - b);
+      return Math.round(((this.t + add) / (this.pAbs - this.start) / A[A.length >> 1] - 1) * 1e4) / 1e4;
     }
     /* 玩家主动退赛：其他车按当前位置、剩余圈数和各自的快慢推算到终点，还没进站的加上进站时间 */
     retire() {
