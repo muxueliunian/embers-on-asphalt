@@ -70,7 +70,7 @@ for (const l of all) {
   e(G.TRACKS[l.track], '没有赛道 ' + l.track);
   e(G.SPEC[l.spec], '没有赛车 ' + l.spec);
   e(G.ENVS[l.env], '没有天气 ' + l.env);
-  e(l.poster && has(l.poster), '没有海报 ' + l.poster);
+  e(l.poster && has(l.poster), '没有海报 ' + l.poster); e(l.poster && has(l.poster.replace('poster-', 'thumb-')), '没有列表用的小图：' + l.poster);
   for (const q of ['lo', 'hi']) {
     e(has(`geo/cp_${l.geo || l.id}_${q}.json`), `没有座舱 cp_${l.geo || l.id}_${q}.json`);
     for (const f of ['whl', 'glove_c']) e(has(`tex/${l.glove || l.id}_${f}_${q}.webp`), `没有贴图 ${l.glove || l.id}_${f}_${q}.webp`);

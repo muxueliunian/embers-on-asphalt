@@ -12,7 +12,7 @@ class S(http.server.ThreadingHTTPServer):
 s=S(('127.0.0.1',8931),H);threading.Thread(target=s.serve_forever,daemon=True).start()
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 B='http://127.0.0.1:8931/embers-on-asphalt/';h=op.open(B).read().decode();u=set(re.findall(r'(?:src|href)="([^"$]+)"',h));js=''.join(open(os.path.join(d,f),encoding='utf-8').read() for d,_,F in os.walk(R+'/js') for f in F if f!='three.min.js')
-u|=set(re.findall(r'url\(([^)]+)\)',open(R+'/style.css',encoding='utf-8').read()))|set(re.findall(r'poster-[\w-]+\.jpg',js))|{'tex/'+f for f in os.listdir(R+'/tex')}|{'geo/'+f for f in os.listdir(R+'/geo')}
+u|=set(re.findall(r'url\(([^)]+)\)',open(R+'/style.css',encoding='utf-8').read()))|{q for f in re.findall(r'poster-[\w-]+\.jpg',js) for q in (f,f.replace('poster-','thumb-'))}|{'tex/'+f for f in os.listdir(R+'/tex')}|{'geo/'+f for f in os.listdir(R+'/geo')}
 bad=[]
 for x in sorted(u):
     if x.startswith('https://fonts'):continue

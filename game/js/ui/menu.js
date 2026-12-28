@@ -28,9 +28,11 @@ G.Menu = U => {
     if (old) out.push((b ? "" : w) + "以前的最好成绩（没分难度）：" + old.text);
     return out.join("。");
   };
-  $("bg").innerHTML = LV.map(L => `<img src="${L.poster}" alt="">`).join("");
+  // 大图选到才下载，下载完之前先铺着小图。列表都用小图，藏着的标签页里的不下载
+  const small = poster => poster.replace("poster-", "thumb-");
+  $("bg").innerHTML = LV.map(() => `<img alt="">`).join("");
   const thumb = (cls, attr, poster, text) =>
-    `<button type="button"${cls} ${attr}><img src="${poster}" alt=""><span>${text}</span></button>`;
+    `<button type="button"${cls} ${attr}><img loading="lazy" src="${small(poster)}" alt=""><span>${text}</span></button>`;
   $("thumbs").innerHTML = [
     ...LV.map((L, i) => {
       const say = (L.short ? "短赛，" : L.year + " 年" + L.gp + "，") + L.title;
@@ -53,7 +55,13 @@ G.Menu = U => {
     });
     [...$("tabs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === kind));
     const bg = L ? i : U.season.menu();
-    [...$("bg").children].forEach((e, k) => e.classList.toggle("on", k === bg));
+    [...$("bg").children].forEach((e, k) => {
+      if (k === bg && !e.getAttribute("src")) {
+        e.setAttribute("style", `background:url(${small(LV[k].poster)}) 50% 45%/cover`);
+        e.setAttribute("src", LV[k].poster);
+      }
+      e.classList.toggle("on", k === bg);
+    });
     // 列表放不下时，把选中的滚到看得见的地方
     const now = [...$("thumbs").children].find(e => !e.hidden && e.getAttribute("aria-pressed") === "true");
     if (now && now.scrollIntoView) now.scrollIntoView({ block: "nearest" });

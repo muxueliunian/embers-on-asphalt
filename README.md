@@ -181,7 +181,7 @@ game/               游戏本体，部署时只需要这个文件夹
   js/               全部代码，按 index.html 里的顺序加载，共用全局对象 G
   tex/              贴图，_lo 给手机，_hi 给电脑
   geo/              座舱和对手车的几何数据
-  poster-*.jpg      选关页的背景图
+  poster-*.jpg      选关页的背景图，选到才下载；thumb-*.jpg 是列表用的小图
 tools/              离线建模和素材生成脚本，说明见 tools/README.md
 tests/              测试脚本，说明见 tests/README.md
 docs/architecture.md  怎么分层，怎么加赛道、关卡和赛季，存档的格式
