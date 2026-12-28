@@ -241,6 +241,7 @@
       this.ls = ls;
       this.ok = true; // 浏览器有没有让我们存
       this.note = "";
+      this.found = false; // 这次打开找回了丢掉的赛季
       const raw = this.get(KEY),
         r = parse(raw);
       this.S = r.S;
@@ -265,16 +266,17 @@
     /* 2026-12-28 之前的版本，旧赛季接到新赛程以后，第二次打开会当成坏存档，赛季就不见了，原文在 .bad 里。
        现在的赛季还没跑过时，把它找回来。找回以后原文挪到 .old，免得以后又找一次 */
     rescue() {
-      const now = this.S.season,
+      const ran = st => !!st && Object.keys(st.res).length + Object.keys(st.quali).length > 0,
         raw = this.get(KEY + ".bad");
-      if (!raw || (now && Object.keys(now.res).length + Object.keys(now.quali).length)) return;
+      if (!raw || ran(this.S.season)) return;
       try {
         const st = cleanSeason(upgrade(JSON.parse(raw)).season);
-        if (!st || !Object.keys(st.res).length || !this.put(KEY + ".old", raw)) return;
+        if (!ran(st) || !this.put(KEY + ".old", raw)) return;
         this.S.season = st;
         this.save();
         this.put(KEY + ".bad", "");
         this.note = "上次没读出来的赛季已经找回来了。";
+        this.found = true;
       } catch (e) {}
     }
     get(k) {
