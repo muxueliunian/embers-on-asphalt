@@ -5,7 +5,7 @@ const bad = [], no = (ok, t) => { if (!ok) bad.push(t); return ok; };
 const has = f => fs.existsSync(GAME + f), num = (...a) => a.every(Number.isFinite), color = c => /^#[0-9a-f]{6}$/i.test(c);
 
 /* 已经发布的代号。玩家的成绩和进度靠它认，只能往后加，不能删改 */
-const OLD = 'br08 gb20 br16 ad21 br26 ad26 sp_int sp_sil sp_yas sp_mon sp_spa sp_suz'.split(' ');
+const OLD = 'br08 gb20 br16 ad21 br26 ad26 sp_int sp_sil sp_yas sp_mon sp_spa sp_suz sp_aut sp_hun sp_aus'.split(' ');
 
 // 脚本清单
 const list = load.list(), walk = d => fs.readdirSync(GAME + d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? walk(d + f.name + '/') : d + f.name);
@@ -24,6 +24,8 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
   e(!t.banked || t.banked.at.length === 4 && num(t.banked.angle, ...t.banked.at), 'banked 要有四个位置和角度');
   e((t.fastBends || []).every(q => q.length === 2 && num(...q) && q[0] < q[1] && q[0] >= 0 && q[1] <= 1), 'fastBends 每条是两个进度，先小后大');
   e(t.lineEdge === undefined || (t.lineEdge >= 1.5 && t.lineEdge < t.width / 2), 'lineEdge 不小于 1.5 米，也不能越过路中线');
+  e(t.soften === undefined || Number.isInteger(t.soften) && t.soften >= 14 && t.soften <= 80, 'soften 是 14 到 80 的整数');
+  e(!t.paint || t.paint.length === 2 && t.paint.every(color), 'paint 要是两种颜色');
   e((t.puddles || []).every(p => p.length === 4 && num(...p)), 'puddles 每条是四个数字');
   const p = t.pit;
   if (e(p && num(p.in, p.a, p.b, p.out) && Array.isArray(p.ex), '缺 pit，或者里面少了 in、a、b、ex、out')) {
@@ -39,7 +41,7 @@ for (const [id, t] of Object.entries(G.TRACKS)) {
     for (const m of ['c', 'n']) for (const q of ['lo', 'hi']) e(has(`tex/tree_${r.set}_${m}_${q}.webp`), `没有树的贴图 tree_${r.set}_${m}_${q}.webp`);
   }
   e(!t.skyline || num(t.skyline.count, t.skyline.dist, t.skyline.height), 'skyline 不全');
-  const lm = t.landmark, LM = { hotel: ['at'], banking: ['at', 'turn', 'from', 'to'], wheel: ['at', 'side', 'dist', 'size', 'yaw'] };
+  const lm = t.landmark, LM = { hotel: ['at'], banking: ['at', 'turn', 'from', 'to'], wheel: ['at', 'side', 'dist', 'size', 'yaw'], tower: ['at', 'side', 'dist', 'height'] };
   e(!lm || LM[lm.kind] && num(...LM[lm.kind].map(k => lm[k])), 'landmark 只能是 ' + Object.keys(LM).join('、') + '，或者少了数字');
   e(lm?.kind !== 'hotel' || t.skyline, 'hotel 要有 skyline，它借用远处楼房的材质');
   e(num(t.roof) && t.stands?.every(s => s.length === 5 && num(...s) && Math.abs(s[1]) === 1), 'roof 或 stands 不对');
@@ -79,7 +81,8 @@ for (const l of all) {
 // 赛季。分站代号、车手和发车名单发布后不能改，玩家的积分靠它们认
 const OLDS = { s26: 'r1 r2 r3 r4 r5 r6|ALO ANT H26 HAD LAW LEC LIN NOR PIA RUS STR V26',
   s26_22: 'r1 r2 r3 r4 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26',
-  s26_12: 'r7 r2 r8 r9 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26' };
+  s26_12: 'r7 r2 r8 r9 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26',
+  s26_15: 'r7 r13 r2 r8 r14 r9 r15 r1 r3 r11 r4 r10 r12 r5 r6|ALB ALO ANT BEA BOR BOT COL GAS H26 HAD HU2 LAW LEC LIN NOR O26 P26 PIA RUS S26 STR V26' };
 for (const [id, was] of Object.entries(OLDS)) {
   const s = G.SEASONS[id]; if (no(s, '已发布的赛季 ' + id + ' 不见了')) no(s.rounds.map(r => r.id).join(' ') + '|' + [...s.grid].sort().join(' ') === was, `已发布的赛季 ${id} 改了分站或车手，玩家的积分会乱`);
 }

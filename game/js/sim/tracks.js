@@ -56,8 +56,8 @@
     };
     let R = resample(fine),
       pts = R.out;
-    for (let it = 0; it < 14; it++) {
-      // 平滑掉 1 米取整带来的抖动
+    for (let it = 0; it < (def.soften || 14); it++) {
+      // 平滑掉 1 米取整带来的抖动。soften 大一些，弯就圆一些
       const N = pts.length,
         q = pts.map((p, i) => {
           const a = pts[(i + N - 1) % N],

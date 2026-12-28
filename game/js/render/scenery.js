@@ -3,7 +3,7 @@
 (() => {
   /* 赛道数据里 landmark.kind 能用的值。EARLY 在种树之前建，树会避开；LANDMARK 要等远处楼房的材质建好 */
   const LANDMARK = { hotel: "buildHotel" },
-    EARLY = { banking: "buildBanking", wheel: "buildWheel" };
+    EARLY = { banking: "buildBanking", wheel: "buildWheel", tower: "buildTower" };
   const P0 = G.World.prototype,
     VC = "#include <common>",
     BV = "#include <begin_vertex>",

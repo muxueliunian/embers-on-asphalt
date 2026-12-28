@@ -1,4 +1,4 @@
-/* 地标：8 字形赛道的立交桥、蒙扎的旧倾斜赛道、铃鹿的摩天轮。全部现场生成几何，没有贴图素材。
+/* 地标：8 字形赛道的立交桥、蒙扎的旧倾斜赛道、铃鹿的摩天轮、奥斯汀的观景塔。全部现场生成几何，没有贴图素材。
    在 scenery.js 种树之前建好，位置登记进 this.obst，树会避开。 */
 "use strict";
 (() => {
@@ -299,6 +299,100 @@
       m.frustumCulled = false;
       g.add(m);
     }
+    grp.add(g);
+  };
+
+  /* ---------- 观景塔 ---------- */
+  /* 白色塔身，顶上是平台，一排红色钢管从塔顶垂下来，在地面附近张开，成为舞台的顶棚 */
+  P0.buildTower = function (grp, L) {
+    const T = this.T,
+      o = {},
+      H = L.height,
+      F = H * 0.9, // 平台的高度
+      Z = new THREE.Vector3(0, 0, 1),
+      Q = new THREE.Quaternion(),
+      white = [],
+      red = [],
+      g = new THREE.Group();
+    const add = (to, a, b, w) => {
+      const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+        l = d.length();
+      Q.setFromUnitVectors(Z, d.multiplyScalar(1 / l));
+      to.push(
+        new THREE.Matrix4().compose(
+          new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2),
+          Q,
+          new THREE.Vector3(w, w, l),
+        ),
+      );
+    };
+    const at = L.at * T.len;
+    T.pos(at, L.side * (T.at(L.side < 0 ? T.wl : T.wr, at) + L.dist), o);
+    g.position.set(o.x, this.height(o.x, o.z) - 0.4, o.z);
+    g.rotation.y = -o.psi + (L.side * Math.PI) / 2; // 舞台朝着赛道
+    this.obst.push([o.x, o.z, 46]);
+    // 塔身：四根柱子，每层一圈横梁和斜撑
+    const R = 3.2,
+      C = [
+        [-R, -R],
+        [R, -R],
+        [R, R],
+        [-R, R],
+      ],
+      N = 14;
+    for (let j = 0; j < 4; j++) {
+      const a = C[j],
+        b = C[(j + 1) % 4];
+      add(white, [a[0], 0, a[1]], [a[0], F + 6, a[1]], 0.5);
+      for (let i = 0; i < N; i++) {
+        const y0 = (i / N) * F,
+          y1 = ((i + 1) / N) * F,
+          k = (i + j) & 1;
+        add(white, [a[0], y1, a[1]], [b[0], y1, b[1]], 0.26);
+        add(white, [a[0], k ? y0 : y1, a[1]], [b[0], k ? y1 : y0, b[1]], 0.18);
+      }
+    }
+    // 红色钢管：先贴着塔身下来，再往外张开成顶棚
+    const M = 18;
+    for (let i = 0; i < M; i++) {
+      const q = (i / (M - 1)) * 2 - 1,
+        P = [
+          [q * 5.2, H, 4.6],
+          [q * 5.4, H * 0.55, 5],
+          [q * 6.4, H * 0.3, 6],
+          [q * 9, H * 0.19, 9.5],
+          [q * 14, H * 0.135, 17],
+          [q * 19, H * 0.115, 28],
+          [q * 23, H * 0.118, 40],
+        ];
+      for (let k = 0; k < P.length - 1; k++) add(red, P[k], P[k + 1], 0.42);
+    }
+    for (const [y, z, x] of [
+      [0.135, 17, 14],
+      [0.115, 28, 19],
+      [0.118, 40, 23],
+    ])
+      add(red, [-x, H * y - 0.4, z], [x, H * y - 0.4, z], 0.34);
+    for (const x of [-17, 17]) add(white, [x, 0, 29], [x, H * 0.113, 29], 0.6);
+    const bx = new THREE.BoxGeometry(1, 1, 1);
+    for (const [list, color] of [
+      [white, 0xe4e6e6],
+      [red, 0xa3161d],
+    ]) {
+      const m = new THREE.InstancedMesh(bx, this.std({ color, roughness: 0.45, metalness: 0.1 }, null, "std"), list.length);
+      list.forEach((q, i) => m.setMatrixAt(i, q));
+      m.frustumCulled = false;
+      g.add(m);
+    }
+    const slab = (w, h, d, y, z, color) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.std({ color, roughness: 0.5 }, null, "std"));
+      m.position.set(0, y, z);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    };
+    slab(12.5, 0.6, 9.5, F, 0.4, 0xd8dbdc);
+    slab(12.2, 1.2, 9.2, F + 0.9, 0.4, 0x54707c); // 平台一圈玻璃
+    slab(36, 1.4, 14, 0.7, 24, 0x3a3d40); // 舞台
     grp.add(g);
   };
 })();

@@ -486,7 +486,7 @@ float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);r
         L = this.level,
         sc = this.scene,
         X = this.X,
-        { ground, gravel, runoffType } = T.def;
+        { ground, gravel, runoffType, paint } = T.def;
       const U = {
         tGC: { value: X.grassC },
         tGN: { value: X.grassN },
@@ -497,6 +497,8 @@ float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);r
         uDes: { value: ground.desert ? 1 : 0 },
         uDry: { value: ground.dry },
       };
+      // 弯外侧铺装区的彩色斜条
+      if (paint) [U.uPa, U.uPb] = paint.map(c => ({ value: new THREE.Color(c).convertSRGBToLinear() }));
       const inj = verge => s => {
         Object.assign(s.uniforms, this.U, U);
         s.vertexShader = s.vertexShader
@@ -515,6 +517,7 @@ float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);r
               "\n" +
               G.GLSL +
               "uniform sampler2D tGC,tGN,tVC,tVN,tAC,tAN,tMac;uniform float uDes,uDry,uWet;varying vec2 vG,vS;" +
+              (verge && paint ? "uniform vec3 uPa,uPb;" : "") +
               (verge ? "varying float vRun,vD,vBed,vOc;" : "") +
               "vec3 gNm;float gRo,gAO;",
           )
@@ -530,7 +533,7 @@ ${
   verge
     ? `vec3 v=texture2D(tVC,vG/1.35).rgb;vec3 vn=texture2D(tVN,vG/1.35).rgb;float bed=sst(.45,.55,vBed+(m2.r-.5)*.25);vec3 as=texture2D(tAC,vS/2.4).rgb*.35;as=mix(as,texture2D(tAC,vS/6.1).rgb*.35,.4)*(.95+.4*m1.g);vec3 an=texture2D(tAN,vS/2.4).rgb;float sk=0.;for(int i=0;i<2;i++){float o=(texture2D(tMac,vec2(.2+float(i)*.37,vS.y/120.)).r-.5)*34.;sk+=sst(.24,.13,abs(vD-7.-o))*sst(.5,.62,texture2D(tMac,vec2(float(i)*.4,vS.y/60.)).g);}as=mix(as,vec3(.014),clamp(sk,0.,1.)*.6);
 float run=sst(.35,.65,vRun+(m2.b-.5)*.10);
-if(uDes>.5){float blue=sst(1.05,1.12,vD)*sst(9.,8.9,vD);float st=step(.5,fract(vS.y*.055+vD*.03));vec3 pc=mix(vec3(.030,.075,.20),vec3(.060,.155,.32),st);as=mix(as,pc*(.75+.7*an.b),blue*(.70+.3*sst(.3,.7,an.b+m2.g*.3)));}
+if(uDes>.5){float blue=sst(1.05,1.12,vD)*sst(9.,8.9,vD);float st=step(.5,fract(vS.y*.055+vD*.03));vec3 pc=mix(vec3(.030,.075,.20),vec3(.060,.155,.32),st);as=mix(as,pc*(.75+.7*an.b),blue*(.70+.3*sst(.3,.7,an.b+m2.g*.3)));}${paint ? "{float on=sst(1.05,1.12,vD)*sst(11.,10.9,vD),st=fract(vS.y*.05+vD*.05);vec3 pc=st<.42?uPa:st<.5?vec3(.55):st<.92?uPb:vec3(.55);as=mix(as,pc*(.72+.7*an.b),on*(.72+.28*sst(.3,.7,an.b+m2.g*.3)));}" : ""}
 float eg=vD+(m2.g-.5)*.9+(m1.b-.5)*.8;float earth=sst(1.5,.15,eg)*(1.-run);gr=mix(gr,dirt*1.15,earth*.85);gNm=mix(gNm,vec3(vn.xy*2.-1.,0.),max(earth*.8,bed));gAO=mix(gAO,.35+.8*vn.b,max(earth,bed));gr=mix(gr,v*1.05,bed*(1.-run));
 gr=mix(gr,as,run);gNm=mix(gNm,vec3(an.xy*2.-1.,0.)*.8,run);gRo=mix(gRo,.9,run);gAO=mix(gAO,1.,run);float pud=sst(.56,.68,m2.r*.5+m1.r*.5+earth*.10+bed*.04)*uWet;gr*=mix(1.,.50,uWet*(.6+.4*pud));gRo=mix(gRo,mix(.45,.07,pud),uWet*mix(.55,1.,run));gNm*=1.-.9*pud;`
     : "gr*=mix(1.,.62,uWet);gRo=mix(gRo,.6,uWet);"
@@ -549,7 +552,7 @@ diffuseColor.rgb=gr;`,
           );
       };
       const mat = G.patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), inj(false), "gnd2"),
-        vm = G.patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), inj(true), "verge2"),
+        vm = G.patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), inj(true), paint ? "verge2p" : "verge2"),
         grp = new THREE.Group();
       const run = (this.runAt = i => {
           const c = T.corner[i];
