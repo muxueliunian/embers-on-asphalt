@@ -486,7 +486,8 @@ float lamp=sst(.07+sp,0.,ms)*sst(.42+sp*2.5,.30,hh)*uCar[i].z*sst(.05,.3,gWet);r
         L = this.level,
         sc = this.scene,
         X = this.X,
-        { ground, gravel, runoffType, paint } = T.def;
+        { ground, gravel, runoffType, paint, water } = T.def,
+        { sand, turf } = ground;
       const U = {
         tGC: { value: X.grassC },
         tGN: { value: X.grassN },
@@ -528,12 +529,13 @@ float dist=length(vViewPosition);vec3 m1=texture2D(tMac,vG/71.).rgb,m2=texture2D
 vec3 g1=texture2D(tGC,vG/1.6).rgb,g2=texture2D(tGC,mat2(.6,.8,-.8,.6)*vG/4.9).rgb;vec3 n1=texture2D(tGN,vG/1.6).rgb;vec3 gr=mix(g1,g2,.3+.4*far);gAO=mix(.35+.9*n1.b,1.,far*.7);
 gr*=.55+1.05*m2.g;gr*=vec3(.86,1.,.86);gr=mix(gr,gr*vec3(1.9,1.45,.95),sst(.42,.80,m1.g*.6+m2.r*.4)*uDry*1.6);gr*=mix(vec3(.92,1.,.9),vec3(1.12,1.04,.9),m3.r);float stripe=sst(-.10,.10,sin(dot(vG,vec2(.52,.31))));gr*=1.-.12*stripe*(1.-uDes);{float fi=texture2D(tMac,vG/2.7).g;gr*=.70+.62*fi;}gr=mix(gr,vec3(dot(gr,vec3(.36,.52,.12))),.26)*1.10;
 vec3 dirt=texture2D(tVC,vG/1.9).rgb*vec3(.62,.50,.38);float bare=sst(.66,.78,m2.b*.6+m1.b*.4);gr=mix(gr,dirt,bare*.55);gNm=vec3(n1.xy*2.-1.,0.);gRo=.88;
-if(uDes>.5){vec3 v=texture2D(tVC,vG/2.6).rgb;gr=mix(vec3(.36,.27,.18),v*vec3(1.05,.84,.62),.45)*(.72+.5*m2.g);gNm=vec3(texture2D(tVN,vG/2.6).xy*2.-1.,0.)*.5;gAO=1.;}
+${sand ? "{float sa=sst(.44,.62,m1.b*.45+m2.r*.35+m3.g*.2);vec3 sc=texture2D(tVC,vG/2.6).rgb;gr=mix(gr,mix(vec3(.50,.42,.30),sc*vec3(1.2,1.02,.78),.35)*(.75+.45*m2.g),sa*.9);gAO=mix(gAO,1.,sa);}" : ""}
+if(uDes>.5${verge && turf ? "&&vD>14." : ""}){vec3 v=texture2D(tVC,vG/2.6).rgb;gr=mix(vec3(.36,.27,.18),v*vec3(1.05,.84,.62),.45)*(.72+.5*m2.g);gNm=vec3(texture2D(tVN,vG/2.6).xy*2.-1.,0.)*.5;gAO=1.;}
 ${
   verge
     ? `vec3 v=texture2D(tVC,vG/1.35).rgb;vec3 vn=texture2D(tVN,vG/1.35).rgb;float bed=sst(.45,.55,vBed+(m2.r-.5)*.25);vec3 as=texture2D(tAC,vS/2.4).rgb*.35;as=mix(as,texture2D(tAC,vS/6.1).rgb*.35,.4)*(.95+.4*m1.g);vec3 an=texture2D(tAN,vS/2.4).rgb;float sk=0.;for(int i=0;i<2;i++){float o=(texture2D(tMac,vec2(.2+float(i)*.37,vS.y/120.)).r-.5)*34.;sk+=sst(.24,.13,abs(vD-7.-o))*sst(.5,.62,texture2D(tMac,vec2(float(i)*.4,vS.y/60.)).g);}as=mix(as,vec3(.014),clamp(sk,0.,1.)*.6);
 float run=sst(.35,.65,vRun+(m2.b-.5)*.10);
-if(uDes>.5){float blue=sst(1.05,1.12,vD)*sst(9.,8.9,vD);float st=step(.5,fract(vS.y*.055+vD*.03));vec3 pc=mix(vec3(.030,.075,.20),vec3(.060,.155,.32),st);as=mix(as,pc*(.75+.7*an.b),blue*(.70+.3*sst(.3,.7,an.b+m2.g*.3)));}${paint ? "{float on=sst(1.05,1.12,vD)*sst(11.,10.9,vD),st=fract(vS.y*.05+vD*.05);vec3 pc=st<.42?uPa:st<.5?vec3(.55):st<.92?uPb:vec3(.55);as=mix(as,pc*(.72+.7*an.b),on*(.72+.28*sst(.3,.7,an.b+m2.g*.3)));}" : ""}
+if(uDes>.5${turf ? "&&false" : ""}){float blue=sst(1.05,1.12,vD)*sst(9.,8.9,vD);float st=step(.5,fract(vS.y*.055+vD*.03));vec3 pc=mix(vec3(.030,.075,.20),vec3(.060,.155,.32),st);as=mix(as,pc*(.75+.7*an.b),blue*(.70+.3*sst(.3,.7,an.b+m2.g*.3)));}${paint ? "{float on=sst(1.05,1.12,vD)*sst(11.,10.9,vD),st=fract(vS.y*.05+vD*.05);vec3 pc=st<.42?uPa:st<.5?vec3(.55):st<.92?uPb:vec3(.55);as=mix(as,pc*(.72+.7*an.b),on*(.72+.28*sst(.3,.7,an.b+m2.g*.3)));}" : ""}
 float eg=vD+(m2.g-.5)*.9+(m1.b-.5)*.8;float earth=sst(1.5,.15,eg)*(1.-run);gr=mix(gr,dirt*1.15,earth*.85);gNm=mix(gNm,vec3(vn.xy*2.-1.,0.),max(earth*.8,bed));gAO=mix(gAO,.35+.8*vn.b,max(earth,bed));gr=mix(gr,v*1.05,bed*(1.-run));
 gr=mix(gr,as,run);gNm=mix(gNm,vec3(an.xy*2.-1.,0.)*.8,run);gRo=mix(gRo,.9,run);gAO=mix(gAO,1.,run);float pud=sst(.56,.68,m2.r*.5+m1.r*.5+earth*.10+bed*.04)*uWet;gr*=mix(1.,.50,uWet*(.6+.4*pud));gRo=mix(gRo,mix(.45,.07,pud),uWet*mix(.55,1.,run));gNm*=1.-.9*pud;`
     : "gr*=mix(1.,.62,uWet);gRo=mix(gRo,.6,uWet);"
@@ -551,8 +553,12 @@ diffuseColor.rgb=gr;`,
               (verge ? "reflectedLight.indirectDiffuse*=1.-vOc;reflectedLight.indirectSpecular*=1.-vOc;" : ""),
           );
       };
-      const mat = G.patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), inj(false), "gnd2"),
-        vm = G.patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), inj(true), paint ? "verge2p" : "verge2"),
+      const mat = G.patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), inj(false), "gnd2" + (sand ? "s" : "")),
+        vm = G.patch(
+          new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }),
+          inj(true),
+          (paint ? "verge2p" : "verge2") + (sand ? "s" : "") + (turf ? "t" : ""),
+        ),
         grp = new THREE.Group();
       const run = (this.runAt = i => {
           const c = T.corner[i];
@@ -611,27 +617,53 @@ diffuseColor.rgb=gr;`,
       z1 += pad;
       const nx = Math.ceil((x1 - x0) / cell),
         nzz = Math.ceil((z1 - z0) / cell);
-      const H = (this.height = (x, z) => {
+      // 湖和水道：water 的每一项是一圈 [x, z] 顶点，z 向南
+      this.inWater = (x, z) =>
+        (water || []).findIndex(P => {
+          let c = false;
+          for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+            if (P[i][1] > z !== P[j][1] > z && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+          return c;
+        }) + 1; // 在第几片水里，0 是不在水里
+      const H = (this.height = (x, z, raw) => {
         let s = 0,
           w = 0,
-          md = 1e9;
+          md = 1e9,
+          near1 = 0;
         for (let i = 0; i < T.N; i += 6) {
           const d = (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2;
-          if (d < md) md = d;
+          if (d < md) {
+            md = d;
+            near1 = i;
+          }
           // 立交桥附近的地面跟下层走，桥面路段慢慢退出加权
           const q = (T.cross ? G.smooth(50, 110, this.overAt(i)) : 1) / ((d + 60) * (d + 60));
           s += T.y[i] * q;
           w += q;
         }
         const d = Math.sqrt(md),
-          amp = ground.hills;
+          amp = ground.hills,
+          near = ground.near || 60; // 起伏从离赛道多远开始，沙丘贴着赛道就写小一点
+        if (raw) return s / w; // 只按赛道高程，不管湖和起伏
+        if (T.steep) {
+          // 很陡的倾斜弯，路面内侧低好几米，内侧和路底下的地跟着低，不然会盖住路
+          const q = near1,
+            n = ((z - T.z[q]) * T.tx[q] - (x - T.x[q]) * T.tz[q]) * Math.sign(T.bank[q]);
+          s -= w * Math.abs(T.bank[q]) * T.hw[q] * 1.15 * G.smooth(-T.hw[q] - 12, -T.hw[q] - 4, n) * G.smooth(110, 60, Math.sqrt(md));
+        }
+        const lake = this.inWater(x, z);
+        if (lake) return this.lakeY[lake - 1] - 2.5;
         return (
           s / w -
           0.55 -
           G.smooth(34, 12, d) * 0.5 +
-          G.smooth(60, 420, d) * amp * (G.noise.fbm(x / 260 + 40, z / 260 + 40, 256, 256, 3) - 0.32)
+          (ground.near
+            ? G.smooth(near, near + 70, d) * amp * G.noise.fbm(x / 95 + 40, z / 95 + 40, 256, 256, 3)
+            : G.smooth(60, 420, d) * amp * (G.noise.fbm(x / 260 + 40, z / 260 + 40, 256, 256, 3) - 0.32))
         );
       });
+      // 水面比旁边最低的赛道低 1.5 米
+      this.lakeY = (water || []).map(P => Math.min(...P.map(q => H(q[0], q[1], true))) - 1.5);
       const p = [],
         idx = [],
         uv = [];
@@ -656,6 +688,7 @@ diffuseColor.rgb=gr;`,
         far.renderOrder = 8;
         grp.add(far);
       }
+      if (water) this.buildWater(grp, water);
       sc.add(grp);
       this.bounds = { x0, x1, z0, z1 };
     }

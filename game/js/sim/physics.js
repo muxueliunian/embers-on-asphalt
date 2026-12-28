@@ -170,9 +170,10 @@
         (1 - 0.1 * this.damage);
       this.gripNow = mu;
       const u = Math.max(this.u, 0.5),
-        df = sp.kd * u * u * (1 - 0.3 * this.damage) * (1 - 0.12 * this.tow) * (1 - (1 - (sp.smL || 1)) * this.aero);
-      const bank = T.bank[loc.i],
-        slope = T.slope[loc.i];
+        bank = T.steep ? T.bank[loc.i] * G.smooth(T.hw[loc.i] + 2.2, T.hw[loc.i] + 0.4, Math.abs(loc.n)) : T.bank[loc.i], // 陡弯只有路面是斜的，两边是平的
+        press = (this.press = T.steep ? Math.max(0, u * this.r * bank) : 0), // 陡弯把车往路面上压，多出来的抓地力
+        df = sp.kd * u * u * (1 - 0.3 * this.damage) * (1 - 0.12 * this.tow) * (1 - (1 - (sp.smL || 1)) * this.aero) + press;
+      const slope = T.slope[loc.i];
       // 载荷（每单位质量）
       const lt = (G.clamp(this.ax, -45, 16) * sp.h) / L;
       const Nf = Math.max(0.6, (g0 * b) / L + df * sp.bal - lt),
@@ -389,7 +390,7 @@
       s = car.loc.s,
       u = car.u,
       mu = car.gripNow,
-      df = car.sp.kd * u * u,
+      df = car.sp.kd * u * u + (car.press || 0),
       W = (o && o.w) || 2.1;
     o = o || {};
     const s1 = s + u * 0.1,

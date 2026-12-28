@@ -3,7 +3,7 @@
 (() => {
   /* 赛道数据里 landmark.kind 能用的值。EARLY 在种树之前建，树会避开；LANDMARK 要等远处楼房的材质建好 */
   const LANDMARK = { hotel: "buildHotel" },
-    EARLY = { banking: "buildBanking", wheel: "buildWheel", tower: "buildTower", wings: "buildWings" };
+    EARLY = { banking: "buildBanking", wheel: "buildWheel", tower: "buildTower", wings: "buildWings", dome: "buildDome" };
   const P0 = G.World.prototype,
     VC = "#include <common>",
     BV = "#include <begin_vertex>",
@@ -382,7 +382,7 @@
       sphere(im, 1);
       im.receiveShadow = true;
       im.castShadow = q.hi;
-      im.userData.near = q.hi ? 200 : 90;
+      im.userData.near = q.hi ? def.tyreNear || 200 : 90;
       im.userData.c = im.geometry.boundingSphere.center;
       this.near.push(im);
       grp.add(im);
@@ -582,7 +582,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
       }
     }
     // 弯道内侧和相邻的路段靠得近时，上面按离中心线多远来避，会有几棵落在宽的缓冲区里，去掉
-    const B0 = A.filter(a => !this.inWalls(a[0], a[2]));
+    const B0 = A.filter(a => !this.inWalls(a[0], a[2]) && !this.inWater(a[0], a[2]));
     for (const m of this.cards(tm, B0, 240, quad)) grp.add(m);
     // 路边草丛
     if (!def.ground.desert && q.grass) {
@@ -658,7 +658,7 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
         cz = (B.z0 + B.z1) / 2,
         im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), twin(bm), n);
       for (let i = 0; i < n; i++) {
-        const a = R() * 6.283,
+        const a = SK.toward ? SK.toward[0] + (R() ** 1.6 * (i & 1 ? 1 : -1)) * SK.toward[1] : R() * 6.283, // toward：楼集中在哪个方向、往两边散开多少
           d = SK.dist + R() * 700,
           h = 12 + Math.pow(R(), 2.6) * SK.height,
           w = 11 + R() * 15;
@@ -894,6 +894,14 @@ col*=mix(1.,.72,uWet);gl_FragColor=vec4(fogApply(col),clamp(a,0.,1.));}`,
         add(new THREE.BoxGeometry(24, 0.35, 17, 1, 1, 8), "r", 0, ry, -4, ra);
         add(new THREE.PlaneGeometry(24, 13, 1, 8), "c", 0, 0.06, 6.5, -Math.PI / 2);
         for (let x = -12; x < 12; x += 1.5) add(new THREE.BoxGeometry(0.05, 1, 0.05), "m", x, 5.2, 2.2);
+        if (PB.back) {
+          // 背面也对着赛道的，背面贴上同样的门窗
+          const bk = new THREE.PlaneGeometry(24, 9, 1, 14),
+            v = bk.attributes.uv;
+          for (let i = 0; i < v.count; i++) v.setY(i, 1 - v.getY(i));
+          bk.rotateY(Math.PI);
+          add(bk, "g", 0, 4.5, -12.15);
+        }
         add(new THREE.BoxGeometry(24, 0.06, 0.06), "m", 0, 5.7, 2.2);
       }
     };

@@ -198,3 +198,25 @@
 - **巴塞罗那**：用的是 2023 年以后没有减速弯的走法（Formula1.com）。4 号弯到 5 号弯是下坡刹车。
 
 **近似和创作的部分**：弯道之间的高度、看台的位置和大小、体育场的样子、翼形楼和膜顶的尺寸、树、远处的楼房；膜顶放在上海 13 号弯外侧是估的。
+
+## 墨尔本、蒙特利尔、卢赛尔、赞德沃特
+
+核对时间 2026-12-29。中心线同样来自 bacinger/f1-circuits，点比较稀，多磨圆了几遍，一圈因此短了一点。
+
+| 项目 | 墨尔本 | 蒙特利尔 | 卢赛尔 | 赞德沃特 |
+|---|---|---|---|---|
+| 一圈，游戏里 | 5211 米 | 4331 米 | 5337 米 | 4189 米 |
+| 一圈，资料 | 5278 米 | 4361 米 | 5419 米 | 4259 米 |
+| 全圈高差，游戏里 | 2.6 米 | 5.2 米 | 4.2 米 | 14.5 米 |
+| 全圈高差，资料 | 2.6 米 | 5.2 米 | 4.2 米 | 约 15 米 |
+| 2026 年杆位 | 1:18.518，拉塞尔 | 1:12.578，拉塞尔 | 1:21.695，拉塞尔 | 1:11.163，诺里斯 |
+| 游戏里的极限圈速 | 1:19.4 | 1:12.0 | 1:27.6 | 1:11.5 |
+
+- 高差：墨尔本和蒙特利尔取自 Formula1.com 的 [Highs and lows](https://www.formula1.com/en/latest/article/highs-and-lows-which-f1-track-has-the-most-elevation-changes-.7I9JEcBw3R2AqXbnJ6hyvc)，里面写明墨尔本 13 号弯前最高、起终点直道最低，蒙特利尔没写哪里高。卢赛尔取自 [Oversteer48](https://oversteer48.com/lusail-international-circuit-layout/)，没写哪里高。赞德沃特的 15 米取自 [f1-circuits.com](https://f1-circuits.com/circuits/circuit-zandvoort)，不是官方数字。
+- 杆位查自 Crash.net：[墨尔本](https://www.crash.net/f1/results/1090918/1/2026-f1-australian-grand-prix-qualifying-results)、[蒙特利尔](https://www.crash.net/f1/results/1096000/1/2026-f1-canadian-grand-prix-full-qualifying-results)、[卢赛尔](https://www.crash.net/f1/results/1111355/1/f1-qatar-grand-prix-full-qualifying-results)、[赞德沃特](https://www.crash.net/f1/results/1102821/1/f1-2026-dutch-grand-prix-full-qualifying-result-zandvoort)。
+- **赞德沃特**：3 号弯从内侧 4.5 度逐渐陡到外侧 19 度，最后一个弯 15 到 18 度（[Motorsport.com](https://www.motorsport.com/f1/news/turn-3-fibonacci-angles-zandvoort-standout/6659050/)）。游戏里整个路面一个角度，分别按 18 度和 17 度做，重力往弯里拉、车被压向路面这两样都算了。3 号弯出来爬约 8 米，5 号弯前下 7.5 米，再爬约 8 米（[Verstappen.com](https://news.verstappen.com/en/article/4487)）。赛道建在沙丘里（Formula1.com）。
+- **蒙特利尔**：在河心的人工岛上，长直道挨着奥运会的赛艇水道，直道尽头的减速弯出口是“冠军墙”（[加拿大大奖赛官网](https://gpcanada.ca/en/about-us/the-circuit/)）。
+- **墨尔本**：平时是公园里的普通马路，绕着湖跑；2022 年起去掉了 9、10 号弯的减速弯（[RacingCircuits.info](https://www.racingcircuits.info/australasia/australia/albert-park,-melbourne.html)）。
+- **卢赛尔**：四周是沙漠，路边铺人造草皮挡沙，主直道超过 1 公里，灯光夜赛（[RacingCircuits.info](https://racingcircuits.info/middle-east/qatar/lusail-international-circuit.html)）。
+
+**近似和创作的部分**：弯道之间的高度、路宽、看台的位置和大小、湖和水道的轮廓、网格球的位置、沙丘的形状、树、远处的楼房、路肩和横幅的颜色。

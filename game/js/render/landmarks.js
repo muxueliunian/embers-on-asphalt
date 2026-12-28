@@ -474,4 +474,68 @@
       }
     }
   };
+
+  /* ---------- 网格球 ---------- */
+  /* 钢管搭的球形网架，像蒙特利尔的生物圈。at、side、dist 和摩天轮一样，size 是半径 */
+  P0.buildDome = function (grp, L) {
+    const T = this.T,
+      o = {},
+      R = L.size,
+      Z = new THREE.Vector3(0, 0, 1),
+      Q = new THREE.Quaternion();
+    T.pos(L.at, L.side * (T.at(L.side < 0 ? T.wl : T.wr, L.at) + L.dist), o);
+    this.obst.push([o.x, o.z, R + 6]);
+    const g = new THREE.Group(),
+      E = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(R, 7), 0).attributes.position,
+      bars = [];
+    g.position.set(o.x, this.height(o.x, o.z) + R * 0.62, o.z);
+    for (let i = 0; i < E.count; i += 2) {
+      const a = new THREE.Vector3().fromBufferAttribute(E, i),
+        d = new THREE.Vector3().fromBufferAttribute(E, i + 1),
+        c = a.clone().add(d).multiplyScalar(0.5);
+      if (c.y < -R * 0.66) continue;
+      d.sub(a);
+      const l = d.length();
+      Q.setFromUnitVectors(Z, d.multiplyScalar(1 / l));
+      bars.push(new THREE.Matrix4().compose(c, Q, new THREE.Vector3(0.42, 0.42, l)));
+    }
+    const im = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      this.std({ color: 0xaab2b6, roughness: 0.5, metalness: 0.5 }, null, "std"),
+      bars.length,
+    );
+    bars.forEach((m, i) => im.setMatrixAt(i, m));
+    im.frustumCulled = false;
+    g.add(im);
+    grp.add(g);
+  };
+
+  /* ---------- 湖和水道 ---------- */
+  /* 每一圈顶点一片水面，高度 lakeY 和水底的地形在 world.js 里算好 */
+  P0.buildWater = function (grp, list) {
+    const m = this.std(
+      { color: 0x16323a, roughness: 0.1, metalness: 0 },
+      s => {
+        s.vertexShader = s.vertexShader
+          .replace("#include <common>", "#include <common>\nvarying vec2 vWa;")
+          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWa=position.xz;");
+        s.fragmentShader = s.fragmentShader
+          .replace("#include <common>", "#include <common>\nuniform sampler2D tMac;uniform float uTime;varying vec2 vWa;")
+          .replace(
+            "#include <normal_fragment_maps>",
+            "vec3 w1=texture2D(tMac,vWa/9.+uTime*.012).rgb,w2=texture2D(tMac,vWa/23.-uTime*.008).rgb;" +
+              "normal=normalize(normal+(viewMatrix*vec4((w1.r+w2.g-1.)*.16,0.,(w1.b+w2.r-1.)*.16,0.)).xyz);",
+          );
+      },
+      "water",
+    );
+    list.forEach((P, i) => {
+      const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], -p[1]))));
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, this.lakeY[i], 0);
+      const w = new THREE.Mesh(g, m);
+      w.receiveShadow = true;
+      grp.add(w);
+    });
+  };
 })();

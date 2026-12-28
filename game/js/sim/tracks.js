@@ -150,12 +150,21 @@
     }
     blur(T.y, 9, 3);
     for (let i = 0; i < N; i++) T.slope[i] = (T.y[w(i + 1)] - T.y[w(i - 1)]) / (2 * ds);
-    // 倾角：路面在弯道略向内倾；banked 是专门做成倾斜的弯
-    const B = def.banked;
+    // 倾角：路面在弯道略向内倾；banked 是专门做成倾斜的弯，写成一串的是很陡的，steep 记下来
+    const BK = [].concat(def.banked || []);
+    T.steep = Array.isArray(def.banked);
     for (let i = 0; i < N; i++) {
-      const s = i / N,
-        t = B ? G.smooth(B.at[0], B.at[1], s) * G.smooth(B.at[3], B.at[2], s) : 0;
-      T.bank[i] = G.lerp(G.clamp(T.k[i] * 1.6, -0.035, 0.035), (Math.sign(T.k[i]) || -1) * (B ? B.angle : 0), t);
+      const s = i / N;
+      let t = 0,
+        ang = 0;
+      for (const B of BK) {
+        const q = G.smooth(B.at[0], B.at[1], s) * G.smooth(B.at[3], B.at[2], s);
+        if (q > t) {
+          t = q;
+          ang = B.angle;
+        }
+      }
+      T.bank[i] = G.lerp(G.clamp(T.k[i] * 1.6, -0.035, 0.035), (Math.sign(T.k[i]) || -1) * ang, t);
     }
     // 弯道外侧缓冲区宽度
     const cn = f();
@@ -183,6 +192,14 @@
       // 右弯(sg>0)外侧在左边
       T.wl[i] = T.hw[i] + ra + (rb - ra) * G.clamp(sg[i] * 1.3, 0, 1);
       T.wr[i] = T.hw[i] + ra + (rb - ra) * G.clamp(-sg[i] * 1.3, 0, 1);
+    }
+    // 个别地方护墙贴得更近：[从哪里起，多长，左 -1 右 1，离路边几米]，位置的写法和看台一样
+    for (const [at, l, sd, m] of def.tight || []) {
+      const a = Math.round((Math.abs(at) < 1 ? at * len : at) / ds);
+      for (let i = a; i <= a + l / ds; i++) {
+        const W = sd < 0 ? T.wl : T.wr;
+        W[w(i)] = Math.min(W[w(i)], T.hw[w(i)] + m);
+      }
     }
     // 避免与另一段赛道重叠：按 Voronoi 裁剪
     const clip = (arr, sgn) => {
@@ -370,18 +387,21 @@
       v = new Float32Array(N),
       ds = T.ds,
       K = lineK || T.lineK;
+    // 很陡的倾斜弯，重力帮着转弯，还把车往路面上压，对手也要算进去。原有的赛道没有写成一串，不受影响
+    const steep = T.steep ? i => 9.81 * Math.abs(T.bank[i]) : () => 0,
+      press = T.steep ? (i, vv) => vv * vv * Math.abs(K[i] * T.bank[i]) : () => 0;
     for (let i = 0; i < N; i++) {
       const k = Math.max(1e-5, Math.abs(K[i])),
-        d = k - p.mu * p.kd;
-      v[i] = Math.min(p.vmax, d <= 0 ? p.vmax : Math.sqrt((p.mu * 9.81) / d));
+        d = (T.steep ? k * (1 - p.mu * Math.abs(T.bank[i])) : k) - p.mu * p.kd;
+      v[i] = Math.min(p.vmax, d <= 0 ? p.vmax : Math.sqrt((p.mu * 9.81 + steep(i)) / d));
     }
     for (let r = 0; r < 2; r++) {
       for (let q = N * 2 - 1; q >= 0; q--) {
         const i = q % N,
           j = (i + 1) % N,
           vv = v[j],
-          g = p.mu * (9.81 + p.kd * vv * vv),
-          lat = vv * vv * Math.abs(K[j]),
+          g = p.mu * (9.81 + p.kd * vv * vv + press(j, vv)),
+          lat = Math.max(0, vv * vv * Math.abs(K[j]) - steep(j)),
           a = Math.sqrt(Math.max(0, g * g - lat * lat)) * p.brake + p.drag * vv * vv + 9.81 * T.slope[j];
         v[i] = Math.min(v[i], Math.sqrt(vv * vv + 2 * Math.max(2, a) * ds));
       }
@@ -389,8 +409,8 @@
         const i = q % N,
           j = (i + 1) % N,
           vv = v[i],
-          g = p.mu * (9.81 + p.kd * vv * vv),
-          lat = vv * vv * Math.abs(K[i]),
+          g = p.mu * (9.81 + p.kd * vv * vv + press(i, vv)),
+          lat = Math.max(0, vv * vv * Math.abs(K[i]) - steep(i)),
           tr = Math.sqrt(Math.max(0, g * g - lat * lat)) * 0.62;
         const a = Math.min(tr, p.power / Math.max(vv, 8)) - p.drag * (p.sm && p.sm[i] ? p.smD : 1) * vv * vv - 9.81 * T.slope[i];
         v[j] = Math.min(v[j], Math.sqrt(Math.max(25, vv * vv + 2 * a * ds)));
