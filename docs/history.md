@@ -97,6 +97,27 @@
 
 **近似和创作的部分**：看台、树林、摩天轮、立交桥和倾斜弯的确切位置、大小、样子；路宽；护墙的远近；维修区统一放在主直道右侧。没有放任何赛道或赞助商的标志，桥上只写了赛道的名字。
 
+## 斯皮尔伯格、亨格罗宁、奥斯汀
+
+核对时间 2026-12-28。中心线同样来自 bacinger/f1-circuits。它们的点比较稀，直接用的话发夹弯比真的尖，所以多磨圆了几遍，一圈因此短了一点。
+
+| 项目 | 斯皮尔伯格 | 亨格罗宁 | 奥斯汀 |
+|---|---|---|---|
+| 一圈，游戏里 | 4280 米 | 4296 米 | 5390 米 |
+| 一圈，资料 | 4326 米 | 4381 米 | 5513 米 |
+| 全圈高差，游戏里 | 64.2 米 | 33.6 米 | 30.3 米 |
+| 全圈高差，资料 | 63.5 到 65 米 | 34.7 米 | 30.9 米 |
+| 2026 年杆位 | 1:06.113，拉塞尔 | 1:17.207，诺里斯 | 1:34.035，安东内利 |
+| 游戏里的极限圈速 | 1:07.3 | 1:19.5 | 1:38.5 |
+
+- 高差取自 Formula1.com 的 Highs and lows，斯皮尔伯格另有[赛道官网](https://redbullring.com/en/events-tickets/formula-1/formula-1-circuit)的 65 米。奥斯汀另有“133 英尺”（约 40 米）的说法，没有采用。
+- 杆位查自 [The Race](https://www.the-race.com/formula-1/austrian-grand-prix-f1-qualifying-results-2026.md)（奥地利）和 Crash.net（[匈牙利](https://www.crash.net/f1/results/1101808/1/2026-f1-hungarian-gp-full-qualifying-results)、[美国](https://www.crash.net/f1/results/1108380/1/f1-us-grand-prix-full-qualifying-results)）。
+- **斯皮尔伯格**：主直道最低，一路爬到 3 号弯，官网写最陡上坡 12%，游戏里最陡 10%。3 号弯以后往下走。名字用的是所在的镇，不用冠名商的牌子，也没有做赛道边的雕塑。
+- **亨格罗宁**：主直道最高，下到 3 号弯后面最低，再爬上看不见出口的 4 号弯（Formula1.com、[RaceFans](https://www.racefans.net/?p=346663)）。赛道在山谷里。
+- **奥斯汀**：从起跑线冲上 1 号弯，资料写坡度约 11%，游戏里最陡 11%；19 和 20 号弯之间最低。观景塔高 251 英尺（约 77 米），红色钢管从塔身张开，变成舞台的顶棚（[设计方 Miró Rivera](https://www.mirorivera.com/observation-tower)）。
+
+**近似和创作的部分**：弯道之间的高度、看台、树、山的形状、观景塔的确切位置和样子、奥斯汀缓冲区红蓝条纹的宽窄。
+
 ## 2026 赛季的车队和车手
 
 核对时间 2026-12-28。名单和车号用[维基百科 2026 赛季的参赛表](https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship)，积分榜另用 [Formula1.com](https://www.formula1.com/en/results/2026/drivers) 对过人名和车队。
