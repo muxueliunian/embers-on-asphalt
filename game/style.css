@@ -45,7 +45,7 @@ h1 small { position: relative; margin-left: .9em; font: 600 clamp(13px, 3.4cqh, 
 #tabs, .seg { display: flex; gap: 0; border: 1px solid rgba(255, 255, 255, .28); border-radius: 4px; overflow: hidden; background: rgba(10, 13, 15, .55); }
 #tabs button, .seg button { border: 0; border-radius: 0; background: none; min-height: 40px; padding: 0 18px; font-weight: 700; color: var(--dim); }
 #tabs button[aria-pressed=true], .seg button[aria-pressed=true] { background: var(--ink); color: var(--goInk); }
-#thumbs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(3 * clamp(76px, 10.5cqw, 176px) + 16px); }
+#thumbs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(3 * clamp(76px, 10.5cqw, 176px) + 18px); max-height: calc(100cqh - var(--t) - var(--b) - 160px); padding: 1px; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; } /* 站多了放不下时上下滑，不盖住右上角的按钮 */
 #thumbs button[hidden] { display: none; }
 #thumbs button { position: relative; width: clamp(76px, 10.5cqw, 176px); aspect-ratio: 16 / 10; min-height: 0; padding: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .28); background: #15191c; }
 #thumbs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; }

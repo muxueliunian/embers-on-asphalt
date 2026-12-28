@@ -54,6 +54,9 @@ G.Menu = U => {
     [...$("tabs").children].forEach((e, k) => e.setAttribute("aria-pressed", k === kind));
     const bg = L ? i : U.season.menu();
     [...$("bg").children].forEach((e, k) => e.classList.toggle("on", k === bg));
+    // 列表放不下时，把选中的滚到看得见的地方
+    const now = [...$("thumbs").children].find(e => !e.hidden && e.getAttribute("aria-pressed") === "true");
+    if (now && now.scrollIntoView) now.scrollIntoView({ block: "nearest" });
     if (!L) return;
     $("info").innerHTML =
       `<p class="gp">${L.short ? "短赛，2026 赛车，12 辆车" : L.year + " 年" + L.gp + "，" + L.driver + "，" + L.lapText}</p><h2>${L.title}</h2><p class="goal">${L.short ? L.about : L.goal}</p><p class="best"></p><div class="row"><button class="go" type="button" data-go="1">开始</button><button type="button" data-story="1">${L.short ? "比赛规则" : "当年发生了什么"}</button></div>`;
