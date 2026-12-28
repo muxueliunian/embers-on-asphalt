@@ -159,14 +159,16 @@
       ids = se.rounds.map(r => r.id),
       st = { id: o.id, born: num(o.born, 0, 8e15), res: {}, tries: {}, quali: {}, qtries: {} };
     for (const part of [o.res, o.tries, o.quali, o.qtries]) for (const k of Object.keys(part)) need(ids.includes(k), "newer");
+    // 要一站接一站。接过旧赛季的不查：新加的站插在前面，旧的站已经跑过，中间会有空
+    const inRow = i => !i || !!st.res[ids[i - 1]] || !!se.takes;
     ids.forEach((k, i) => {
       for (const T of ["tries", "qtries"]) if (o[T][k] !== undefined) st[T][k] = int(o[T][k], 0, 1e4);
       if (o.quali[k] !== undefined) {
-        need(!i || st.res[ids[i - 1]]); // 前一站跑完才轮到这一站排位
+        need(inRow(i)); // 前一站跑完才轮到这一站排位
         st.quali[k] = cleanQuali(se, o.quali[k]);
       }
       if (o.res[k] === undefined) return;
-      need(!i || st.res[ids[i - 1]]); // 要一站接一站
+      need(inRow(i));
       st.res[k] = cleanRound(se, o.res[k]);
     });
     return st;
@@ -254,6 +256,22 @@
         this.put(KEY + ".bad", raw);
         this.note = "浏览器里的存档有一部分读不出来，原文已经另存一份，读得出的部分照常使用。";
       }
+      this.rescue();
+    }
+    /* 2026-12-28 之前的版本，旧赛季接到新赛程以后，第二次打开会当成坏存档，赛季就不见了，原文在 .bad 里。
+       现在的赛季还没跑过时，把它找回来。找回以后原文挪到 .old，免得以后又找一次 */
+    rescue() {
+      const now = this.S.season,
+        raw = this.get(KEY + ".bad");
+      if (!raw || (now && Object.keys(now.res).length + Object.keys(now.quali).length)) return;
+      try {
+        const st = cleanSeason(upgrade(JSON.parse(raw)).season);
+        if (!st || !Object.keys(st.res).length || !this.put(KEY + ".old", raw)) return;
+        this.S.season = st;
+        this.save();
+        this.put(KEY + ".bad", "");
+        this.note = "上次没读出来的赛季已经找回来了。";
+      } catch (e) {}
     }
     get(k) {
       try {
