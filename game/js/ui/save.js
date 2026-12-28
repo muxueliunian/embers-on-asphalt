@@ -2,7 +2,7 @@
    规则见 docs/architecture.md 的“存档”。 */
 "use strict";
 (() => {
-  const VER = 2, // 格式版本。改格式就加 1，并在 UP 里加一段，旧的段落不删
+  const VER = 3, // 格式版本。改格式就加 1，并在 UP 里加一段，旧的段落不删
     KEY = "lastkm.v1"; // 键名里的 v1 是老名字，不是版本号，改了会丢玩家的成绩
   /* 第 0 版的 at 是关卡序号，按当时的顺序换成代号。这张表写死，以后加关卡也不改 */
   const OLD = "br08 gb20 br16 ad21 br26 ad26 sp_int sp_sil sp_yas".split(" ");
@@ -47,6 +47,8 @@
     o => {
       if (plain(o.season)) o.season = withQuali(o.season);
     },
+    /* 第 3 版的正赛成绩多了 form。以前跑的站没有，下一站的对手就不迁就 */
+    () => {},
   ];
   const upgrade = o => {
     let v = Number.isInteger(o.v) && o.v >= 0 ? o.v : 0;
@@ -105,11 +107,13 @@
     const seen = new Set(),
       laps = int(o.laps, 1, 99);
     need(o.sky === "dry" || o.sky === "rain");
+    const form = opt(o.form, -1, 10);
     return {
       laps,
       sky: o.sky,
       diff: diffOf(o.diff),
       seed: num(o.seed, -1e10, 1e10),
+      ...(form == null ? {} : { form }), // 可选：退赛的和以前跑的站没有
       tries: int(o.tries, 1, 1e4),
       rows: o.rows.map((q, i) => {
         need(plain(q) && se.grid.includes(q.driver) && !seen.has(q.driver) && q.pos === i + 1);

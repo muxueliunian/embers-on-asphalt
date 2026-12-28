@@ -18,6 +18,7 @@ node tests/logic/diffui.js        # 难度在设置、比赛、结算和最好�
 node tests/logic/quali.js         # 排位赛规则，每个赛季各查一遍：晋级、补跑、作废、跳过、种子，各难度下三种水平的名次，加 -v 看每一场
 node tests/logic/qualidrive.js    # 用触屏、陀螺仪、键盘、手柄事件各把一场排位赛从头开到尾
 node tests/logic/season.js        # 赛季规则：积分、同分、没完赛、发车顺序，再用自动驾驶跑完一整季，每站都排位
+node tests/logic/seasonrun.js     # 一站接一站跑完最新的赛季，看难度：胜场、名次、年度排名。参数：难度编号 水平 种子 off（关掉正赛的迁就）
 node tests/logic/season22.js      # 22 辆车的赛季跑完一整季：排位、发车、维修区里有没有叠车或堵死。参数：难度编号 水平 种子 赛季代号
 node tests/logic/save.js          # 存档：旧格式升级（save-v1.json 是第 1 版的代码真跑出来的）、坏文件、备份和换回、自动更新文件
 node tests/logic/seasonui.js      # 赛季和存档的页面流程：手机点按、键盘、手柄、12 辆车的旧赛季、Chrome 的自动更新文件
